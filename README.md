@@ -25,7 +25,7 @@ Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MAN
 
 ### Run a bounded strategy client
 
-The `@vennor/agents` workspace provides deterministic range-recenter and inventory-target clients, a nonce store, and an existing-curator signing adapter. Its local rehearsal checks the proposed economics against a mined native settlement. [Integration, authorization and reproduction](agents/README.md)
+The `@vennor/agents` workspace provides deterministic range-recenter and inventory-target clients, a nonce store, and an existing-curator signing adapter. The RFQ router screens each vault’s benefit independently and refreshes standalone terms when the matching window closes. The local rehearsals compare the selected routes with mined settlements. [Integration, authorization and reproduction](agents/README.md)
 
 ### Use the typed SDK
 

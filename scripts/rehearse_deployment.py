@@ -435,6 +435,7 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "deployments/31337/seeded-pair.json")
     parser.add_argument("--sdk-check", action="store_true", help="Verify the generated manifest with the Bun SDK before stopping Anvil")
     parser.add_argument("--agents-check", action="store_true", help="Run the bounded manager and curator signing rehearsal on this local Anvil")
+    parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
     args = parser.parse_args()
     forge = run(["bash", "scripts/resolve-forge.sh"])
     cast = os.environ.get("VENNOR_CAST") or shutil.which("cast")
@@ -481,8 +482,15 @@ def main():
             )
             if args.sdk_check:
                 print(run(["bun", "sdk/scripts/verify-local.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
+            rpc_url = f"http://127.0.0.1:{port}"
             if args.agents_check:
-                print(run(["bun", "agents/scripts/rehearse.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
+                if args.rfq_check:
+                    checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
+                print(run(["bun", "agents/scripts/rehearse.ts", rpc_url, str(args.output.resolve())]))
+                if args.rfq_check:
+                    check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "reset local scenario")
+            if args.rfq_check:
+                print(run(["bun", "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve())]))
         finally:
             process.terminate()
             process.wait(timeout=10)

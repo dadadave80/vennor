@@ -33,3 +33,21 @@ python3 scripts/rehearse_deployment.py --agents-check --output /tmp/vennor-seede
 ```
 
 The rehearsal uses separate ephemeral Anvil accounts for the curator, solver and fixture funding. It activates a seeded vault, approves a local strategy, simulates and settles its exact signed request, compares the mined balances, liquidity and charge with the preflight model, and verifies grant revocation. The sibling `.agents.json` receipt contains public hashes and reconciled amounts. The local result demonstrates software behavior with controlled assets and oracle observations.
+
+## RFQ routing
+
+Pass one or two signed requests to `routeOnce` with the solver address, trusted deployment manifest, and operator rules. Supply `decisionHashes[requestId]` from the signed entry in the operator's `AgentStore`. The curator signature covers the onchain intent. The stored hash also binds its queue timing and strategy configuration.
+
+Use an operator-trusted quote adapter to authenticate venue responses and assess each route under the cost model pinned by `rules.modelDigest`. The router checks quote hashes, block identity and solver funding.
+
+The pure selector `chooseExecution` prioritizes the earliest ready request and breaks ties by request ID. It qualifies each leg against its own standalone terms, required alternative venues and declared costs in token1 atoms. A fixed-quantity crossing requires the signed price bands to intersect at exactly the quoted reference. Missing material costs or inadequate gain on either leg disqualify the pair. `explainExecution` exposes the reasons.
+
+Use `awaitExecution` around a callback that rereads the pending requests on each wake. A scheduler can wake early for a new peer or quote. At the matching cutoff the router requests fresh standalone terms, rechecks the common nonce and solver funding, and simulates the exact call from the solver. Preserve the submission margin and keep returned calldata private. Another executor may consume the nonce before inclusion. `reconcileNonce` reports whether the nonce is available or consumed. A settlement receipt or cancellation event identifies the cause.
+
+Run the controlled rehearsal from the implementation root:
+
+```sh
+python3 scripts/rehearse_deployment.py --rfq-check --output /tmp/vennor-routing.json
+```
+
+The sibling `.rfq.json` records the partial cross, bounded wait, standalone fill and nonce reconciliation. The fixture offers team-operated synthetic terms with a 15 basis point residual spread and assumes sponsored network costs. The rehearsal verifies solver balances, allowances and settlement on ephemeral Anvil.

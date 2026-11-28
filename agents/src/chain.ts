@@ -80,7 +80,7 @@ export class VaultReader implements SignerChain {
     return selected.value;
   }
 
-  private async observe(d: VerifiedDeployment, vault: Address) {
+  async observe(d: VerifiedDeployment, vault: Address) {
     const v = d.vaults.find((item) => item.vault.toLowerCase() === vault.toLowerCase());
     if (!v) throw Error("unregistered-vault");
     const pin = { blockHash: d.verifiedBlockHash, requireCanonical: true } as const;

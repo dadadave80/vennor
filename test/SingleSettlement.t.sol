@@ -57,6 +57,36 @@ contract SingleSettlementTest is NativeFixture {
         return PairClearinghouse.SingleFillPlan(buy, 0);
     }
 
+    function test_singletonIntersectionRevertsOnReferenceDriftAndPreservesBothRequests() public {
+        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        a.minPriceWad = QUOTE - 10;
+        b.maxPriceWad = QUOTE + 10;
+        bytes memory sigA = sign(a, MANAGER_KEY_1);
+        bytes memory sigB = sign(b, MANAGER_KEY_2);
+        bytes32 beforeA = snapshot(vault1, investor1, a.nonce);
+        bytes32 beforeB = snapshot(vault2, investor2, b.nonce);
+        refFeed.set(QUOTE + 1, currentTick, uint64(block.timestamp));
+        vm.expectRevert(PairClearinghouse.PriceOutsideIntent.selector);
+        clearing.execute(a, b, sigA, sigB, crossedFill());
+        assertEq(snapshot(vault1, investor1, a.nonce), beforeA);
+        assertEq(snapshot(vault2, investor2, b.nonce), beforeB);
+        refFeed.set(QUOTE, currentTick, uint64(block.timestamp));
+        clearing.execute(a, b, sigA, sigB, crossedFill());
+        assertTrue(clearing.nonceUsed(a.vault, a.nonce));
+        assertTrue(clearing.nonceUsed(b.vault, b.nonce));
+    }
+
+    function test_fullInputSingleCanSettleAtAnotherReferenceInsideSignedBand() public {
+        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        a.minPriceWad = QUOTE - 10;
+        a.maxPriceWad = QUOTE + 10;
+        bytes memory signature = sign(a, MANAGER_KEY_1);
+        refFeed.set(QUOTE + 1, currentTick, uint64(block.timestamp));
+        clearing.executeSingle(a, signature, fill(1995e6));
+        assertTrue(clearing.nonceUsed(a.vault, a.nonce));
+        assertEq(vault1.positionEpoch(), a.positionEpoch + 1);
+    }
+
     function test_singleAfterPeerClosedDoesNotTouchPeer() public {
         vm.prank(investor2);
         vault2.exit(1 ether, investor2, 0, 0);
