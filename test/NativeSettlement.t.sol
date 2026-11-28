@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {Vm} from "forge-std/Vm.sol";
 import {NativeFixture} from "./helpers/NativeFixture.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
@@ -114,31 +115,92 @@ contract NativeSettlementTest is NativeFixture {
         clearing.execute(a, b, sa, sb, crossedFill());
     }
 
-    function testLateFailureRollsBackBothPositionsAndTransfers() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
-        b.minLiquidity = type(uint128).max;
+    mapping(address account => mapping(bytes32 slot => bool checked)) private rollbackSlotChecked;
+
+    // Inspect first writes to cover private session and callback storage without hard-coded slot indices.
+    function assertRevertedStorage(Vm.AccountAccess[] memory trace) private {
+        uint256 slots;
+        for (uint256 i; i < trace.length; ++i) {
+            Vm.StorageAccess[] memory accesses = trace[i].storageAccesses;
+            for (uint256 j; j < accesses.length; ++j) {
+                Vm.StorageAccess memory item = accesses[j];
+                if (!item.isWrite || rollbackSlotChecked[item.account][item.slot]) continue;
+                assertEq(vm.load(item.account, item.slot), item.previousValue, "storage rollback");
+                rollbackSlotChecked[item.account][item.slot] = true;
+                ++slots;
+            }
+        }
+        assertGt(slots, 0, "expected writes before late rejection");
+    }
+
+    function pairBalanceState() private view returns (bytes32) {
+        return keccak256(abi.encode(
+            coin0.balanceOf(address(this)), coin1.balanceOf(address(this)),
+            coin0.allowance(address(this), address(clearing)), coin1.allowance(address(this), address(clearing)),
+            coin0.balanceOf(address(core)), coin1.balanceOf(address(core)),
+            coin0.balanceOf(address(clearing)), coin1.balanceOf(address(clearing))
+        ));
+    }
+
+    function assertPairedRollback(
+        PairClearinghouse.Intent memory a,
+        PairClearinghouse.Intent memory b,
+        PairClearinghouse.FillPlan memory plan,
+        bytes4 reason
+    ) private {
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        VennorTypes.Position memory pa = vault1.position();
-        VennorTypes.Position memory pb = vault2.position();
-        uint256 wallet0 = coin0.balanceOf(address(this));
-        uint256 wallet1 = coin1.balanceOf(address(this));
-        (uint256 a0, uint256 a1) = vault1.totalAssets();
-        (uint256 b0, uint256 b1) = vault2.totalAssets();
-        vm.expectRevert(StrategyVault.MinimumNotMet.selector);
-        clearing.execute(a, b, sa, sb, crossedFill());
-        assertEq(coin0.balanceOf(address(this)), wallet0);
-        assertEq(coin1.balanceOf(address(this)), wallet1);
-        assertEq(vault1.position().liquidity, pa.liquidity);
-        assertEq(vault2.position().liquidity, pb.liquidity);
-        assertEq(vault1.position().lower, pa.lower);
-        assertEq(vault2.position().upper, pb.upper);
-        (uint256 aa0, uint256 aa1) = vault1.totalAssets();
-        (uint256 bb0, uint256 bb1) = vault2.totalAssets();
-        assertEq(aa0, a0); assertEq(aa1, a1);
-        assertEq(bb0, b0); assertEq(bb1, b1);
-        assertFalse(clearing.nonceUsed(address(vault1), a.nonce));
-        assertEq(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote);
+        bytes32 openingA = snapshot(vault1, investor1, a.nonce);
+        bytes32 openingB = snapshot(vault2, investor2, b.nonce);
+        bytes32 balances = pairBalanceState();
+        assertEq(nativeLiquidity(a.vault, a.lower, a.upper), 0);
+        assertEq(nativeLiquidity(b.vault, b.lower, b.upper), 0);
+        vm.startStateDiffRecording();
+        vm.expectRevert(reason, address(vault2));
+        clearing.execute(a, b, sa, sb, plan);
+        assertRevertedStorage(vm.stopAndReturnStateDiff());
+        assertEq(snapshot(vault1, investor1, a.nonce), openingA, "vault A rollback");
+        assertEq(snapshot(vault2, investor2, b.nonce), openingB, "vault B rollback");
+        assertEq(pairBalanceState(), balances, "solver allowance and transfer rollback");
+        assertEq(nativeLiquidity(a.vault, a.lower, a.upper), 0);
+        assertEq(nativeLiquidity(b.vault, b.lower, b.upper), 0);
+    }
+
+    function testLateFailureRollsBackBothPositionsAndTransfers() public {
+        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        PairClearinghouse.FillPlan memory plan = crossedFill();
+        coin1.approve(address(clearing), plan.residualBuyA);
+        uint128 validMinimum = b.minLiquidity;
+        b.minLiquidity = type(uint128).max;
+        assertPairedRollback(a, b, plan, StrategyVault.MinimumNotMet.selector);
+
+        b.minLiquidity = validMinimum;
+        executePair(a, b, plan);
+        assertEq(coin1.allowance(address(this), address(clearing)), 0);
+        assertEq(vault1.positionEpoch(), a.positionEpoch + 1);
+        assertEq(vault2.positionEpoch(), b.positionEpoch + 1);
+    }
+
+    function testLateCostFailureRollsBackFinishedPeerAndBothAllowances() public {
+        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        // Independent residuals spend both finite allowances before A finishes and B checks its cap.
+        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(false, 1994e6, 0.7976 ether, 0, 2e6);
+        b.maxActionCostQuote = 6e6;
+        coin0.approve(address(clearing), plan.residualBuyB);
+        coin1.approve(address(clearing), plan.residualBuyA);
+        assertPairedRollback(a, b, plan, StrategyVault.CostLimitExceeded.selector);
+
+        // A lower solver fee fits B's signed cap. The same intents and approvals now settle.
+        plan.feeBQuote = 0;
+        executePair(a, b, plan);
+        assertTrue(clearing.nonceUsed(a.vault, a.nonce));
+        assertTrue(clearing.nonceUsed(b.vault, b.nonce));
+        assertEq(vault1.positionEpoch(), a.positionEpoch + 1);
+        assertEq(vault2.positionEpoch(), b.positionEpoch + 1);
+        assertLt(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote);
+        assertLt(vault2.remainingBudgetQuote(), policy.sessionBudgetQuote);
+        assertEq(coin0.allowance(address(this), address(clearing)), 0);
+        assertEq(coin1.allowance(address(this), address(clearing)), 0);
     }
 
     function testAggregateProfitCannotSubsidizeOneVaultsExcessLoss() public {

@@ -527,9 +527,14 @@ GATES = [
     ),
     (
         "N3",
-        "Actual PoolManager rejects copied hook context",
+        "Hook authenticates native callers and exact armed liquidity context",
         (
             "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+            "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()",
+            "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()",
+            "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()",
+            "test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke()",
+            "test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()",
         ),
     ),
     (
@@ -630,6 +635,7 @@ GATES = [
         "Late failure rolls back both vaults",
         (
             "test/NativeSettlement.t.sol:NativeSettlementTest::testLateFailureRollsBackBothPositionsAndTransfers()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testLateCostFailureRollsBackFinishedPeerAndBothAllowances()",
         ),
     ),
     (

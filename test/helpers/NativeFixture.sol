@@ -160,6 +160,22 @@ abstract contract NativeFixture is Test {
         b = intent(false, false, 1600e6, 0.79 ether);
     }
 
+    function snapshot(StrategyVault v, address holder, uint256 nonce) internal view returns (bytes32) {
+        (uint256 total0, uint256 total1) = v.totalAssets();
+        (uint256 price, int24 tick, uint64 updated) = v.sessionReference();
+        VennorTypes.Position memory position = v.position();
+        (uint128 liquidity, uint256 growth0, uint256 growth1) =
+            core.getPositionInfo(pool.toId(), address(v), position.lower, position.upper, bytes32(0));
+        bytes32 inventory = keccak256(abi.encode(
+            total0, total1, coin0.balanceOf(address(v)), coin1.balanceOf(address(v)),
+            position, liquidity, growth0, growth1, v.totalSupply(), v.balanceOf(holder)
+        ));
+        return keccak256(abi.encode(
+            inventory, v.phase(), v.managementPaused(), v.positionEpoch(), v.lastRebalanceAt(),
+            v.remainingBudgetQuote(), v.hookContext(), price, tick, updated, clearing.nonceUsed(address(v), nonce)
+        ));
+    }
+
     function crossedFill() internal pure returns (PairClearinghouse.FillPlan memory) {
         return PairClearinghouse.FillPlan(true, 398_800_000, 0, 0, 0);
     }

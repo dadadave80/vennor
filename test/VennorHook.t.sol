@@ -2,6 +2,9 @@
 pragma solidity ^0.8.26;
 
 import {StrategyVaultFixture} from "./StrategyVault.t.sol";
+import {VennorTypes} from "../src/VennorTypes.sol";
+import {VennorHook} from "../src/VennorHook.sol";
+import {IStrategyVault} from "../src/interfaces/IStrategyVault.sol";
 import {IHooks} from "v4-core/src/interfaces/IHooks.sol";
 import {ModifyLiquidityParams} from "v4-core/src/types/PoolOperation.sol";
 import {PoolModifyLiquidityTest} from "v4-core/src/test/PoolModifyLiquidityTest.sol";
@@ -32,6 +35,103 @@ contract VennorHookTest is StrategyVaultFixture {
         vm.prank(address(manager));
         vm.expectRevert(bytes4(keccak256("InvalidContext()")));
         IHooks(address(hook)).beforeAddLiquidity(address(vaultA), key, params, abi.encode(address(vaultA)));
+    }
+
+    function _setContext(VennorTypes.HookContext memory context) private {
+        // The vault arms its context only around modifyLiquidity. Pin the getter to test each field in isolation.
+        vm.mockCall(address(vaultA), abi.encodeCall(IStrategyVault.hookContext, ()), abi.encode(context));
+    }
+
+    function _callback(ModifyLiquidityParams memory params, bool add) private returns (bytes4) {
+        vm.prank(address(manager));
+        if (add) return hook.beforeAddLiquidity(address(vaultA), key, params, "");
+        return hook.beforeRemoveLiquidity(address(vaultA), key, params, "");
+    }
+
+    function _matched(VennorTypes.Mode mode, int256 delta)
+        private
+        returns (VennorTypes.HookContext memory context, ModifyLiquidityParams memory params)
+    {
+        params = ModifyLiquidityParams(policy.initialLower, policy.initialUpper, delta, bytes32(0));
+        context = VennorTypes.HookContext(
+            true, mode, bytes32(uint256(1)), params.tickLower, params.tickUpper, delta, params.salt
+        );
+        _setContext(context);
+        bool add = delta > 0;
+        assertEq(
+            _callback(params, add), add ? IHooks.beforeAddLiquidity.selector : IHooks.beforeRemoveLiquidity.selector
+        );
+    }
+
+    function test_armedContextChecksBothTicksIndividually() public {
+        (, ModifyLiquidityParams memory params) = _matched(VennorTypes.Mode.Rebalance, 2);
+        params.tickLower -= key.tickSpacing;
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(params, true);
+        params.tickLower = policy.initialLower;
+        params.tickUpper += key.tickSpacing;
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(params, true);
+    }
+
+    function test_armedContextChecksSaltAndExactLiquidityDelta() public {
+        (, ModifyLiquidityParams memory params) = _matched(VennorTypes.Mode.Rebalance, -2);
+        params.salt = bytes32(uint256(1));
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(params, false);
+        params.salt = bytes32(0);
+        params.liquidityDelta = -1;
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(params, false);
+    }
+
+    function test_armedFlagSessionAndModeAreEachRequired() public {
+        (VennorTypes.HookContext memory c, ModifyLiquidityParams memory p) = _matched(VennorTypes.Mode.Rebalance, 2);
+        c.armed = false;
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
+        c.armed = true;
+        bytes32 session = c.sessionId;
+        c.sessionId = bytes32(0);
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
+        c.sessionId = session;
+        c.mode = VennorTypes.Mode.None;
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
+    }
+
+    function test_exitCannotAddAndActivationCannotRemoveOrPoke() public {
+        (VennorTypes.HookContext memory c, ModifyLiquidityParams memory p) = _matched(VennorTypes.Mode.Activate, 2);
+        c.mode = VennorTypes.Mode.Exit;
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
+        (c, p) = _matched(VennorTypes.Mode.Exit, -2);
+        c.mode = VennorTypes.Mode.Activate;
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, false);
+        (c, p) = _matched(VennorTypes.Mode.Rebalance, 0);
+        c.mode = VennorTypes.Mode.Activate;
+        _setContext(c);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, false);
+    }
+
+    function test_callbackDirectionMatchesArmedDeltaIncludingZero() public {
+        (, ModifyLiquidityParams memory p) = _matched(VennorTypes.Mode.Rebalance, 2);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, false);
+        (, p) = _matched(VennorTypes.Mode.Rebalance, -2);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
+        (, p) = _matched(VennorTypes.Mode.Rebalance, 0);
+        vm.expectRevert(VennorHook.InvalidContext.selector);
+        _callback(p, true);
     }
 
     function test_hookDataCannotAuthorizeUnregisteredSender() public {

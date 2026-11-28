@@ -6,8 +6,6 @@ import {NativeFixture} from "./helpers/NativeFixture.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
-import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
-import {PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
 import {IUnlockCallback} from "v4-core/src/interfaces/callback/IUnlockCallback.sol";
 
 contract ChangedKindManager {
@@ -19,40 +17,6 @@ contract ChangedKindManager {
 }
 
 contract SingleSettlementTest is NativeFixture {
-    using PoolIdLibrary for *;
-    using StateLibrary for IPoolManager;
-
-    function snapshot(StrategyVault v, address holder, uint256 nonce) private view returns (bytes32) {
-        (uint256 total0, uint256 total1) = v.totalAssets();
-        (uint256 price, int24 tick, uint64 updated) = v.sessionReference();
-        (uint128 liquidity, uint256 growth0, uint256 growth1) = IPoolManager(address(core))
-            .getPositionInfo(pool.toId(), address(v), v.position().lower, v.position().upper, bytes32(0));
-        return keccak256(
-            abi.encode(
-                v.phase(),
-                v.managementPaused(),
-                v.positionEpoch(),
-                v.lastRebalanceAt(),
-                v.remainingBudgetQuote(),
-                v.totalSupply(),
-                v.balanceOf(holder),
-                total0,
-                total1,
-                v.position(),
-                liquidity,
-                growth0,
-                growth1,
-                coin0.balanceOf(address(v)),
-                coin1.balanceOf(address(v)),
-                v.hookContext(),
-                price,
-                tick,
-                updated,
-                clearing.nonceUsed(address(v), nonce)
-            )
-        );
-    }
-
     function fill(uint256 buy) private pure returns (PairClearinghouse.SingleFillPlan memory) {
         return PairClearinghouse.SingleFillPlan(buy, 0);
     }
