@@ -265,6 +265,13 @@ def bound_quotes(request, quotes, hashes, scope, now, sold, peer=None):
     for q in quotes:
         if q["requestId"] != request["requestId"] or q["scope"] != scope or q["basis"] != "firm":
             continue
+        # The request (and any available peer) authenticates its own modelled block anchors.
+        # A later quote must still reference an independently admitted snapshot.
+        anchors = [market["block"], request["cutoff"]]
+        if peer is not None and decision_time(peer) <= now:
+            anchors.extend([peer["market"]["block"], peer["cutoff"]])
+        if q["asOf"] not in anchors:
+            continue
         if (
             millis(q["availableAt"]) > now
             or millis(q["expiresAt"]) <= now
@@ -294,7 +301,7 @@ def bound_quotes(request, quotes, hashes, scope, now, sold, peer=None):
                 or q["fundingCheck"] == "none"
                 or funding["chainId"] != q["chainId"]
                 or int(funding["timestamp"]) * 1000 > now
-                or funding["hash"] != q["asOf"]["hash"]
+                or funding != q["asOf"]
             ):
                 continue
         yield q

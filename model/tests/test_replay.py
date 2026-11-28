@@ -156,6 +156,7 @@ class ReplayTests(unittest.TestCase):
 
         self.assertEqual(chosen(q)["quoteId"], q["quoteId"])
         for change in (
+            {"asOf": {**m["block"], "hash": "0x" + "11" * 32}},
             {"intentDigest": "0x" + "00" * 32},
             {"availableAt": utc(t + 1)},
             {"sellAmount": "1"},
