@@ -10,6 +10,10 @@ The prototype targets Solidity 0.8.26 and the Cancun EVM.
 | Solmate (v4 submodule) | `4b47a19038b798b4a33d9749d25e570443520647` |
 | Foundry | `v1.10.1`, commit `7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378` |
 | Bun | `1.4.5` |
+| SDK Ethereum client (viem) | `2.58.8` |
+| Workspace TypeScript | `7.0.2` |
+
+The SDK pins viem for its bigint-aware ABI codec, EIP-712 hashing and typed RPC reads. Its output is checked against Foundry-generated Vennor vectors. The root Bun lockfile fixes the transitive dependency versions for both SDK and web.
 
 Foundry Linux amd64 archive SHA-256: `577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad06bc`.
 Bun Linux x64 archive SHA-256: `94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb`.

@@ -22,7 +22,7 @@ Validation:
 ../tooling/bun run build
 ```
 
-The installed package versions and exact resolved dependencies are recorded in `package.json` and `bun.lock`. DM Sans is bundled locally; the interface requires no external font service.
+The installed package versions and exact resolved dependencies are recorded in `package.json` and the workspace lockfile `../bun.lock`. DM Sans is bundled locally; the interface requires no external font service.
 
 ## Evidence contract
 

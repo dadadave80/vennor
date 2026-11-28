@@ -1,0 +1,10 @@
+{
+  "name": "@vennor/sdk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": { "test": "bun test", "typecheck": "tsc --noEmit" },
+  "dependencies": { "viem": "2.58.8" },
+  "devDependencies": { "@types/bun": "1.4.5", "typescript": "7.0.2" }
+}

@@ -23,6 +23,24 @@ bash scripts/verify.sh
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
+### Use the typed SDK
+
+From the implementation root, install the locked workspace and verify the generated ABI and signing vectors.
+
+```sh
+bun install --frozen-lockfile
+"$(bash scripts/resolve-forge.sh)" test --match-contract SDKParityTest
+python3 scripts/export_sdk_abi.py --check
+(cd sdk && bun run typecheck && bun test)
+python3 scripts/rehearse_deployment.py --sdk-check --output /tmp/vennor-sdk-manifest.json
+```
+
+Import the public functions and wire types from `@vennor/sdk`. Pass a trusted deployment manifest and a viem public client to `verifyDeployment`, then pass its successful result and the wire intent to `previewIntent`. The preview checks the onchain digest at the verified block and returns the typed message, token order, decimals, and signed inventory limits. One signature authorizes either paired or standalone settlement. Solver selection, funding and operator consent are separate decisions.
+
+Wire amounts are canonical decimal strings. `humanPriceToAtomicWad` takes a positive exact rational expressed in human token1 per token0 and the verified token decimals. It rejects prices that would require rounding a signed bound. In the signing preview, `atSignedLimits` uses the gross minimum bought and maximum token1 fee. For a quoted fill, `settlementAmounts` uses its actual gross output and explicit fee. `simulateSettlement` uses the specified solver account. `readSettlementReceipt` checks the mined transaction’s block and decodes its per-vault settlement events.
+
+The versioned decision, RFQ, lifecycle, evaluation, study and operator-review validators return field paths for rejected records. They validate record structure and relationships. Artifact provenance and signing authority need independent verification by the consuming application.
+
 ### Exercise stateful vault histories
 
 From the implementation root, run the focused Foundry suite:
