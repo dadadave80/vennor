@@ -23,6 +23,18 @@ bash scripts/verify.sh
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
+### Exercise stateful vault histories
+
+From the implementation root, run the focused Foundry suite:
+
+```sh
+"$(bash scripts/resolve-forge.sh)" test --match-path 'test/invariant/*.t.sol' -vv
+```
+
+The handler starts with two seeded vaults in Setup. It spends only the fixture’s token balances on donations, residual fills and pool swaps. Each randomized step checks the two vaults’ budgets, shares, epochs, nonces, native positions and session cleanup. Deterministic histories also exercise mixed settlement modes, accrued fees, share transfers, partial burns and final redemption.
+
+The full verification command records attempted and completed actions separately in the [execution report](reports/Vennor_Execution_Report.md). Expected replay rejections count as completed checks. Unexpected reverts fail the run. The per-history evidence exporter retains the last 32 actions, matching the project’s pinned depth.
+
 ### Rehearse atomic pair deployment
 
 Run the following command from the implementation root with pinned Forge, Cast and Anvil available. The runner launches a fresh local chain (31337) with controlled assets and saves mined receipts and contract readbacks in [the deployment manifest](deployments/31337/seeded-pair.json). Set `VENNOR_CAST` and `VENNOR_ANVIL` to select explicit executables.

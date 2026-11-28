@@ -18,5 +18,6 @@ seed = "0x4d414e44415445"
 [profile.default.invariant]
 runs = 128
 depth = 32
-fail_on_revert = false
+fail_on_revert = true
+workers = 1
 

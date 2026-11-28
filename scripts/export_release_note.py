@@ -14,6 +14,17 @@ def main():
     crossed, baseline = by_id["crossed"], by_id["crossing-disabled"]
     same, same_base = by_id["same-direction-enabled"], by_id["same-direction-disabled"]
     summary = data["summary"]
+    invariant_section = ""
+    if campaign := data.get("invariants"):
+        actions = "\n".join(f"| {action} | {counts['attempts']} | {counts['successes']} |"
+                            for action, counts in campaign["actions"].items())
+        invariant_section = f"""## Stateful invariant campaign
+
+Forge ran {campaign['runs']} runs at depth {campaign['depth']} with seed `{campaign['seed']}`. Across {campaign['calls']} handler calls there were {campaign['reverts']} unexpected reverts. A completed replay action means the handler observed the required protocol rejection. Calls whose prerequisites were unavailable did not count as completions. Each row aggregates the measured action windows, excluding setup and the final replay. The windows can begin with active vaults.
+
+| Handler action | Attempted | Completed |
+| --- | ---: | ---: |
+{actions}"""
     usd = lambda atoms: f"{Decimal(str(atoms)) / Decimal(10**6):,.6f}"
     eth = lambda atoms: f"{Decimal(str(atoms)) / Decimal(10**18):g}"
     combined_cross = int(crossed["chargedCostAQuote"]) + int(crossed["chargedCostBQuote"])
@@ -63,6 +74,8 @@ The 0.3% adverse residual spread is an explicit synthetic assumption. The USDC a
 The same-direction control crosses nothing. Its costs are identical with matching enabled and disabled, while the enabled path adds **{same['gasUsed'] - same_base['gasUsed']} call gas** ({same['gasUsed']:,} versus {same_base['gasUsed']:,}). This is useful evidence of honest no-match behavior.
 
 The independent economic model goes further: seven synthetic scenarios include small trades, delay, asymmetric fees and thin liquidity. Some fail even when aggregate surplus is positive. It reports both separate-execution orders and labels modeled gas separately from measured EVM call gas. It does not model fee recapture when vaults trade against their own liquidity.
+
+{invariant_section}
 
 ## Settlement tests
 

@@ -60,6 +60,15 @@ abstract contract NativeFixture is Test {
     address internal investor2 = address(0x2222);
 
     function setUp() public virtual {
+        _setUpSeeded();
+        vm.warp(block.timestamp + 11);
+        vault1.activate(1);
+        vault2.activate(1);
+        vm.warp(block.timestamp + 61);
+        refFeed.set(QUOTE, currentTick, uint64(block.timestamp));
+    }
+
+    function _setUpSeeded() internal {
         vm.warp(1_800_000_000);
         core = new PoolManager(address(this));
         clearing = new PairClearinghouse(core, address(this));
@@ -109,11 +118,6 @@ abstract contract NativeFixture is Test {
         coin1.approve(address(clearing), type(uint256).max);
         vault1.deposit(20 ether, 40_000e6, 1 ether, investor1);
         vault2.deposit(20 ether, 40_000e6, 1 ether, investor2);
-        vm.warp(block.timestamp + 11);
-        vault1.activate(1);
-        vault2.activate(1);
-        vm.warp(block.timestamp + 61);
-        refFeed.set(QUOTE, currentTick, uint64(block.timestamp));
     }
 
     function curatorAddress(bool first) internal view virtual returns (address) {

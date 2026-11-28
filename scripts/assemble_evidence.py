@@ -9,6 +9,8 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from invariant_evidence import summarize
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -49,6 +51,26 @@ def main():
         raise SystemExit("Refusing to publish a passing manifest: missing or failing Foundry tests")
     if tests.get("test_newDomainRejectsLegacyMandateSignature()", {}).get("suite") != "test/VennorDomain.t.sol:VennorDomainTest":
         raise SystemExit("Fresh Vennor domain test results are required")
+    campaigns = [(suite, name, outcome["kind"]["Invariant"]) for suite, output in forge.items()
+                 for name, outcome in output["test_results"].items() if "Invariant" in outcome["kind"]]
+    if len(campaigns) != 1:
+        raise ValueError("Expected one Vennor stateful invariant campaign")
+    suite, name, campaign = campaigns[0]
+    expected_suite = "test/invariant/VennorInvariant.t.sol:VennorInvariantTest"
+    if (suite, name) != (expected_suite, "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()"):
+        raise ValueError("Missing Vennor accounting and settlement invariant")
+    supporting = {
+        "test_feesManagementAndExitsWithIndependentPeer()": expected_suite,
+        "test_repeatedSmallCostsResistRefillThenScaleWithShares()": expected_suite,
+        "test_nativeHistoryMatchesIndependentRationalModel()":
+            "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest",
+    }
+    for check, expected in supporting.items():
+        if forge.get(expected, {}).get("test_results", {}).get(check, {}).get("status") != "Success":
+            raise ValueError(f"Missing passing stateful regression {expected}.{check}")
+    histories = [json.loads(line) for line in (ROOT / "evidence/invariant-histories.jsonl").read_text().splitlines()]
+    invariants = summarize(histories, campaign, json.loads(command(str(forge_binary), "config", "--json")))
+    invariants.update(suite=suite, property=name)
     python_log = (ROOT / "evidence/python-tests.txt").read_text()
     match = re.search(r"Ran (\d+) tests", python_log)
     if not match or not re.search(r"\nOK\s*$", python_log):
@@ -78,6 +100,7 @@ def main():
     # Tests here are explicit supporting evidence, not a claim of exhaustive
     # security verification. Unlisted checklist items remain review tasks.
     gate_mapping = [
+        ("I1", "Stateful vault accounting, authorization and exits", [invariants["property"], *supporting]),
         ("F1", "Factory predictions, registration and seed ownership", ["test_predictionMatchesComponentsRegistryPoolAndReceivers()", "test_firstDepositRequiresBoundFactory()"]),
         ("F2", "Seed rollback and donation accounting", ["test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()", "test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()", "test_predictedVaultDonationBelongsToSeedReceiver()"]),
         ("F3", "Factory environment, helper binding and EVM size limits", ["test_environmentIsImmutable()", "test_rejectsWrongHelperBindingAndDirectHelperDeployment()", "test_deployedCodeAndFullInitcodeFitOrdinaryEVM()"]),
@@ -123,7 +146,7 @@ def main():
     source_files = []
     for folder in ("src", "test", "model", "script", "scripts"):
         source_files.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".sol", ".py", ".sh"))
-    source_files.extend(ROOT / p for p in ("foundry.toml", "remappings.txt", "model/fixtures.json"))
+    source_files.extend(ROOT / p for p in ("foundry.toml", "remappings.txt", "model/fixtures.json", "model/native_history.json"))
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(source_files)}
     source_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
     (ROOT / "evidence/source-hashes.json").write_text(json.dumps(hashes, indent=2) + "\n")
@@ -140,6 +163,7 @@ def main():
         "gasScope": "clearinghouse-call-execution-only",
         "execution": {"command": "bash scripts/verify.sh", "exitStatus": 0, "solidity": "0.8.26", "evm": "cancun", "foundry": command(str(forge_binary), "--version"), "forgeExecutable": str(forge_binary), "coreCommit": command("git", "-C", "lib/v4-core", "rev-parse", "HEAD"), "fork": False, "publicDeployment": False, "independentAudit": False},
         "assets": [{"symbol": "WETH fixture", "decimals": 18}, {"symbol": "USDC fixture", "decimals": 6}],
+        "invariants": invariants,
         "summary": {"solidityTestsPassed": len(tests), "pythonTestsPassed": int(match.group(1)), "fuzzRuns": min(fuzz_properties.values()) if fuzz_properties else 0, "solidityFuzzProperties": len(fuzz_properties), "totalSolidityFuzzCases": sum(fuzz_properties.values()), "fuzzRunsByProperty": fuzz_properties, "pythonSeededCrossingCases": 2000, "pythonSeededCostCases": 500, "crossFixtures": len(read("model/fixtures.json")["cases"])},
         "uiVerification": {"sourceCurrent": ui_current, "artifact": "evidence/ui-verification.json", "sourceUiDigest": ui.get("sourceUiDigest") if ui else None},
         "scenarios": scenarios,
@@ -153,7 +177,7 @@ def main():
             "Independent review, production oracle integration, operator demand and public deployment remain separate release gates.",
         ],
         "testResults": tests,
-        "artifacts": {"deploymentSizes": "evidence/deployment-sizes.json", "foundry": "evidence/forge-tests.json", "python": "evidence/python-tests.txt", "sourceHashes": "evidence/source-hashes.json", "model": "model/benchmarks.json"},
+        "artifacts": {"invariantHistories": "evidence/invariant-histories.jsonl", "deploymentSizes": "evidence/deployment-sizes.json", "foundry": "evidence/forge-tests.json", "python": "evidence/python-tests.txt", "sourceHashes": "evidence/source-hashes.json", "model": "model/benchmarks.json"},
     }
     rendered = json.dumps(manifest, indent=2) + "\n"
     (ROOT / "evidence/run.json").write_text(rendered)
