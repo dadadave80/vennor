@@ -530,6 +530,7 @@ GATES = [
         "Hook authenticates native callers and exact armed liquidity context",
         (
             "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+            "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()",
