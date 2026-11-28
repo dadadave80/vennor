@@ -21,6 +21,17 @@ export interface Scenario {
   id: string;
   label: string;
   crossingEnabled: boolean;
+  executionMode?: "paired" | "single";
+  runId?: string;
+  fills?: {
+    sellToken0: boolean;
+    sold: string;
+    matchedSell: string;
+    matchedBuy: string;
+    residualSell: string;
+    residualBuy: string;
+    explicitFeeQuote: string;
+  }[];
   comparisonGroup?: string;
   openingStateId?: string;
   objectiveIds?: [string, string];
@@ -48,7 +59,9 @@ export interface Gate {
 }
 
 export interface Evidence {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
+  runId?: string;
+  manifestSha256?: string;
   generatedAt?: string;
   sourceRevision?: string;
   sourceTreeDigest?: string;
@@ -204,13 +217,18 @@ function parseScenario(value: unknown, index: number, archived: boolean): Scenar
 
 export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
   const item = record(value, "Evidence");
-  if (item.schemaVersion !== 1) throw new Error("Unsupported evidence schema version.");
+  if (item.schemaVersion !== 1 && item.schemaVersion !== 2) {
+    throw new Error("Unsupported evidence schema version.");
+  }
+  const runId = item.schemaVersion === 2 ? text(item.runId, "runId") : undefined;
   const summary = item.summary === undefined ? undefined : record(item.summary, "summary");
   if (item.sourceDirty !== undefined && typeof item.sourceDirty !== "boolean") {
     throw new Error("sourceDirty must be a boolean.");
   }
   const result: Evidence = {
-    schemaVersion: 1,
+    schemaVersion: item.schemaVersion,
+    runId,
+    manifestSha256: fileSha256,
     generatedAt: text(item.generatedAt, "generatedAt", true),
     sourceRevision: text(item.sourceRevision, "sourceRevision", true),
     sourceTreeDigest: text(item.sourceTreeDigest, "sourceTreeDigest", true),
@@ -239,6 +257,56 @@ export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
       : array(item.independentComparisons, "independentComparisons").map(assessIndependent),
     limitations: array(item.limitations, "limitations").map((value) => text(value, "limitation")!),
   };
+  if (item.schemaVersion === 2) {
+    const assets = array(item.assets, "assets").map((a) => record(a, "asset"));
+    if (
+      assets.length !== 2 || assets[0].symbol !== "WETH fixture" || assets[0].decimals !== 18 ||
+      assets[1].symbol !== "USDC fixture" || assets[1].decimals !== 6
+    ) throw Error("Unsupported fixture assets.");
+    if (
+      !result.sourceTreeDigest || result.sourceTreeDigest !== item.sourcePreDigest ||
+      result.sourceTreeDigest !== item.sourcePostDigest
+    ) throw Error("Source tree changed during verification.");
+    const expected = new Set([
+      "crossed",
+      "crossing-disabled",
+      "same-direction-enabled",
+      "same-direction-disabled",
+      "standalone",
+    ]);
+    if (
+      result.scenarios.length !== expected.size || !result.sourceTreeDigest ||
+      !/^[0-9a-f]{64}$/i.test(result.sourceTreeDigest)
+    ) throw Error("Incomplete run evidence.");
+    for (const [i, s] of result.scenarios.entries()) {
+      const raw = record((item.scenarios as unknown[])[i], "scenario");
+      if (
+        !expected.delete(s.id) || raw.runId !== runId ||
+        raw.executionMode !== (s.id === "standalone" ? "single" : "paired") ||
+        s.vaults.length !== (s.id === "standalone" ? 1 : 2)
+      ) throw Error("Scenario run identity or participants disagree.");
+      s.runId = runId;
+      s.executionMode = s.id === "standalone" ? "single" : "paired";
+      s.fills = s.vaults.map((_, index) => {
+        const suffix = index === 0 ? "A" : "B";
+        const atoms = (key: string) => {
+          const v = amount(raw[key], "scenario." + key);
+          if (!v) throw Error("Missing " + key);
+          return v;
+        };
+        if (typeof raw["sellToken0" + suffix] !== "boolean") throw Error("Missing sale direction.");
+        return {
+          sellToken0: raw["sellToken0" + suffix] as boolean,
+          sold: atoms("sold" + suffix),
+          matchedSell: atoms("matchedSell" + suffix),
+          matchedBuy: atoms("matchedBuy" + suffix),
+          residualSell: atoms("residualSell" + suffix),
+          residualBuy: atoms("residualBuy" + suffix),
+          explicitFeeQuote: atoms("explicitFee" + suffix + "Quote"),
+        };
+      });
+    }
+  }
   if (new Set(result.scenarios.map((scenario) => scenario.id)).size !== result.scenarios.length) {
     throw new Error("Duplicate scenario IDs.");
   }
@@ -301,8 +369,11 @@ export function compareRuns(crossing?: Scenario, baseline?: Scenario) {
   );
   const reasons: string[] = [];
   if (!crossing || !baseline) reasons.push("Both recorded runs are needed.");
+  if (crossing?.runId !== baseline?.runId) reasons.push("Run identities differ.");
   if (!declared) reasons.push("Comparison groups differ or are unavailable.");
-  if (!crossing?.success || !baseline?.success) reasons.push("At least one successful execution is missing.");
+  if (!crossing?.success || !baseline?.success) {
+    reasons.push("At least one successful execution is missing.");
+  }
   if (!crossing?.crossingEnabled || baseline?.crossingEnabled) {
     reasons.push("The crossing settings differ from the selected method.");
   }
@@ -353,10 +424,10 @@ export function compareRuns(crossing?: Scenario, baseline?: Scenario) {
     reduction,
     increase,
     reasons,
-    gasDelta:
-      comparable && crossing?.gasUsed !== undefined && baseline?.gasUsed !== undefined && crossing.gasScope &&
+    gasDelta: comparable && crossing?.gasUsed !== undefined && baseline?.gasUsed !== undefined &&
+        crossing.gasScope &&
         crossing.gasScope === baseline.gasScope
-        ? (BigInt(crossing.gasUsed) - BigInt(baseline.gasUsed)).toString()
-        : undefined,
+      ? (BigInt(crossing.gasUsed) - BigInt(baseline.gasUsed)).toString()
+      : undefined,
   };
 }

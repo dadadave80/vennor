@@ -1,4 +1,5 @@
-"""Assemble display evidence from passing Foundry/Python runs, never placeholders."""
+"""Build a v2 manifest solely from a bounded verification run's receipts and measurements."""
+
 from __future__ import annotations
 
 import argparse
@@ -6,185 +7,901 @@ import hashlib
 import json
 import re
 import subprocess
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import datetime
+from pathlib import Path, PurePosixPath
 
-from invariant_evidence import summarize
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def read(name: str):
-    return json.loads((ROOT / name).read_text())
+if __package__:
+    from .invariant_evidence import summarize
+else:
+    from invariant_evidence import summarize
 
 
-def command(*args: str) -> str:
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+BENCHMARK = "test/Benchmark.t.sol:BenchmarkTest::"
+SCENARIOS = {
+    "crossed": ("Internal crossing", "weth-usdc-1-vs-0.8-v1", True, BENCHMARK + "testBenchmarkCrossed()"),
+    "crossing-disabled": (
+        "Crossing disabled, same batch",
+        "weth-usdc-1-vs-0.8-v1",
+        False,
+        BENCHMARK + "testBenchmarkCrossingDisabled()",
+    ),
+    "same-direction-enabled": (
+        "Same direction, matcher enabled",
+        "same-direction-1-plus-0.5-v1",
+        True,
+        BENCHMARK + "testBenchmarkSameDirectionEnabled()",
+    ),
+    "same-direction-disabled": (
+        "Same direction, matcher disabled",
+        "same-direction-1-plus-0.5-v1",
+        False,
+        BENCHMARK + "testBenchmarkSameDirectionDisabled()",
+    ),
+    "standalone": (
+        "Independent execution",
+        "standalone-weth-usdc-v1",
+        False,
+        "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()",
+    ),
+}
+REQUIRED = {
+    "forge-version": {"forge-version.txt"},
+    "forge-config": {"forge-config.json"},
+    "forge-test": {"forge-tests.json", "invariant-histories.jsonl", *(k + ".json" for k in SCENARIOS)},
+    "forge-build": {"contract-sizes.txt"},
+    "deployment-sizes": {"deployment-sizes.json"},
+    "python-tests": {"python-tests.txt"},
+    "integrity-tests": {"integrity-tests.txt"},
+    "study-check": {"study-check.txt"},
+    **{
+        k: {k + ".txt"}
+        for k in (
+            "sdk-check",
+            "agents-check",
+            "web-check",
+            "sdk-types",
+            "agents-types",
+            "web-types",
+            "web-build",
+        )
+    },
+}
+HEX = re.compile(r"[0-9a-f]{64}")
+WORD = re.compile(r"0x[0-9a-fA-F]{64}")
+ADDR = re.compile(r"0x[0-9a-fA-F]{40}")
+RUN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}")
+MAX = 2**256 - 1
 
 
-def revision_info():
-    """Source archives remain reproducible without shipping a .git directory."""
-    try:
-        top = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip())
-        if top.resolve() == ROOT.resolve():
-            return command("git", "rev-parse", "HEAD"), bool(command("git", "status", "--porcelain", "--", "src", "test", "model", "script", "scripts", "foundry.toml", "remappings.txt"))
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        pass
-    return "source-archive-see-sourceTreeDigest", None
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("forge_binary", type=Path, help="absolute executable used for this run")
-    forge_binary = parser.parse_args().forge_binary
-    if not forge_binary.is_absolute():
-        parser.error("forge_binary must be an absolute path")
-    forge = read("evidence/forge-tests.json")
-    tests = {}
-    fuzz_properties = {}
-    for suite, output in forge.items():
-        for name, outcome in output.get("test_results", {}).items():
-            tests[name] = {"suite": suite, "status": outcome["status"], "reason": outcome.get("reason")}
-            if "Fuzz" in outcome.get("kind", {}):
-                fuzz_properties[name] = int(outcome["kind"]["Fuzz"]["runs"])
-    if not tests or any(x["status"] != "Success" for x in tests.values()):
-        raise SystemExit("Refusing to publish a passing manifest: missing or failing Foundry tests")
-    if tests.get("test_newDomainRejectsLegacyMandateSignature()", {}).get("suite") != "test/VennorDomain.t.sol:VennorDomainTest":
-        raise SystemExit("Fresh Vennor domain test results are required")
-    campaigns = [(suite, name, outcome["kind"]["Invariant"]) for suite, output in forge.items()
-                 for name, outcome in output["test_results"].items() if "Invariant" in outcome["kind"]]
-    if len(campaigns) != 1:
-        raise ValueError("Expected one Vennor stateful invariant campaign")
-    suite, name, campaign = campaigns[0]
-    expected_suite = "test/invariant/VennorInvariant.t.sol:VennorInvariantTest"
-    if (suite, name) != (expected_suite, "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()"):
-        raise ValueError("Missing Vennor accounting and settlement invariant")
-    supporting = {
-        "test_feesManagementAndExitsWithIndependentPeer()": expected_suite,
-        "test_repeatedSmallCostsResistRefillThenScaleWithShares()": expected_suite,
-        "test_nativeHistoryMatchesIndependentRationalModel()":
-            "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest",
+def unique(pairs):
+    result = {}
+    for k, v in pairs:
+        require(k not in result, f"duplicate JSON key: {k}")
+        result[k] = v
+    return result
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(), object_pairs_hook=unique)
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def file_at(root, name):
+    p = PurePosixPath(name)
+    require(
+        p.parts and not p.is_absolute() and ".." not in p.parts and str(p) == name,
+        "invalid relative artifact path",
+    )
+    file = root.joinpath(*p.parts)
+    require(
+        file.resolve().is_relative_to(root.resolve()) and file.is_file() and not file.is_symlink(),
+        f"missing or escaping run artifact: {name}",
+    )
+    return file
+
+
+def stamp(s):
+    dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    require(dt.utcoffset() is not None and dt.utcoffset().total_seconds() == 0, "expected UTC timestamp")
+    return dt
+
+
+def source_pair(before, after, meta):
+    require(before == after, "source or dependencies changed during verification")
+    files = before["files"]
+    require(
+        isinstance(files, dict)
+        and files
+        and all(isinstance(h, str) and HEX.fullmatch(h) for h in files.values()),
+        "invalid source hash list",
+    )
+    computed = hashlib.sha256(
+        json.dumps(
+            {"files": files, "dependencies": before["dependencies"]}, sort_keys=True, separators=(",", ":")
+        ).encode()
+    ).hexdigest()
+    require(
+        computed == before["sourceTreeDigest"], "source digest does not match source files and dependencies"
+    )
+    require(
+        before["sourceRevision"] == meta["sourceRevision"]
+        and before["sourceDirty"] is meta["sourceDirty"]
+        and type(before["sourceDirty"]) is bool,
+        "source metadata disagrees",
+    )
+    return computed
+
+
+def command_outputs(root, commands, expected=REQUIRED):
+    rows, artifacts = {}, {}
+    require(isinstance(commands, list), "missing commands")
+    for row in commands:
+        name = row["id"]
+        require(isinstance(name, str) and name and name not in rows, "duplicate or unnamed command")
+        require(type(row["exitCode"]) is int and row["exitCode"] == 0, f"command failed: {name}")
+        require(
+            isinstance(row["argv"], list)
+            and row["argv"]
+            and all(isinstance(s, str) and s for s in row["argv"])
+            and isinstance(row["workingDirectory"], str)
+            and row["workingDirectory"],
+            f"missing command invocation: {name}",
+        )
+        require(stamp(row["startedAt"]) <= stamp(row["finishedAt"]), f"invalid command times: {name}")
+        outputs = row["outputs"]
+        require(
+            isinstance(outputs, dict) and set(outputs) >= expected.get(name, set()),
+            f"missing command outputs: {name}",
+        )
+        for path, claimed in outputs.items():
+            require(
+                path not in artifacts
+                and path
+                not in (
+                    "run.json",
+                    "metadata.json",
+                    "commands.json",
+                    "source-before.json",
+                    "source-after.json",
+                ),
+                f"ambiguous command output: {path}",
+            )
+            require(sha(file_at(root, path)) == claimed, f"output digest mismatch: {path}")
+            artifacts[path] = claimed
+        rows[name] = row
+    require(set(rows) >= set(expected), f"missing required commands: {sorted(set(expected) - set(rows))}")
+    return artifacts
+
+
+def check_invocations(commands, meta, tree):
+    jobs = {row["id"]: row for row in commands}
+    forge = meta["forgeExecutable"]
+    forge_steps = {
+        "forge-version": ["--version"],
+        "forge-config": ["config", "--json"],
+        "forge-test": ["test", "--offline", "--json"],
+        "forge-build": ["build", "--offline", "--sizes"],
     }
-    for check, expected in supporting.items():
-        if forge.get(expected, {}).get("test_results", {}).get(check, {}).get("status") != "Success":
-            raise ValueError(f"Missing passing stateful regression {expected}.{check}")
-    histories = [json.loads(line) for line in (ROOT / "evidence/invariant-histories.jsonl").read_text().splitlines()]
-    invariants = summarize(histories, campaign, json.loads(command(str(forge_binary), "config", "--json")))
-    invariants.update(suite=suite, property=name)
-    python_log = (ROOT / "evidence/python-tests.txt").read_text()
-    match = re.search(r"Ran (\d+) tests", python_log)
-    if not match or not re.search(r"\nOK\s*$", python_log):
-        raise SystemExit("Refusing to publish a passing manifest: incomplete Python run")
+    for row in commands:
+        require(
+            row.get("runId") == meta["runId"] and row.get("inputDigest") == tree,
+            "command belongs to another run or source",
+        )
+    for name, args in forge_steps.items():
+        require(jobs[name]["argv"] == [forge, *args], f"unexpected Foundry invocation: {name}")
+    work = jobs["forge-config"]["workingDirectory"]
+    require(
+        all(jobs[k]["workingDirectory"] == work for k in (*forge_steps, "deployment-sizes")),
+        "inconsistent Forge workspace",
+    )
+    for name, path in (("python-tests", "model/tests"), ("integrity-tests", "scripts/tests")):
+        require(
+            jobs[name]["argv"][1:] == ["-m", "unittest", "discover", "-s", path, "-v"],
+            f"unexpected suite: {name}",
+        )
+    require(jobs["study-check"]["argv"][1:] == ["-m", "model.study", "--check"], "unexpected study check")
+    require(jobs["deployment-sizes"]["argv"][1:] == ["scripts/deployment_sizes.py"], "unexpected size check")
+    for pkg in ("sdk", "agents", "web"):
+        for suffix, cmd in (("types", "typecheck"), ("check", "test")):
+            row = jobs[pkg + "-" + suffix]
+            require(
+                row["argv"][1:] == ["run", cmd] and Path(row["workingDirectory"]).name == pkg,
+                "unexpected package check",
+            )
+    require(
+        jobs["web-build"]["argv"][1:] == ["run", "build"]
+        and Path(jobs["web-build"]["workingDirectory"]).name == "web",
+        "unexpected web build",
+    )
 
-    scenarios = []
-    scenario_labels = {"crossed": "Internal crossing", "crossing-disabled": "Crossing disabled, same batch",
-                       "same-direction-enabled": "Same direction, matcher enabled", "same-direction-disabled": "Same direction, matcher disabled"}
-    for name, label in scenario_labels.items():
-        result = read(f"evidence/{name}.json")
-        result["label"] = label
-        result["externalBaseEquivalent0"] = str(int(result["externalSold0"]) + int(result["externalSold1"]) * 10**18 // int(result["priceWad"]))
-        result["vaults"] = []
-        for label in ("A", "B"):
-            result["vaults"].append({
-                "name": f"Vault {label}",
-                "before0": result[f"before{label}0"], "before1": result[f"before{label}1"],
-                "after0": result[f"after{label}0"], "after1": result[f"after{label}1"],
-                "chargedCostQuote": result[f"chargedCost{label}Quote"],
-                "remainingBudgetQuote": result[f"remainingBudget{label}Quote"],
-                "lower": result[f"lower{label}"], "upper": result[f"upper{label}"],
-                "beforeLower": result.get("initialLower"), "beforeUpper": result.get("initialUpper"),
-                "liquidity": result[f"liquidity{label}"], "positionEpoch": result[f"positionEpoch{label}"],
-            })
-        scenarios.append(result)
 
-    # Tests here are explicit supporting evidence, not a claim of exhaustive
-    # security verification. Unlisted checklist items remain review tasks.
-    gate_mapping = [
-        ("I1", "Stateful vault accounting, authorization and exits", [invariants["property"], *supporting]),
-        ("F1", "Factory predictions, registration and seed ownership", ["test_predictionMatchesComponentsRegistryPoolAndReceivers()", "test_firstDepositRequiresBoundFactory()"]),
-        ("F2", "Seed rollback and donation accounting", ["test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()", "test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()", "test_predictedVaultDonationBelongsToSeedReceiver()"]),
-        ("F3", "Factory environment, helper binding and EVM size limits", ["test_environmentIsImmutable()", "test_rejectsWrongHelperBindingAndDirectHelperDeployment()", "test_deployedCodeAndFullInitcodeFitOrdinaryEVM()"]),
-        ("S1", "Standalone settlement with an unavailable peer", ["test_singleAfterPeerClosedDoesNotTouchPeer()", "test_singleBWhileAPaused()"]),
-        ("S2", "Shared nonce and authenticated callback mode", ["test_singleThenPairReplayFails()", "test_pairThenSingleReplayFails()", "test_modeSubstitutionRejectedInBothDirections()"]),
-        ("S3", "Standalone rollback and exit invalidation", ["test_lateLiquidityFailureRollsBackSingle()", "test_partialExitInvalidatesSignedSingle()"]),
-        ("N1", "Actual native v4 ranges change", ["testCrossedTransitionChangesActualNativePositions()"]),
-        ("N2", "Exactly two vaults and one sealed pool", ["test_registrySealsExactlyTwoVaults()", "test_initializerCannotAddThirdVaultAfterSeal()", "test_onlyRegisteredPoolCanUseVaultContext()"]),
-        ("N3", "Actual PoolManager rejects copied hook context", ["testActualPoolManagerRejectsHookBypassWithCopiedData()"]),
-        ("N4", "Clearinghouse callback caller authenticated", ["testUnlockCallbackAuthenticatesPoolManager()"]),
-        ("A1", "Signed authority, nonce, expiry, chain and contract wallets", ["testReplayRejected()", "testExpiredIntentRejected()", "testWrongSignerRejected()", "testSignedFieldCannotBeChanged()", "testCrossChainReplayRejected()", "testContractCuratorAuthorizesNativeTransition()", "testInvalidContractCuratorSignatureIsRejected()"]),
-        ("A2", "Exit invalidates stale intent", ["testPartialExitInvalidatesSignedStateAndScalesBudget()"]),
-        ("A3", "Range, reference and cooldown constraints", ["test_invalidRangeCannotReplacePosition()", "test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()", "test_incoherentReferencePriceAndTickRejectManagement()", "test_referenceBelowAtomicPricePrecisionIsRejected()"]),
-        ("C1", "Opposing, same-direction and zero trades", ["testFullCrossRequiresNoSolverInventory()", "testSameDirectionNeedsNoMatch()", "testZeroTradeRangeChangeExecutesWithoutInventoryFill()"]),
-        ("C2", "Independent decimal and uint256 fixtures", ["testIndependentPythonFixtures()", "testSaturatesAffordableAmountWithoutOverflow()"]),
-        ("C3", "Solver inventory required only for residual", ["testInsufficientSolverAllowanceRevertsEntireBatch()", "testFullCrossRequiresNoSolverInventory()"]),
-        ("V1", "Separate token-by-token reconciliation", ["testEachVaultReconcilesBothTokensIndependently()"]),
-        ("V2", "Each vault's output, idle inventory and loss caps", ["testAggregateProfitCannotSubsidizeOneVaultsExcessLoss()", "testMinOutputEnforcedIndependently()", "testIdleLimitRejectsOtherwiseAuthorizedRange()"]),
-        ("V3", "Costs charged without budget replenishment", ["test_rebalanceChargesActualLossIncludingNativeRounding()", "test_unexplainedLossAboveRoundingAllowanceReverts()", "test_budgetDoesNotRefillWhenAssetsAreDonated()", "test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()"]),
-        ("V4", "Exit reduces remaining cost allowance", ["testPartialExitInvalidatesSignedStateAndScalesBudget()"]),
-        ("R1", "Late failure rolls back both vaults", ["testLateFailureRollsBackBothPositionsAndTransfers()"]),
-        ("R2", "Restricted entry, token behavior and callback reentry", ["test_feeOnTransferAssetCannotMintShares()", "test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()", "testExitRejectsTokenCallbackReentry()", "testBatchRejectsTokenCallbackReentry()"]),
-        ("E1", "Exit during pause, stale reference and expiry", ["testInKindExitWorksWithPausedManagementAndStaleOracle()"]),
-        ("E2", "Proportional shares and fee-inclusive exits", ["test_secondSubscriptionIsProportionalAndDoesNotTakeExcess()", "test_setupExitClosesForeverWithoutOracle()", "test_swapFeesAreIncludedInFullInKindExit()", "testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)"]),
-        ("B1", "Same-batch and same-direction counterfactuals", ["testBenchmarkCrossed()", "testBenchmarkCrossingDisabled()", "testBenchmarkSameDirectionEnabled()", "testBenchmarkSameDirectionDisabled()"]),
+def qualified_tests(forge):
+    tests, fuzz = {}, {}
+    for suite, output in forge.items():
+        require(
+            isinstance(suite, str) and re.fullmatch(r"[^:]+\.sol:[A-Za-z_$][\w$]*", suite),
+            "invalid test suite",
+        )
+        require(isinstance(output.get("test_results"), dict), "missing suite results")
+        for name, outcome in output["test_results"].items():
+            key = suite + "::" + name
+            require(
+                key not in tests and "::" not in name and "(" in name, "duplicate or invalid qualified test"
+            )
+            require(outcome["status"] == "Success", f"failing or skipped test: {key}")
+            tests[key] = {"suite": suite, "test": name, "status": "Success", "reason": outcome.get("reason")}
+            if "Fuzz" in outcome["kind"]:
+                count = outcome["kind"]["Fuzz"]["runs"]
+                require(type(count) is int and count > 0, "invalid fuzz run count")
+                fuzz[key] = count
+    require(tests, "empty Foundry test run")
+    return tests, fuzz
+
+
+def u(r, key):
+    v = r[key]
+    require(
+        isinstance(v, str) and len(v) <= 78 and re.fullmatch(r"(0|[1-9][0-9]*)", v) and int(v) <= MAX,
+        f"invalid atom count: {key}",
+    )
+    return int(v)
+
+
+def scenario(name, r, run_id, tests):
+    label, group, enabled, producer = SCENARIOS[name]
+    require(r.get("runId") == run_id and r.get("id") == name, f"scenario run identity mismatch: {name}")
+    single = name == "standalone"
+    mode = "single" if single else "paired"
+    legs = "A" if single else "AB"
+    require(
+        r.get("producer") == producer and producer in tests and r.get("executionMode") == mode,
+        "missing or wrong benchmark producer",
+    )
+    require(
+        r.get("comparisonGroup") == group
+        and r.get("crossingEnabled") is enabled
+        and r.get("success") is True,
+        f"controlled group or mode mismatch: {name}",
+    )
+    for k in ("batchId", "openingStateDigest", "poolId"):
+        require(WORD.fullmatch(r[k]) and int(r[k], 16) > 0, f"invalid {k}")
+    objectives = r["objectiveDigests"]
+    require(
+        isinstance(objectives, list)
+        and len(objectives) == len(legs)
+        and len(set(objectives)) == len(legs)
+        and all(WORD.fullmatch(v) and int(v, 16) > 0 for v in objectives),
+        "missing signed objective digest",
+    )
+    for k in ("token0", "token1", "vaultA", "vaultB", "poolManager", "hook", "clearinghouse", "solver"):
+        require(ADDR.fullmatch(r[k]) and int(r[k], 16) > 0, f"invalid fixture address: {k}")
+    require(
+        r["vaultA"].lower() != r["vaultB"].lower() and int(r["token0"], 16) < int(r["token1"], 16),
+        "invalid deployment ordering",
+    )
+    require(
+        r.get("transfersReconciled") is True
+        and r.get("ledgerReconciled") is True
+        and type(r.get("settlementLogCount")) is int
+        and r["settlementLogCount"] == len(legs) + 1,
+        "missing settlement reconciliation",
+    )
+    require(
+        r["gasScope"] == "clearinghouse-call-execution-only"
+        and type(r["gasUsed"]) is int
+        and r["gasUsed"] > 0,
+        "invalid call gas",
+    )
+    require(
+        u(r, "chainId") > 0 and u(r, "blockTimestamp") > 0 and WORD.fullmatch(r["logDigest"]),
+        "missing local chain or log identity",
+    )
+    price = u(r, "priceWad")
+    require(price > 0, "zero reference price")
+    matched = [u(r, "matched0"), u(r, "matched1")]
+    external = [0, 0]
+    bought = [0, 0]
+    fees = 0
+    vaults = []
+    gross = [0, 0]
+    for leg in legs:
+        direction = r["sellToken0" + leg]
+        require(type(direction) is bool, "missing sale direction")
+        sell = 0 if direction else 1
+        sold = u(r, "sold" + leg)
+        ms = u(r, "matchedSell" + leg)
+        mb = u(r, "matchedBuy" + leg)
+        rs = u(r, "residualSell" + leg)
+        rb = u(r, "residualBuy" + leg)
+        require(sold == ms + rs and (rs == 0) == (rb == 0), "residual leg does not reconcile")
+        require(
+            ms == matched[sell] and mb == matched[1 - sell] and (enabled or ms == mb == 0),
+            "matched leg does not reconcile",
+        )
+        fee = u(r, "explicitFee" + leg + "Quote")
+        fees += fee
+        external[sell] += rs
+        bought[1 - sell] += rb
+        gross[sell] += sold
+        before = [u(r, "before" + leg + str(i)) for i in (0, 1)]
+        after = [u(r, "after" + leg + str(i)) for i in (0, 1)]
+        available = before.copy()
+        available[sell] -= sold
+        available[1 - sell] += mb + rb
+        available[1] -= fee
+        require(
+            all(0 <= v - a <= 1 for v, a in zip(available, after)),
+            "vault entitlement differs from measured transfers",
+        )
+        charged = u(r, "chargedCost" + leg + "Quote")
+
+        def stage_cost(sold, bought):
+            sold_value = (sold * price + 10**18 - 1) // 10**18 if direction else sold
+            bought_value = bought if direction else bought * price // 10**18
+            return max(0, sold_value - bought_value)
+
+        before_value = before[0] * price // 10**18 + before[1]
+        after_value = after[0] * price // 10**18 + after[1]
+        require(
+            charged == max(before_value - after_value, stage_cost(ms, mb) + stage_cost(rs, rb) + fee),
+            "per-vault charged cost does not reconcile",
+        )
+        require(
+            u(r, "beforeBudget" + leg + "Quote") - u(r, "remainingBudget" + leg + "Quote") == charged
+            and u(r, "liquidity" + leg) > 0,
+            "per-vault budget or native liquidity mismatch",
+        )
+        u(r, "remainingBudget" + leg + "Quote")
+        for k in ("initialLower", "initialUpper", "lower" + leg, "upper" + leg):
+            require(type(r[k]) is int and -887272 <= r[k] <= 887272, "invalid native tick")
+        require(
+            r["initialLower"] < r["initialUpper"] and r["lower" + leg] < r["upper" + leg],
+            "invalid native position",
+        )
+        epoch = r["positionEpoch" + leg]
+        require(
+            type(epoch) is int and epoch > 0 or isinstance(epoch, str) and u(r, "positionEpoch" + leg) > 0,
+            "invalid position epoch",
+        )
+        vaults.append(
+            {
+                "name": "Vault " + leg,
+                "address": r["vault" + leg],
+                "before0": str(before[0]),
+                "before1": str(before[1]),
+                "after0": str(after[0]),
+                "after1": str(after[1]),
+                "chargedCostQuote": str(charged),
+                "remainingBudgetQuote": r["remainingBudget" + leg + "Quote"],
+                "beforeLower": r["initialLower"],
+                "beforeUpper": r["initialUpper"],
+                "lower": r["lower" + leg],
+                "upper": r["upper" + leg],
+                "liquidity": r["liquidity" + leg],
+                "positionEpoch": epoch,
+            }
+        )
+    require(
+        external == [u(r, "externalSold0"), u(r, "externalSold1")], "external inventory disagrees with legs"
+    )
+    for i in (0, 1):
+        change = external[i] - bought[i] + (fees if i == 1 else 0)
+        require(
+            u(r, "solverAfter" + str(i)) - u(r, "solverBefore" + str(i)) == change,
+            "solver inventory does not reconcile",
+        )
+    require(
+        gross[0] + gross[1] * 10**18 // price == u(r, "grossRequestedBase0"),
+        "gross requested amount mismatch",
+    )
+    return {
+        **{k: v for k, v in r.items() if k != "recordedLogsAbi"},
+        "rawArtifact": name + ".json",
+        "label": label,
+        "vaults": vaults,
+        "externalBaseEquivalent0": str(external[0] + external[1] * 10**18 // price),
+        "test": producer,
+        "transactionHash": None,
+        "blockHash": None,
+    }
+
+
+def bench_groups(
+    scenarios, pairs=(("crossed", "crossing-disabled"), ("same-direction-enabled", "same-direction-disabled"))
+):
+    table = {r["id"]: r for r in scenarios}
+    keys = (
+        "comparisonGroup",
+        "openingStateDigest",
+        "objectiveDigests",
+        "priceWad",
+        "poolId",
+        "token0",
+        "token1",
+        "vaultA",
+        "vaultB",
+        "solver",
+        "clearinghouse",
+        "hook",
+        "poolManager",
+        "grossRequestedBase0",
+        "initialLower",
+        "initialUpper",
+        *(k + leg for leg in "AB" for k in ("sellToken0", "sold", "lower", "upper")),
+        *("before" + leg + str(i) for leg in "AB" for i in (0, 1)),
+    )
+    for a, b in pairs:
+        require(
+            a in table
+            and b in table
+            and all(k in table[a] and k in table[b] and table[a][k] == table[b][k] for k in keys),
+            f"incompatible controlled comparison: {a} / {b}",
+        )
+
+
+GATES = [
+    (
+        "I1",
+        "Stateful vault accounting, authorization and exits",
+        (
+            "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()",
+            "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_feesManagementAndExitsWithIndependentPeer()",
+            "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_repeatedSmallCostsResistRefillThenScaleWithShares()",
+            "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest::test_nativeHistoryMatchesIndependentRationalModel()",
+        ),
+    ),
+    (
+        "F1",
+        "Factory predictions, registration and seed ownership",
+        (
+            "test/Factory.t.sol:FactoryTest::test_predictionMatchesComponentsRegistryPoolAndReceivers()",
+            "test/Factory.t.sol:FactoryTest::test_firstDepositRequiresBoundFactory()",
+        ),
+    ),
+    (
+        "F2",
+        "Seed rollback and donation accounting",
+        (
+            "test/Factory.t.sol:FactoryTest::test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()",
+            "test/Factory.t.sol:FactoryTest::test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()",
+            "test/Factory.t.sol:FactoryTest::test_predictedVaultDonationBelongsToSeedReceiver()",
+        ),
+    ),
+    (
+        "F3",
+        "Factory environment, helper binding and EVM size limits",
+        (
+            "test/Factory.t.sol:FactoryTest::test_environmentIsImmutable()",
+            "test/Factory.t.sol:FactoryTest::test_rejectsWrongHelperBindingAndDirectHelperDeployment()",
+            "test/Factory.t.sol:FactoryTest::test_deployedCodeAndFullInitcodeFitOrdinaryEVM()",
+        ),
+    ),
+    (
+        "S1",
+        "Standalone settlement with an unavailable peer",
+        (
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleAfterPeerClosedDoesNotTouchPeer()",
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleBWhileAPaused()",
+        ),
+    ),
+    (
+        "S2",
+        "Shared nonce and authenticated callback mode",
+        (
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleThenPairReplayFails()",
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_pairThenSingleReplayFails()",
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_modeSubstitutionRejectedInBothDirections()",
+        ),
+    ),
+    (
+        "S3",
+        "Standalone rollback and exit invalidation",
+        (
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_lateLiquidityFailureRollsBackSingle()",
+            "test/SingleSettlement.t.sol:SingleSettlementTest::test_partialExitInvalidatesSignedSingle()",
+        ),
+    ),
+    (
+        "N1",
+        "Actual native v4 ranges change",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossedTransitionChangesActualNativePositions()",
+        ),
+    ),
+    (
+        "N2",
+        "Exactly two vaults and one sealed pool",
+        (
+            "test/VennorHook.t.sol:VennorHookTest::test_registrySealsExactlyTwoVaults()",
+            "test/VennorHook.t.sol:VennorHookTest::test_initializerCannotAddThirdVaultAfterSeal()",
+            "test/VennorHook.t.sol:VennorHookTest::test_onlyRegisteredPoolCanUseVaultContext()",
+        ),
+    ),
+    (
+        "N3",
+        "Actual PoolManager rejects copied hook context",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+        ),
+    ),
+    (
+        "N4",
+        "Clearinghouse callback caller authenticated",
+        ("test/PairClearinghouse.t.sol:PairClearinghouseTest::testUnlockCallbackAuthenticatesPoolManager()",),
+    ),
+    (
+        "A1",
+        "Signed authority, nonce, expiry, chain and contract wallets",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testReplayRejected()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testExpiredIntentRejected()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testWrongSignerRejected()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testSignedFieldCannotBeChanged()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossChainReplayRejected()",
+            "test/ContractCurator.t.sol:ContractCuratorTest::testContractCuratorAuthorizesNativeTransition()",
+            "test/ContractCurator.t.sol:ContractCuratorTest::testInvalidContractCuratorSignatureIsRejected()",
+        ),
+    ),
+    (
+        "A2",
+        "Exit invalidates stale intent",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()",
+        ),
+    ),
+    (
+        "A3",
+        "Range, reference and cooldown constraints",
+        (
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_invalidRangeCannotReplacePosition()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_incoherentReferencePriceAndTickRejectManagement()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_referenceBelowAtomicPricePrecisionIsRejected()",
+        ),
+    ),
+    (
+        "C1",
+        "Opposing, same-direction and zero trades",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testSameDirectionNeedsNoMatch()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testZeroTradeRangeChangeExecutesWithoutInventoryFill()",
+        ),
+    ),
+    (
+        "C2",
+        "Independent decimal and uint256 fixtures",
+        (
+            "test/CrossingMath.t.sol:CrossingMathTest::testIndependentPythonFixtures()",
+            "test/CrossingMath.t.sol:CrossingMathTest::testSaturatesAffordableAmountWithoutOverflow()",
+        ),
+    ),
+    (
+        "C3",
+        "Solver inventory required only for residual",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testInsufficientSolverAllowanceRevertsEntireBatch()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()",
+        ),
+    ),
+    (
+        "V1",
+        "Separate token-by-token reconciliation",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testEachVaultReconcilesBothTokensIndependently()",
+        ),
+    ),
+    (
+        "V2",
+        "Each vault's output, idle inventory and loss caps",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testAggregateProfitCannotSubsidizeOneVaultsExcessLoss()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testMinOutputEnforcedIndependently()",
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testIdleLimitRejectsOtherwiseAuthorizedRange()",
+        ),
+    ),
+    (
+        "V3",
+        "Costs charged without budget replenishment",
+        (
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_rebalanceChargesActualLossIncludingNativeRounding()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_unexplainedLossAboveRoundingAllowanceReverts()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_budgetDoesNotRefillWhenAssetsAreDonated()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()",
+        ),
+    ),
+    (
+        "V4",
+        "Exit reduces remaining cost allowance",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()",
+        ),
+    ),
+    (
+        "R1",
+        "Late failure rolls back both vaults",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testLateFailureRollsBackBothPositionsAndTransfers()",
+        ),
+    ),
+    (
+        "R2",
+        "Restricted entry, token behavior and callback reentry",
+        (
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_feeOnTransferAssetCannotMintShares()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()",
+            "test/Reentrancy.t.sol:ReentrancyTest::testExitRejectsTokenCallbackReentry()",
+            "test/Reentrancy.t.sol:ReentrancyTest::testBatchRejectsTokenCallbackReentry()",
+        ),
+    ),
+    (
+        "E1",
+        "Exit during pause, stale reference and expiry",
+        (
+            "test/NativeSettlement.t.sol:NativeSettlementTest::testInKindExitWorksWithPausedManagementAndStaleOracle()",
+        ),
+    ),
+    (
+        "E2",
+        "Proportional shares and fee-inclusive exits",
+        (
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_secondSubscriptionIsProportionalAndDoesNotTakeExcess()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_setupExitClosesForeverWithoutOracle()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::test_swapFeesAreIncludedInFullInKindExit()",
+            "test/StrategyVault.t.sol:StrategyVaultTest::testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)",
+        ),
+    ),
+    (
+        "B1",
+        "Same-batch and same-direction counterfactuals",
+        (
+            "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed()",
+            "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()",
+            "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()",
+            "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()",
+        ),
+    ),
+    (
+        "D1",
+        "Vennor typed signing domain",
+        ("test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()",),
+    ),
+]
+
+
+def python_count(path):
+    text = path.read_text()
+    final = re.search(r"^Ran ([1-9][0-9]*) tests? in [^\n]+\n\s*OK\s*\Z", text, re.M)
+    require(final, f"incomplete Python suite: {path.name}")
+    return int(final.group(1))
+
+
+def bun_count(path):
+    text = path.read_text()
+    match = re.search(r"^\s*([1-9][0-9]*) pass\s*$", text, re.M)
+    require(match and re.search(r"^\s*0 fail\s*$", text, re.M), f"incomplete Bun suite: {path.name}")
+    return int(match.group(1))
+
+
+def assemble(run_dir: Path):
+    root = Path(run_dir).resolve()
+
+    def load(name):
+        return read_json(file_at(root, name))
+
+    meta = load("metadata.json")
+    run_id = meta["runId"]
+    require(
+        isinstance(run_id, str) and RUN.fullmatch(run_id) and run_id == root.name,
+        "run directory must match run identity",
+    )
+    stamp(meta["generatedAt"])
+    before, after = load("source-before.json"), load("source-after.json")
+    tree = source_pair(before, after, meta)
+    dependencies = before["dependencies"]
+    require(
+        dependencies["forgeSha256"] == meta["forgeSha256"] and HEX.fullmatch(meta["forgeSha256"]),
+        "Foundry identity mismatch",
+    )
+    require(
+        re.fullmatch(r"[0-9a-f]{40}", meta["sourceRevision"])
+        and re.fullmatch(r"[0-9a-f]{40}", dependencies["coreCommit"]),
+        "missing revision or v4 core identity",
+    )
+    commands = load("commands.json")
+    artifacts = command_outputs(root, commands)
+    check_invocations(commands, meta, tree)
+    for name in (
+        "commands.json",
+        "metadata.json",
+        "source-before.json",
+        "source-after.json",
+        "inputs/fixtures.json",
+    ):
+        artifacts[name] = sha(file_at(root, name))
+    require(
+        before["files"].get("model/fixtures.json") == artifacts["inputs/fixtures.json"],
+        "frozen model fixture mismatch",
+    )
+    forge, config = load("forge-tests.json"), load("forge-config.json")
+    tests, fuzz = qualified_tests(forge)
+    campaigns = [
+        (s + "::" + n, v["kind"]["Invariant"])
+        for s, output in forge.items()
+        for n, v in output["test_results"].items()
+        if "Invariant" in v["kind"]
     ]
+    require(
+        len(campaigns) == 1 and campaigns[0][0] == GATES[0][2][0], "missing or unexpected invariant campaign"
+    )
+    prop, campaign = campaigns[0]
+    histories = [
+        json.loads(line, object_pairs_hook=unique)
+        for line in file_at(root, "invariant-histories.jsonl").read_text().splitlines()
+    ]
+    invariants = summarize(histories, campaign, config)
+    suite, name = prop.split("::")
+    invariants.update(suite=suite, property=name)
+    require(
+        fuzz and all(n == config["fuzz"]["runs"] for n in fuzz.values()),
+        "missing or incomplete fuzz campaigns",
+    )
+    sizes = load("deployment-sizes.json")
+    require(
+        set(sizes)
+        == {
+            "VennorFactory",
+            "ClearinghouseDeployer",
+            "HookDeployer",
+            "VaultDeployer",
+            "PairClearinghouse",
+            "VennorHook",
+            "StrategyVault",
+        },
+        "incomplete deployment size inventory",
+    )
+    for name, item in sizes.items():
+        require(
+            type(item["runtimeBytes"]) is int
+            and 0 < item["runtimeBytes"] <= 24576
+            and type(item["initcodeBytes"]) is int
+            and 0 < item["initcodeBytes"] <= 49152,
+            f"contract size limit exceeded: {name}",
+        )
+    raw_scenarios = [load(k + ".json") for k in SCENARIOS]
+    scenarios = [scenario(k, r, run_id, tests) for k, r in zip(SCENARIOS, raw_scenarios)]
+    verifier = Path(__file__).resolve().parents[1] / "sdk/scripts/verify-benchmark-logs.ts"
+    proc = subprocess.run(
+        ["bun", str(verifier)], input=json.dumps(raw_scenarios), text=True, capture_output=True
+    )
+    require(proc.returncode == 0, "raw benchmark logs failed independent decoding: " + proc.stderr[:1000])
+    bench_groups(scenarios)
     gates = []
-    for identifier, label, required in gate_mapping:
-        passed = all(t in tests and tests[t]["status"] == "Success" for t in required)
-        gates.append({"id": identifier, "label": label, "status": "pass" if passed else "pending",
-                      "test": ", ".join(required), "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."})
-
-    ui_path = ROOT / "evidence/ui-verification.json"
-    ui = read("evidence/ui-verification.json") if ui_path.exists() else None
-    ui_current = bool(ui and ui.get("success") and ui.get("sourceUiFiles"))
-    if ui_current:
-        ui_current = all((ROOT / path).is_file() and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
-                         for path, digest in ui["sourceUiFiles"].items())
-    gates.append({"id": "B2", "label": "Generated provenance and verified evidence interface",
-                  "status": "pass" if ui_current else "pending", "test": "evidence/ui-verification.json",
-                  "detail": "UI source hashes match its recorded desktop/mobile, interaction, receipt and precision checks. The tested-record hash is retained separately from this regenerated receipt."})
-
-    source_files = []
-    for folder in ("src", "test", "model", "script", "scripts"):
-        source_files.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".sol", ".py", ".sh"))
-    source_files.extend(ROOT / p for p in ("foundry.toml", "remappings.txt", "model/fixtures.json", "model/native_history.json"))
-    hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(source_files)}
-    source_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
-    (ROOT / "evidence/source-hashes.json").write_text(json.dumps(hashes, indent=2) + "\n")
-    revision, dirty = revision_info()
-    manifest = {
-        "schemaVersion": 1,
+    for key, title, required in GATES:
+        require(all(r in tests for r in required), f"missing exact gate test for {key}")
+        gates.append(
+            {
+                "id": key,
+                "label": title,
+                "status": "pass",
+                "test": ", ".join(required),
+                "tests": list(required),
+                "detail": "Passing suite-qualified local contract tests in this run.",
+            }
+        )
+    gates.extend(
+        [
+            {
+                "id": "B2",
+                "label": "Evidence interface unit checks and production build",
+                "status": "pass",
+                "test": "web-check, web-types, web-build",
+                "detail": "The web commands completed against the captured source tree.",
+            },
+            {
+                "id": "B3",
+                "label": "Standalone measurement and solver inventory reconciliation",
+                "status": "pass",
+                "test": SCENARIOS["standalone"][3],
+                "detail": "Measured independent execution in the local canonical-core fixture.",
+            },
+            {
+                "id": "B4",
+                "label": "Study reproduction and run integrity",
+                "status": "pass",
+                "test": "study-check, integrity-tests",
+                "detail": "Frozen study reproduction and evidence-integrity regressions completed.",
+            },
+        ]
+    )
+    version = file_at(root, "forge-version.txt").read_text().strip()
+    require(
+        version and "0.8.26" in dependencies["solcVersion"] and config["evm_version"] == "cancun",
+        "unknown compiler or EVM environment",
+    )
+    summary = {
+        "solidityTestsPassed": len(tests),
+        "pythonTestsPassed": python_count(file_at(root, "python-tests.txt")),
+        "runIntegrityTestsPassed": python_count(file_at(root, "integrity-tests.txt")),
+        "fuzzRuns": min(fuzz.values()),
+        "solidityFuzzProperties": len(fuzz),
+        "totalSolidityFuzzCases": sum(fuzz.values()),
+        "fuzzRunsByProperty": fuzz,
+        "crossFixtures": len(load("inputs/fixtures.json")["cases"]),
+        **{k + "TestsPassed": bun_count(file_at(root, k + "-check.txt")) for k in ("sdk", "agents", "web")},
+    }
+    return {
+        "schemaVersion": 2,
         "project": "Vennor",
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "sourceRevision": revision,
-        "sourceTreeDigest": source_digest,
-        "sourceDirty": dirty,
+        "runId": run_id,
+        "generatedAt": meta["generatedAt"],
+        "sourceRevision": meta["sourceRevision"],
+        "sourceDirty": meta["sourceDirty"],
+        "sourceTreeDigest": tree,
+        "sourcePreDigest": before["sourceTreeDigest"],
+        "sourcePostDigest": after["sourceTreeDigest"],
+        "sourceInputs": "source-before.json",
+        "dependencies": dependencies,
+        "environment": meta["environment"],
         "evidenceLevel": "local-canonical-core",
         "tokenScope": "total-vault-entitlement",
         "gasScope": "clearinghouse-call-execution-only",
-        "execution": {"command": "bash scripts/verify.sh", "exitStatus": 0, "solidity": "0.8.26", "evm": "cancun", "foundry": command(str(forge_binary), "--version"), "forgeExecutable": str(forge_binary), "coreCommit": command("git", "-C", "lib/v4-core", "rev-parse", "HEAD"), "fork": False, "publicDeployment": False, "independentAudit": False},
+        "execution": {
+            "command": "bash scripts/verify.sh",
+            "exitStatus": 0,
+            "solidity": "0.8.26",
+            "evm": "cancun",
+            "foundry": version,
+            "forgeExecutable": meta["forgeExecutable"],
+            "forgeSha256": meta["forgeSha256"],
+            "coreCommit": dependencies["coreCommit"],
+            "fork": False,
+            "publicDeployment": False,
+            "independentAudit": False,
+        },
         "assets": [{"symbol": "WETH fixture", "decimals": 18}, {"symbol": "USDC fixture", "decimals": 6}],
-        "invariants": invariants,
-        "summary": {"solidityTestsPassed": len(tests), "pythonTestsPassed": int(match.group(1)), "fuzzRuns": min(fuzz_properties.values()) if fuzz_properties else 0, "solidityFuzzProperties": len(fuzz_properties), "totalSolidityFuzzCases": sum(fuzz_properties.values()), "fuzzRunsByProperty": fuzz_properties, "pythonSeededCrossingCases": 2000, "pythonSeededCostCases": 500, "crossFixtures": len(read("model/fixtures.json")["cases"])},
-        "uiVerification": {"sourceCurrent": ui_current, "artifact": "evidence/ui-verification.json", "sourceUiDigest": ui.get("sourceUiDigest") if ui else None},
         "scenarios": scenarios,
-        "gates": gates,
-        "limitations": [
-            "Local canonical PoolManager execution with test assets and a controlled test oracle; no fork or public deployment.",
-            "Solver quotes use a synthetic 0.3% adverse spread; no live routing, organic flows or realized user savings were measured.",
-            "Gas is measured around the clearinghouse call; it excludes transaction intrinsic/calldata gas, deployment and fixture setup.",
-            "Mandates constrain execution and end-of-operation inventory, not future market loss, profitability or continuous exposure.",
-            "Fixed-cohort two-asset shares; new deposits close before activation. Fee-on-transfer/rebasing/native assets are unsupported.",
-            "Independent review, production oracle integration, operator demand and public deployment remain separate release gates.",
-        ],
         "testResults": tests,
-        "artifacts": {"invariantHistories": "evidence/invariant-histories.jsonl", "deploymentSizes": "evidence/deployment-sizes.json", "foundry": "evidence/forge-tests.json", "python": "evidence/python-tests.txt", "sourceHashes": "evidence/source-hashes.json", "model": "model/benchmarks.json"},
+        "invariants": invariants,
+        "gates": gates,
+        "summary": summary,
+        "deploymentSizes": sizes,
+        "commands": commands,
+        "artifacts": artifacts,
+        "limitations": [
+            "Local canonical v4 core with controlled tokens and oracle.",
+            "Solver spread is synthetic. Organic volume and realized operator savings remain unmeasured.",
+            "Call gas excludes intrinsic transaction gas, calldata and deployment. Network fees and all-in gains remain unknown.",
+            "Independent audit, production oracle review and public deployment are separate milestones.",
+        ],
     }
-    rendered = json.dumps(manifest, indent=2) + "\n"
-    (ROOT / "evidence/run.json").write_text(rendered)
-    public = ROOT / "web/public"
-    if public.exists():
-        (public / "evidence.json").write_text(rendered)
-    print(f"Evidence: {len(tests)} Solidity tests, {match.group(1)} Python tests; source {source_digest[:12]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_dir", type=Path)
+    run = parser.parse_args().run_dir
+    manifest = assemble(run)
+    rendered = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    path = run / "run.json"
+    if path.exists():
+        require(path.read_text() == rendered, "refusing to replace a different published run manifest")
+    else:
+        temp = run / "run.json.partial"
+        with temp.open("x") as file:
+            file.write(rendered)
+        temp.replace(path)
+    print(
+        f"Verified {manifest['runId']}: {len(manifest['testResults'])} suite-qualified tests and {len(manifest['scenarios'])} measured executions."
+    )
 
 
 if __name__ == "__main__":

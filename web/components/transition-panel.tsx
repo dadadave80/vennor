@@ -41,13 +41,14 @@ export function TransitionPanel({ scenarios, selectedId, onSelect, scenario, evi
         {scenarios.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select><ArrowIcon down /></span></label>
     </div>
-    {scenario && <div className={`scenario-note ${!scenario.success ? "rejected" : ""}`}><span>{evidenceLevel?.includes("model") ? "Model output" : scenario.success ? "Recorded execution" : "Recorded rejection"} · total vault entitlement</span><span>Crossing {scenario.crossingEnabled ? "enabled" : "disabled"}</span></div>}
-    <div className="vault-pair"><VaultColumn vault={scenario?.vaults[0]} index={0} stage={stage} /><VaultColumn vault={scenario?.vaults[1]} index={1} stage={stage} /></div>
+    {scenario && <div className={`scenario-note ${!scenario.success ? "rejected" : ""}`}><span>{evidenceLevel?.includes("model") ? "Model output" : scenario.success ? "Recorded execution" : "Recorded rejection"} · total vault entitlement</span><span>{scenario.executionMode==="single"?"Standalone execution":scenario.crossingEnabled?"Crossing enabled":"Crossing disabled"}</span></div>}
+    <div className="vault-pair"><VaultColumn vault={scenario?.vaults[0]} index={0} stage={stage} />{scenario?.executionMode!=="single"&&<VaultColumn vault={scenario?.vaults[1]} index={1} stage={stage} />}</div>
     {scenario && <div className="settlement-summary">
       <div><span>Internally crossed</span><strong>{formatAmount(scenario.matched0, 18)} <small>WETH</small></strong></div>
       <div><span>External inventory</span><strong>{formatAmount(scenario.externalBaseEquivalent0, 18)} <small>WETH equivalent</small></strong></div>
     </div>}
-    <div className="transition-steps" aria-label="Transition stages">{stages.map((item) => <button key={item.id} className={stage === item.id ? "stage active" : "stage"} onClick={() => setStage(item.id)} aria-pressed={stage === item.id}>{item.label}</button>)}</div>
+    {scenario?.fills&&<details className="scenario-detail"><summary>Measured execution amounts</summary>{scenario.fills.map((fill,i)=><div key={i}><strong>{scenario.vaults[i].name}</strong><p>Sold {fill.sold} {fill.sellToken0?"WETH":"USDC"} atoms · matched {fill.matchedSell} in / {fill.matchedBuy} {fill.sellToken0?"USDC":"WETH"} atoms out · residual {fill.residualSell} in / {fill.residualBuy} out · explicit fee {fill.explicitFeeQuote} USDC atoms.</p></div>)}</details>}
+    <div className="transition-steps" aria-label="Transition stages">{stages.map((item) => <button key={item.id} className={stage === item.id ? "stage active" : "stage"} onClick={() => setStage(item.id)} aria-pressed={stage === item.id}>{scenario?.executionMode==="single"&&item.id==="cross"?"Standalone fill":item.label}</button>)}</div>
     <p className="stage-caption" aria-live="polite">{stages.find((item) => item.id === stage)?.detail}</p>
     {scenario?.detail && <p className="scenario-detail">{scenario.detail}</p>}
     {scenario?.comparisonGroup && <p className="source-test">Comparison group <code>{scenario.comparisonGroup}</code></p>}

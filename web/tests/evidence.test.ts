@@ -73,7 +73,7 @@ describe("evidence claim boundaries", () => {
       limitations: [],
     };
     expect(parseEvidence(record).scenarios[0].priceWad).toBe("2000000000");
-    expect(() => parseEvidence({ ...record, schemaVersion: 2 })).toThrow("schema version");
+    expect(() => parseEvidence({ ...record, schemaVersion: 3 })).toThrow("schema version");
     expect(() =>
       parseEvidence({ ...record, scenarios: [{ ...scenario(true), matched0: 800000000000000000 }] })
     ).toThrow("decimal integer string");
@@ -103,7 +103,7 @@ test("controlled comparisons require shared opening state, ranges and equivalent
   }
 });
 test("the historical evidence retains its measured 88.9% inventory delta only for the verified artifact", async () => {
-  const bytes = await Bun.file(new URL("../public/evidence.json", import.meta.url)).arrayBuffer();
+  const bytes = await Bun.file(new URL("../../evidence/run.json", import.meta.url)).arrayBuffer();
   const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
   const raw = JSON.parse(new TextDecoder().decode(bytes)), e = parseEvidence(raw, hash);
   expect(compareRuns(e.scenarios[0], e.scenarios[1]).reduction).toBe("88.9%");
@@ -117,4 +117,33 @@ test("an increase in external inventory is visible even for quantities beyond fl
   const c = compareRuns(high, low);
   expect(c.excess).toBe("99999999999999999999999999999999999999");
   expect(c.increase).toBe("9999999999999999999999999999999999999900%");
+});
+
+test("bound v2 cases retain the standalone leg and reject a scenario copied from another run", async () => {
+  const raw = await Bun.file(new URL("../../evidence/run.json", import.meta.url)).json();
+  raw.schemaVersion = 2;
+  raw.runId = "unit-test";
+  raw.sourcePreDigest = raw.sourcePostDigest = raw.sourceTreeDigest;
+  raw.scenarios.push({
+    ...structuredClone(raw.scenarios[1]),
+    id: "standalone",
+    vaults: [raw.scenarios[1].vaults[0]],
+  });
+  for (const s of raw.scenarios) {
+    s.runId = raw.runId;
+    s.executionMode = s.id === "standalone" ? "single" : "paired";
+    for (const suffix of s.executionMode === "paired" ? ["A", "B"] : ["A"]) {
+      s["sellToken0" + suffix] = suffix === "A";
+      for (const field of ["sold", "matchedSell", "matchedBuy", "residualSell", "residualBuy"]) {
+        s[field + suffix] = "0";
+      }
+      s["explicitFee" + suffix + "Quote"] = "0";
+    }
+  }
+  const e = parseEvidence(raw);
+  expect(e.runId).toBe("unit-test");
+  expect(e.scenarios[4].fills?.length).toBe(1);
+  expect(e.scenarios[4].executionMode).toBe("single");
+  raw.scenarios[4].runId = "older-run";
+  expect(() => parseEvidence(raw)).toThrow("identity");
 });

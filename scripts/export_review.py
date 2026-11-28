@@ -13,6 +13,7 @@ import html
 import json
 import os
 import re
+import tempfile
 from collections import Counter, defaultdict
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP, localcontext
@@ -55,8 +56,8 @@ def percent(numerator: int, denominator: int) -> str:
 
 
 def validate(data: dict) -> None:
-    if not isinstance(data, dict) or data.get("schemaVersion") != 1:
-        raise ValueError("A schemaVersion 1 verification manifest is required")
+    if not isinstance(data, dict) or type(data.get("schemaVersion")) is not int or data["schemaVersion"] not in (1, 2):
+        raise ValueError("A supported verification manifest is required")
     if data.get("project") != "Vennor":
         raise ValueError("A Vennor run manifest is required")
     assets = data.get("assets", [])
@@ -85,6 +86,13 @@ def validate(data: dict) -> None:
     scenarios = data.get("scenarios", [])
     if not scenarios or len({s["id"] for s in scenarios}) != len(scenarios):
         raise ValueError("Nonempty, uniquely identified execution scenarios are required")
+    if data["schemaVersion"] == 2:
+        required={"crossed","crossing-disabled","same-direction-enabled","same-direction-disabled","standalone"}
+        if not data.get("runId") or {s["id"] for s in scenarios} != required:
+            raise ValueError("Incomplete version 2 scenario set")
+        for s in scenarios:
+            if s.get("runId") != data["runId"] or s.get("executionMode") != ("single" if s["id"]=="standalone" else "paired"):
+                raise ValueError("Scenario identity mismatch")
     for scenario in scenarios:
         if not isinstance(scenario.get("success"), bool) or not isinstance(scenario.get("crossingEnabled"), bool):
             raise ValueError("Scenario execution and crossing flags must be booleans")
@@ -96,8 +104,8 @@ def validate(data: dict) -> None:
         external = int(scenario["externalSold0"]) + int(scenario["externalSold1"]) * WAD // price
         if external != int(scenario["externalBaseEquivalent0"]):
             raise ValueError("Derived external base-equivalent amount is inconsistent")
-        if len(scenario.get("vaults", [])) != 2:
-            raise ValueError("Each scenario must record both vaults")
+        if len(scenario.get("vaults", [])) != (1 if scenario.get("executionMode")=="single" else 2):
+            raise ValueError("Incorrect participating vault count")
         for index, vault in enumerate(scenario["vaults"]):
             for key in ("before0", "before1", "after0", "after1", "chargedCostQuote", "remainingBudgetQuote", "liquidity", "positionEpoch"):
                 integer(vault.get(key), f"{scenario['id']}.{vault.get('name')}.{key}")
@@ -118,6 +126,10 @@ def comparison_reasons(enabled: dict, disabled: dict) -> list[str]:
     for field in ("comparisonGroup", "priceWad", "grossRequestedBase0", "gasScope"):
         if not enabled.get(field) or enabled.get(field) != disabled.get(field):
             reasons.append(f"{field} differs or is missing")
+    if enabled.get("runId") or disabled.get("runId"):
+        for key in ("runId", "openingStateDigest", "objectiveDigests"):
+            if not enabled.get(key) or enabled.get(key)!=disabled.get(key):
+                reasons.append(f"{key} differs or is missing")
     fields = ("name", "before0", "before1", "lower", "upper", "beforeLower", "beforeUpper")
     for a, b in zip(enabled["vaults"], disabled["vaults"]):
         if any(a.get(field) != b.get(field) for field in fields):
@@ -130,10 +142,11 @@ def quote_notional(scenario: dict) -> int:
 
 
 class Report:
-    def __init__(self, data: dict, raw: str, output: Path):
+    def __init__(self, data: dict, raw: str, output: Path, manifest:Path|None=None):
         self.data = data
         self.raw = raw
         self.output = output
+        self.manifest = manifest or ROOT/"evidence/run.json"
         self.assets = data["assets"]
         self.tests = data["testResults"]
         self.receipt_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -149,6 +162,10 @@ class Report:
             return esc(label if label is not None else source)
         relative = os.path.relpath(ROOT / str(path), self.output.parent).replace(os.sep, "/")
         return f'<a href="{esc(quote(relative, safe="/."))}">{esc(label if label is not None else source)}</a>'
+
+    def local_link(self, file:Path, label:str)->str:
+        path=os.path.relpath(file,self.output.parent).replace(os.sep,"/")
+        return f'<a href="{esc(quote(path,safe="/."))}">{esc(label)}</a>'
 
     def test_link(self, name: str) -> str:
         record = self.tests.get(name)
@@ -243,17 +260,17 @@ class Report:
           <div><dt>External reference notional</dt><dd>{esc(self.token(quote_notional(scenario), 1))} <span>{esc(self.assets[1]['symbol'])}</span></dd></div>
           <div><dt>Call execution gas</dt><dd>{int(scenario['gasUsed']):,}<span> gas units</span></dd></div></dl>
           <div class="vault-grid">{''.join(self.vault(vault) for vault in scenario['vaults'])}</div>
-          <div class="scenario-source"><p>Benchmark source: {source}</p><details><summary>Recorded local contract identities</summary><dl class="identity">{''.join(identities)}</dl></details></div>
+          {self.measured_fills(scenario)}<div class="scenario-source"><p>Benchmark source: {source}</p><details><summary>Recorded local contract identities</summary><dl class="identity">{''.join(identities)}</dl></details></div>
         </article>'''
 
     def gates(self) -> str:
         rows = []
         for gate in self.data["gates"]:
-            names = re.findall(r"[A-Za-z_]\w*\([^)]*\)", gate.get("test", ""))
+            names = [name for name in self.tests if name in gate.get("test","")] if self.data["schemaVersion"]==2 else re.findall(r"[A-Za-z_]\w*\([^)]*\)", gate.get("test", ""))
             support = ''.join(f'<li>{self.test_link(name)}</li>' for name in names)
             support_label = f'{len(names)} supporting {"test" if len(names)==1 else "tests"}'
             if not names and gate.get("test"):
-                support = f'<li>{self.path_link(gate["test"])}</li>'
+                support = f'<li>{esc(gate["test"])}</li>' if self.data["schemaVersion"]==2 else f'<li>{self.path_link(gate["test"])}</li>'
                 support_label = "Supporting verification artifact"
             status = gate.get("status", "pending")
             rows.append(f'<tr data-gate="{esc(gate["id"])}"><th scope="row"><span class="gate-id">{esc(gate["id"])}</span>{esc(gate["label"])}</th>'
@@ -268,6 +285,17 @@ class Report:
             rows.append(f'<tr data-test-name="{esc(name)}"><th scope="row">{esc(name)}</th>'
                         f'<td>{esc(result["status"])}</td><td>{self.path_link(source)}</td></tr>')
         return ''.join(rows)
+
+    def measured_fills(self, scenario:dict)->str:
+        if self.data["schemaVersion"]!=2:
+            return ""
+        rows=[]
+        for n,v in enumerate(scenario["vaults"]):
+            k="AB"[n]
+            cells=[scenario[name+k] for name in ("sold","matchedSell","matchedBuy","residualSell","residualBuy")]
+            cells.append(scenario["explicitFee"+k+"Quote"])
+            rows.append(f'<tr><th>{esc(v["name"])} · {esc(self.assets[0 if scenario["sellToken0"+k] else 1]["symbol"])} input</th>'+''.join(f"<td>{integer(x,'fill amount'):,}</td>" for x in cells)+"</tr>")
+        return '<div class="table-scroll"><table><caption>Token atoms by leg</caption><thead><tr><th>Vault</th><th>Sold</th><th>Matched input</th><th>Matched output</th><th>Residual input</th><th>Residual output</th><th>Token1 fee</th></tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
 
     def render(self) -> str:
         data = self.data
@@ -294,7 +322,12 @@ class Report:
         stat_html = ''.join(f'<div class="stat"><strong>{int(value):,}</strong><span>{esc(label)}</span><small>{esc(detail)}</small></div>' for value, label, detail in stats)
         options = ''.join(f'<option value="case-{i}">{esc(s["label"])}</option>' for i, s in enumerate(data["scenarios"], 1))
         limitations = ''.join(f'<li>{esc(item)}</li>' for item in data["limitations"])
-        artifacts = ''.join(f'<li>{self.path_link(path)} <span>— {esc(name)}</span></li>' for name, path in data["artifacts"].items())
+        version = data["schemaVersion"]
+        recording = "Historical schema 1" if version==1 else "Verified run " + data["runId"]
+        if version==2:
+            artifacts = "".join(f'<li>{self.local_link(self.manifest.parent / path,path)} <code>{esc(digest)}</code></li>' for path,digest in data["artifacts"].items())
+        else:
+            artifacts = ''.join(f'<li>{self.path_link(path)} <span>— {esc(name)}</span></li>' for name, path in data["artifacts"].items())
         status_note = ("The working tree differed from the commit when verification ran. The source-tree digest identifies the tested file content."
                        if data.get("sourceDirty") is True else
                        "The tested source files were clean relative to the recorded commit."
@@ -311,7 +344,7 @@ class Report:
 <title>Vennor · Verification Review</title><style>{CSS}</style></head><body>
 <a class="skip-link" href="#main">Skip to evidence</a>
 <header class="masthead"><a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span>VENNOR<span class="brand-sub">REVIEW RECORD</span></a><nav aria-label="Report sections"><a href="#comparison">Compare</a><a href="#entitlements">Entitlements</a><a href="#checks">Checks</a><a href="#provenance">Provenance</a></nav></header>
-<main id="main"><section class="hero" aria-labelledby="report-title"><div class="eyebrow">{esc(data['evidenceLevel'])} <span>·</span> {esc(generated)}</div>
+<main id="main"><section class="hero" aria-labelledby="report-title"><div class="eyebrow">{esc(recording)} <span>·</span> {esc(data['evidenceLevel'])} <span>·</span> {esc(generated)}</div>
 <h1 id="report-title">Native execution.<br>Reviewable evidence.</h1><p class="hero-copy">Vennor Clearinghouse verification record: two independently owned vault positions, controlled inventory matching, and separate accounting for each vault.</p>
 <p class="scope-banner">Local canonical PoolManager execution with test assets and controlled synthetic solver quotes. The measured comparisons below describe this recorded run.</p>
 <div class="boundary-strip">{boundary_items}</div></section>
@@ -321,7 +354,7 @@ class Report:
 <div class="comparison-grid">{''.join(comparisons)}</div>
 <p class="method-note">External reference notional = external token0 input × cached atomic reference price + external token1 input, with integer flooring. It is a reference valuation of inventory sent to the solver. Gas covers the clearinghouse call only; transaction intrinsic/calldata gas, deployment and fixture setup are excluded. No gas-to-currency conversion is applied.</p></section>
 <section id="entitlements" class="report-section"><div class="section-heading"><div><div class="section-kicker">02 / Recorded positions and assets</div><h2>Follow each vault</h2></div></div>
-<p class="section-intro">Amounts retain their recorded precision. Every case includes both vaults, their resulting native range and liquidity, charged execution cost, and remaining rebalance budget.</p>
+<p class="section-intro">Amounts retain their recorded precision. Each participating vault has its own recorded range, liquidity, charged execution cost and remaining budget.</p>
 <div class="scenario-controls"><label for="scenario-select">Review a scenario</label><select id="scenario-select"><option value="all">All {len(data['scenarios'])} recorded scenarios</option>{options}</select><span id="scenario-status" role="status" aria-live="polite"></span></div>
 <noscript><p class="method-note">All recorded scenarios are shown below. Native disclosure controls and source links remain available without JavaScript.</p></noscript>
 <div id="scenario-list">{''.join(self.scenario(s, i) for i, s in enumerate(data['scenarios'], 1))}</div></section>
@@ -341,7 +374,7 @@ class Report:
 <div><dt>Canonical v4 core commit</dt><dd><code>{esc(execution['coreCommit'])}</code></dd></div>
 <div><dt>Compiler / EVM</dt><dd>Solidity {esc(execution['solidity'])} · {esc(execution['evm'])}</dd></div>
 <div><dt>Foundry build</dt><dd><pre>{esc(execution['foundry'])}</pre></dd></div></dl>
-<h3>Review files</h3><ul class="artifact-links"><li>{self.path_link('evidence/run.json')}</li>{artifacts}<li>{self.path_link('README.md')}</li></ul>
+<h3>Review files</h3><ul class="artifact-links"><li>{self.local_link(self.manifest,'Run manifest')}</li>{artifacts}<li>{self.path_link('README.md')}</li></ul>
 <p class="table-note">Source-file links are relative to this report inside the repository. The report's evidence, charts, tables and embedded receipt remain available as a standalone offline file.</p></div></section>
 <footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python3 scripts/export_review.py</code></span></footer>
 </main><script id="embedded-manifest" type="application/json">{receipt}</script><script>{JAVASCRIPT}</script></body></html>'''
@@ -393,20 +426,62 @@ JAVASCRIPT = r'''
 '''
 
 
+def load_manifest(path: Path) -> tuple[str, dict]:
+    def unique_keys(items):
+        parsed = {}
+        for key, value in items:
+            if key in parsed:
+                raise ValueError(f"Duplicate manifest key: {key}")
+            parsed[key] = value
+        return parsed
+
+    raw = path.read_bytes().decode("utf-8")
+    data = json.loads(raw, object_pairs_hook=unique_keys)
+    validate(data)
+    if data["schemaVersion"] == 2:
+        if __package__:
+            from .assemble_evidence import assemble
+        else:
+            from assemble_evidence import assemble
+        if json.dumps(assemble(path.resolve().parent), sort_keys=True) != json.dumps(data, sort_keys=True):
+            raise ValueError("Manifest differs from recomputed run evidence")
+    return raw, data
+
+
+def write_atomic(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(content)
+            f.flush()
+            os.fchmod(f.fileno(), 0o644)
+        except Exception:
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=ROOT / "evidence/run.json")
+    parser.add_argument(
+        "--input", "--manifest", dest="manifest", type=Path, default=ROOT / "evidence/run.json"
+    )
     parser.add_argument("--output", type=Path, default=ROOT / "reports/Vennor_Review.html")
+    parser.add_argument("--app-output", type=Path)
     args = parser.parse_args()
-    raw = args.input.read_bytes().decode("utf-8")
-    data = json.loads(raw)
-    validate(data)
+    raw, data = load_manifest(args.manifest)
     output = args.output.resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
-    rendered = Report(data, raw, output).render()
-    output.write_text(rendered, encoding="utf-8")
-    print(f"Review exported: {output} ({len(rendered.encode('utf-8')):,} bytes; "
-          f"{len(data['scenarios'])} scenarios; {len(data['testResults'])} Solidity outcomes)")
+    rendered = Report(data, raw, output, args.manifest.resolve()).render()
+    write_atomic(output, rendered.encode())
+    if args.app_output:
+        write_atomic(args.app_output, raw.encode())
+    print(
+        f"Review exported: {output} ({len(data['scenarios'])} scenarios; {len(data['testResults'])} Solidity outcomes)"
+    )
 
 
 if __name__ == "__main__":

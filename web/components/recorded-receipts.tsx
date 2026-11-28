@@ -33,7 +33,7 @@ export function RecordedReceipts() {
         </label>
       </div>
       <p className="section-description">
-        Local Anvil · chain {receipt.chainId} · block {receipt.blockNumber} · transaction{" "}
+        Separate recorded indexer rehearsal · local Anvil · chain {receipt.chainId} · block {receipt.blockNumber} · transaction{" "}
         {receipt.transactionIndex}. {receipt.reconciliation.status === "reconciled"
           ? "Reconciled from transaction evidence."
           : "Partial reconciliation."}

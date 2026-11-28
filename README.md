@@ -8,9 +8,9 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 ## Start with the evidence
 
-Run `bash scripts/verify.sh`. A successful run creates `evidence/run.json`, per-scenario results, full test results and source hashes. The displayed evidence must be read with its level: **local canonical v4 execution with controlled test assets, a controlled test oracle, and synthetic solver quotes**. There is no claim of a public deployment, independent audit, customer adoption or live-market savings.
+Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
-The preserved reference reports retain the historical Mandate name. Fresh verification generates `reports/Vennor_Review.html` and `reports/Vennor_Execution_Report.md`. The HTML report opens offline.
+The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
 ## Reproduce
 
@@ -23,6 +23,8 @@ bash scripts/verify.sh
 ```
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
+
+The evidence runner uses the installed Foundry solc 0.8.26 offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
 
 ### Run a bounded strategy client
 
@@ -68,7 +70,7 @@ From the implementation root, run the focused Foundry suite:
 
 The handler starts with two seeded vaults in Setup. It spends only the fixture’s token balances on donations, residual fills and pool swaps. Each randomized step checks the two vaults’ budgets, shares, epochs, nonces, native positions and session cleanup. Deterministic histories also exercise mixed settlement modes, accrued fees, share transfers, partial burns and final redemption.
 
-The full verification command records attempted and completed actions separately in the [execution report](reports/Vennor_Execution_Report.md). Expected replay rejections count as completed checks. Unexpected reverts fail the run. The per-history evidence exporter retains the last 32 actions, matching the project’s pinned depth.
+The full verification command records attempted and completed actions separately in the run’s `release.md`. Expected replay rejections count as completed checks. Unexpected reverts fail the run. The per-history evidence exporter retains the last 32 actions, matching the project’s pinned depth.
 
 ### Rehearse atomic pair deployment
 

@@ -38,7 +38,7 @@ function RunSelect(
 
 export function ComparisonPanel({ evidence }: { evidence: Evidence | null }) {
   const enabled = evidence?.scenarios.filter((item) => item.crossingEnabled) ?? [];
-  const disabled = evidence?.scenarios.filter((item) => !item.crossingEnabled) ?? [];
+  const disabled = evidence?.scenarios.filter((item) => !item.crossingEnabled && item.executionMode!=="single") ?? [];
   const [leftId, setLeftId] = useState("");
   const [rightId, setRightId] = useState("");
   const left = enabled.find((item) => item.id === leftId) ?? enabled[0];

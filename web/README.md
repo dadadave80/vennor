@@ -35,9 +35,9 @@ The adjacent `.workspace.json` records the mined LP, curator and solver outcomes
 
 ## Evidence contract
 
-The implementation owner generates `evidence/run.json` at the repository root, then copies the verified JSON to `web/public/evidence.json`. The UI fetches the public file without caching. The refresh control reloads the file; the receipt button downloads that same file.
+The verification runner assembles `evidence/runs/<run-id>/run.json`. The portable HTML embeds those exact bytes, and the exporter publishes the same bytes to `web/public/evidence.json`. The preserved schema-1 historical run is in `evidence/run.json`. The UI fetches the public file without caching. The refresh control reloads the file; the receipt button downloads that same file.
 
-The version-1 schema is defined and validated in `lib/evidence.ts`. Currency amounts must be decimal integer strings, preserving precision with `BigInt`. WETH uses 18 decimals and USDC uses 6. Ticks must be safe integer numbers. Missing quantities display an em dash, never zero. Unknown schema versions or invalid numeric formats invalidate the record and display an error.
+Schema versions 1 and 2 are validated in `lib/evidence.ts`. Currency amounts must be decimal integer strings, preserving precision with `BigInt`. WETH uses 18 decimals and USDC uses 6. Ticks must be safe integer numbers. Missing quantities display an em dash, never zero. Unknown schema versions or invalid numeric formats invalidate the record and display an error.
 
 Native run fields are `schemaVersion`, `generatedAt`, `sourceRevision`, `evidenceLevel`, optional `summary`, `scenarios`, `gates` and `limitations`. Each scenario carries its own actual execution result and vault states. Do not fill any field with intended or illustrative output.
 

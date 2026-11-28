@@ -12,6 +12,8 @@ export function Provenance({ evidence, error, loading, refresh,download }: { dow
   return <aside className="provenance" aria-labelledby="provenance-title">
     <div className="rail-heading"><h2 id="provenance-title">Run provenance</h2><button className="icon-button" aria-label="Reload evidence" title="Reload evidence" onClick={refresh} disabled={loading}><RefreshIcon /></button></div>
     <dl className="metadata">
+      {evidence && <div><dt>Recording</dt><dd>{evidence.schemaVersion===1?"Historical schema 1":evidence.runId}</dd></div>}
+      {evidence?.manifestSha256 && <div><dt>Manifest SHA-256</dt><dd className="revision" title={evidence.manifestSha256}>{evidence.manifestSha256.slice(0,16)}</dd></div>}
       <div><dt>Environment</dt><dd>{evidence ? evidenceLabel(evidence.evidenceLevel) : "Pending"}</dd></div>
       <div><dt>Source revision</dt><dd className="revision" title={revision}>{revision ? `${revision.slice(0, 12)}${evidence?.sourceDirty ? " + changes" : ""}` : "Pending"}</dd></div>
       {evidence?.sourceTreeDigest && <div><dt>Tree digest</dt><dd className="revision" title={evidence.sourceTreeDigest}>{evidence.sourceTreeDigest.slice(0, 16)}</dd></div>}
