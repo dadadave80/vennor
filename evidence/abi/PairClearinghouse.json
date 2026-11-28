@@ -6,6 +6,11 @@
         "name": "manager",
         "type": "address",
         "internalType": "contract IPoolManager"
+      },
+      {
+        "name": "bootstrapper_",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"

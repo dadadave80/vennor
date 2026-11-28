@@ -1,12 +1,12 @@
 # Vennor: implementation and hookathon readiness report
 
-Local execution on 2026-11-28T13:22:07.075524+00:00 used the canonical v4 PoolManager, test tokens, a controlled oracle and synthetic solver quotes.
+Local execution on 2026-11-28T13:40:40.877105+00:00 used the canonical v4 PoolManager, test tokens, a controlled oracle and synthetic solver quotes.
 
-Source revision `66afb5ad158fc59e6d5041618bd65097a42b9ba3`, source digest `52cf75c010fb2784ac37e229b2739d792526e65ead7549b101a213c90a0aad18`, source dirty flag `False`. File hashes are in [source-hashes.json](../evidence/source-hashes.json).
+Source revision `5c17c9e00b08fb175ae4bc55565af96563d0cc08`, source digest `888ab7819c81540efba4be51fb07cec7c2f65df23a6862c88f0f207c9f779f12`, source dirty flag `False`. File hashes are in [source-hashes.json](../evidence/source-hashes.json).
 
 ## Verified results
 
-- **81 Solidity tests passed**, including real PoolManager integration, signed intents, native fee accounting, per-vault bounds, reentrancy rejection and in-kind exits.
+- **93 Solidity tests passed**, including real PoolManager integration, signed intents, native fee accounting, per-vault bounds, reentrancy rejection and in-kind exits.
 - **44 Python tests passed**, using independently derived integer/rational calculations and explicit synthetic economics.
 - **77 independent cross-language crossing vectors** agree with Solidity, including reversed decimals and uint256 boundaries.
 - **1,024 Solidity fuzz executions** across two properties (512 per property): crossing arithmetic and partial-exit asset conservation after actual native swaps.
@@ -45,6 +45,9 @@ The standalone route uses the same signed Intent and per-vault nonce as paired s
 
 | ID | Checked behavior | Status |
 |---|---|---|
+| F1 | Factory predictions, registration and seed ownership | pass |
+| F2 | Seed rollback and donation accounting | pass |
+| F3 | Factory environment, helper binding and EVM size limits | pass |
 | S1 | Standalone settlement with an unavailable peer | pass |
 | S2 | Shared nonce and authenticated callback mode | pass |
 | S3 | Standalone rollback and exit invalidation | pass |

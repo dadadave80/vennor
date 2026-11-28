@@ -44,6 +44,6 @@ test_same_direction_produces_no_internal_liquidity_or_claimed_saving (test_settl
 test_shape_and_unsigned_delivery_validation (test_settlement.SettlementTests.test_shape_and_unsigned_delivery_validation) ... ok
 
 ----------------------------------------------------------------------
-Ran 44 tests in 0.059s
+Ran 44 tests in 0.061s
 
 OK

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "project": "Vennor",
-  "generatedAt": "2026-11-28T13:22:07.075524+00:00",
-  "sourceRevision": "66afb5ad158fc59e6d5041618bd65097a42b9ba3",
-  "sourceTreeDigest": "52cf75c010fb2784ac37e229b2739d792526e65ead7549b101a213c90a0aad18",
+  "generatedAt": "2026-11-28T13:40:40.877105+00:00",
+  "sourceRevision": "5c17c9e00b08fb175ae4bc55565af96563d0cc08",
+  "sourceTreeDigest": "888ab7819c81540efba4be51fb07cec7c2f65df23a6862c88f0f207c9f779f12",
   "sourceDirty": false,
   "evidenceLevel": "local-canonical-core",
   "tokenScope": "total-vault-entitlement",
@@ -31,7 +31,7 @@
     }
   ],
   "summary": {
-    "solidityTestsPassed": 81,
+    "solidityTestsPassed": 93,
     "pythonTestsPassed": 44,
     "fuzzRuns": 512,
     "solidityFuzzProperties": 2,
@@ -377,6 +377,27 @@
   ],
   "gates": [
     {
+      "id": "F1",
+      "label": "Factory predictions, registration and seed ownership",
+      "status": "pass",
+      "test": "test_predictionMatchesComponentsRegistryPoolAndReceivers(), test_firstDepositRequiresBoundFactory()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
+    {
+      "id": "F2",
+      "label": "Seed rollback and donation accounting",
+      "status": "pass",
+      "test": "test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations(), test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation(), test_predictedVaultDonationBelongsToSeedReceiver()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
+    {
+      "id": "F3",
+      "label": "Factory environment, helper binding and EVM size limits",
+      "status": "pass",
+      "test": "test_environmentIsImmutable(), test_rejectsWrongHelperBindingAndDirectHelperDeployment(), test_deployedCodeAndFullInitcodeFitOrdinaryEVM()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
+    {
       "id": "S1",
       "label": "Standalone settlement with an unavailable peer",
       "status": "pass",
@@ -604,6 +625,66 @@
     },
     "testZeroPriceRejected()": {
       "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_deployedCodeAndFullInitcodeFitOrdinaryEVM()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_environmentIsImmutable()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_firstDepositRequiresBoundFactory()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_invalidSeedAndHookBits()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_lateFundingFailureRollsBackAllCreatesTransfersAndPool()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_predictedVaultDonationBelongsToSeedReceiver()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_predictionBindsConfigurationPayerAndBothSeeds()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_predictionMatchesComponentsRegistryPoolAndReceivers()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_rejectsWrongHelperBindingAndDirectHelperDeployment()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_zeroBootstrapperConstructorsReject()": {
+      "suite": "test/Factory.t.sol:FactoryTest",
       "status": "Success",
       "reason": null
     },
@@ -954,6 +1035,7 @@
     }
   },
   "artifacts": {
+    "deploymentSizes": "evidence/deployment-sizes.json",
     "foundry": "evidence/forge-tests.json",
     "python": "evidence/python-tests.txt",
     "sourceHashes": "evidence/source-hashes.json",

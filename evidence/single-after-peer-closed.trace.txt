@@ -400,6 +400,6 @@ Traces:
     │   └─ ← [Return]
     └─ ← [Return]
 
-Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 11.30ms (982.96µs CPU time)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 10.57ms (750.88µs CPU time)
 
-Ran 1 test suite in 14.41ms (11.30ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
+Ran 1 test suite in 11.65ms (10.57ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
