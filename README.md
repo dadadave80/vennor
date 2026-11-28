@@ -6,6 +6,22 @@ Vennor is a bounded UHI11 reference project for Active Management & Curation. Ea
 
 Vennor starts from the preserved Mandate reference. The original source archive, historical revisions and receipts are identified in the handoff’s source provenance.
 
+## UHI11 reviewer guide
+
+A liquidity operator can run one of two vaults in a shared v4 pool. When the curators want opposite inventory changes, a solver can cross the overlap and fund the residual. Either curator can authorize a standalone transition. Each LP can redeem both assets in kind.
+
+**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 5,553 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 74 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-local-032d09c/release.md) · [Economic study](research/results/report.md)
+
+| Reviewer question | Open |
+| --- | --- |
+| What can I see in 90 seconds or three minutes? | [Timed demo and replay commands](docs/demo-script.md) |
+| What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
+| Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](research/operator-reviews/) |
+| How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
+| What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
+
+The deployment evidence covers mined Anvil transactions and a fixed-block Unichain Sepolia simulation. The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+
 ## Start with the evidence
 
 Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
@@ -104,7 +120,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-The interface reads generated evidence. It is a review interface, not a connected wallet or a live vault application. No token approval is required to inspect it.
+The home page displays recorded evidence without a wallet. The separate [connected workspace](web/README.md) verifies a local deployment before offering LP and curator actions.
 
 ## Contract responsibilities
 
