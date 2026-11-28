@@ -1,0 +1,14 @@
+bun test v1.4.5 (a7733435c)
+
+tests/evidence.test.ts:
+(pass) evidence claim boundaries > the headline uses gross base equivalent, not token0 sales alone [0.41ms]
+(pass) evidence claim boundaries > undeclared or unequal starting states cannot receive a comparison headline [0.04ms]
+(pass) evidence claim boundaries > missing gross volume and zero denominators do not become savings [0.04ms]
+(pass) evidence claim boundaries > tiny amounts and missing data remain distinct from zero [1.91ms]
+(pass) evidence claim boundaries > floating-point asset inputs and unsupported schemas are rejected [0.53ms]
+(pass) evidence claim boundaries > call gas cannot be relabeled as a transaction receipt [0.04ms]
+
+ 6 pass
+ 0 fail
+ 14 expect() calls
+Ran 6 tests across 1 file. [9.00ms]
