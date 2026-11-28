@@ -389,6 +389,7 @@ def generate():
         diagnostic_rule,
         "research/verify-study.ts",
         "sdk/src/records.ts",
+        "sdk/src/hookPermissions.ts",
         "sdk/src/intent.ts",
         "sdk/src/validation.ts",
         "sdk/src/abi.ts",
