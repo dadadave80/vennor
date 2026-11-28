@@ -2,6 +2,7 @@
 import {
   pairClearinghouseAbi,
   readSettlementReceipt,
+  strategyVaultAbi,
   toRuntimeIntent,
   type UTC,
   verifyDeployment,
@@ -14,7 +15,7 @@ import { localRFQModel, localRFQProvider } from "../fixtures/local-rfq";
 import { awaitExecution } from "../src/routing-loop";
 import { localContext } from "./local-context";
 
-const [url, file] = process.argv.slice(2);
+const [url, file, scenario] = process.argv.slice(2);
 const { client, wallet, store, solver, d, manifest, testClient, mined, accounts, authorizeInventory } =
   await localContext(url, file, true);
 const iso = (ms: bigint): UTC => new Date(Number(ms)).toISOString();
@@ -180,16 +181,45 @@ try {
       args: [d.clearinghouse, amount],
     }),
   );
-  const otherFill = await mined(
-    wallet.writeContract({
-      account: rival,
-      address: d.clearinghouse,
-      abi: pairClearinghouseAbi,
-      functionName: "executeSingle",
-      args: [toRuntimeIntent(intent), competitor.signature, { residualBuy: amount, feeQuote: 0n }],
+  const sameBlockExit = scenario === "--with-exit";
+  if (sameBlockExit) await testClient.setAutomine(false);
+  let exitHash;
+  const fillHash = await wallet.writeContract({
+    account: rival,
+    address: d.clearinghouse,
+    abi: pairClearinghouseAbi,
+    ...(sameBlockExit ? { gasPrice: 10_000_000_000n } : {}),
+    functionName: "executeSingle",
+    args: [toRuntimeIntent(intent), competitor.signature, { residualBuy: amount, feeQuote: 0n }],
+    gas: 8_000_000n,
+  });
+  if (sameBlockExit) {
+    const lp = accounts[4];
+    const shares = await client.readContract({
+      address: intent.vault,
+      abi: strategyVaultAbi,
+      functionName: "balanceOf",
+      args: [lp],
+    });
+    exitHash = await wallet.writeContract({
+      account: lp,
+      address: intent.vault,
+      abi: strategyVaultAbi,
+      functionName: "exit",
+      args: [shares / 2n, lp, 0n, 0n],
       gas: 8_000_000n,
-    }),
-  );
+      gasPrice: 2_000_000_000n,
+    });
+    await testClient.mine({ blocks: 1 });
+    await testClient.setAutomine(true);
+  }
+  const otherFill = await mined(Promise.resolve(fillHash));
+  if (exitHash) {
+    const exit = await mined(Promise.resolve(exitHash));
+    if (exit.blockHash !== otherFill.blockHash || exit.transactionIndex <= otherFill.transactionIndex) {
+      throw Error("exit did not follow settlement in the same block");
+    }
+  }
   const decoded = await readSettlementReceipt(client, d, otherFill.transactionHash);
   if (!decoded.ok || decoded.value.solver.toLowerCase() !== rival.toLowerCase()) {
     throw Error("different solver receipt missing");
@@ -219,6 +249,7 @@ try {
     wakes,
     single,
     standaloneDeadline: next.decision.intent!.deadline,
+    sameBlockExitHash: exitHash,
     cancellationHash: cancellation.transactionHash,
     afterCancel,
     externalFill: { solver: rival, transactionHash: otherFill.transactionHash, reconciled, afterOtherSolver },

@@ -51,3 +51,32 @@ python3 scripts/rehearse_deployment.py --rfq-check --output /tmp/vennor-routing.
 ```
 
 The sibling `.rfq.json` records the partial cross, bounded wait, standalone fill and nonce reconciliation. The fixture offers team-operated synthetic terms with a 15 basis point residual spread and assumes sponsored network costs. The rehearsal verifies solver balances, allowances and settlement on ephemeral Anvil.
+
+## Local receipt service
+
+Start the service from the implementation root with a trusted deployment manifest and a dedicated index database. An optional fourth argument names an existing operator database. The service opens that database read-only and exposes request IDs, digest, nonce, timing and authorization status.
+
+```sh
+bun agents/scripts/serve-receipts.ts "$RPC_URL" "$DEPLOYMENT_JSON" /tmp/vennor-index.sqlite
+curl 'http://127.0.0.1:8787/v1/receipts?limit=10'
+```
+
+| GET endpoint | Result |
+| --- | --- |
+| `/v1/deployment` | Verified contract identities, deployment anchor, source revision, build and token order |
+| `/v1/vaults`, `/v1/vaults/:address` | Mandates and last indexed vault activity |
+| `/v1/requests` | Canonical nonce outcomes and, when configured, a separate page of operator requests |
+| `/v1/requests/:vault/:nonce`, `/v1/requests/:requestId` | Onchain disposition or operator record with digest correlation |
+| `/v1/receipts`, `/v1/receipts/:transactionHash` | Versioned transaction evidence and confirmation depth |
+
+List requests and receipts accept `limit` (1–100) and `offset`. Each response includes the indexed cursor and sync state. If polling fails, the service labels its last indexed data stale. The service binds to IPv4 loopback. Set `VENNOR_RECEIPT_PORT` to change the port and `VENNOR_INDEX_CONFIRMATIONS` to change the default depth of two blocks. Use a separate index file for another deployment or confirmation policy.
+
+A transaction-hash lookup returns HTTP 202 for a known pending direct vault or clearinghouse transaction, or for one mined above the indexed head. Unknown hashes return 404. Mined receipts report confirmation depth separately from evidence quality. A fully reconciled settlement ties both vault balances, the signed range, liquidity, fee, charged cost, budget and matching transfers to that transaction. Missing session logs, inner-call data or historical state leave explicit gaps. A redemption provides the emitted shares and payouts, while its unobserved post-state stays unknown. Use pinned contract reads for current custody state.
+
+To reproduce the mined same-block case, run:
+
+```sh
+python3 scripts/rehearse_deployment.py --index-check --output /tmp/vennor-index-demo.json
+```
+
+The sibling `.index.json` contains the served paired and standalone receipts, cancellation, LP exit and a separate end-of-block balance observation.

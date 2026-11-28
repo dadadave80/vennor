@@ -436,7 +436,9 @@ def main():
     parser.add_argument("--sdk-check", action="store_true", help="Verify the generated manifest with the Bun SDK before stopping Anvil")
     parser.add_argument("--agents-check", action="store_true", help="Run the bounded manager and curator signing rehearsal on this local Anvil")
     parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
+    parser.add_argument("--index-check", action="store_true", help="Verify indexed receipts and a same-block exit on local Anvil")
     args = parser.parse_args()
+    check_rfq = args.rfq_check or args.index_check
     forge = run(["bash", "scripts/resolve-forge.sh"])
     cast = os.environ.get("VENNOR_CAST") or shutil.which("cast")
     anvil = os.environ.get("VENNOR_ANVIL") or shutil.which("anvil")
@@ -484,13 +486,15 @@ def main():
                 print(run(["bun", "sdk/scripts/verify-local.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
             rpc_url = f"http://127.0.0.1:{port}"
             if args.agents_check:
-                if args.rfq_check:
+                if check_rfq:
                     checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
                 print(run(["bun", "agents/scripts/rehearse.ts", rpc_url, str(args.output.resolve())]))
-                if args.rfq_check:
+                if check_rfq:
                     check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "reset local scenario")
-            if args.rfq_check:
-                print(run(["bun", "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve())]))
+            if check_rfq:
+                print(run(["bun", "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve()), *(["--with-exit"] if args.index_check else [])]))
+            if args.index_check:
+                print(run(["bun", "agents/scripts/rehearse-index.ts", rpc_url, str(args.output.resolve())]))
         finally:
             process.terminate()
             process.wait(timeout=10)

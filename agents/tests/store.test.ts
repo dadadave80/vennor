@@ -167,3 +167,37 @@ test("two independent processes reserve distinct scoped nonces under contention"
   const rows = (await Promise.all([reserve("a"), reserve("b")])).flat();
   expect(new Set(rows)).toEqual(new Set(Array.from({ length: 20 }, (_, i) => String(i))));
 });
+
+test("public request directory scopes by deployment and omits signatures and private artifacts", async () => {
+  const { RequestDirectory } = await import("../src/store");
+  const f = fixture(), path = filename(), db = new AgentStore(path);
+  const proposal = db.plan(f.scope, f.configHash, (nonce) => f.decision(nonce));
+  const directory = new RequestDirectory(path, Number(f.scope.chainId), f.scope.clearinghouse, [
+    f.scope.vault,
+    f.scope.vault,
+  ]);
+  const foreign = new RequestDirectory(path, 1, f.scope.clearinghouse, [f.scope.vault, f.scope.vault]);
+  try {
+    const rows = directory.entries(5, 0);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].requestId).toBe(proposal.requestId);
+    expect(rows[0].intentDigest).toBe(f.digest(proposal));
+    expect(directory.entries(5, 0, "unknown")).toEqual([]);
+    expect(foreign.entries(5, 0)).toEqual([]);
+    expect(Object.keys(rows[0])).toEqual([
+      "requestId",
+      "rootRequestId",
+      "revision",
+      "readyAt",
+      "decisionHash",
+      "authorizationStatus",
+      "vault",
+      "nonce",
+      "intentDigest",
+    ]);
+  } finally {
+    foreign.close();
+    directory.close();
+    db.close();
+  }
+});

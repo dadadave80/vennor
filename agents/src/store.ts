@@ -272,3 +272,54 @@ export class AgentStore {
     if (result.changes !== 1) throw Error("authorization-status-conflict");
   }
 }
+
+/** Read-only view for the receipt service. Signing material and private artifact URIs stay in custody. */
+export class RequestDirectory {
+  readonly #db: Database;
+  readonly #scopes: [string, string];
+
+  constructor(filename: string, chainId: number, clearinghouse: Address, vaults: [Address, Address]) {
+    this.#scopes = vaults.map((vault) => scopeKey({ chainId: String(chainId), clearinghouse, vault })) as [
+      string,
+      string,
+    ];
+    this.#db = new Database(filename, { readonly: true, strict: true });
+  }
+
+  entries(limit: number, offset: number, requestId: string | null = null) {
+    const rows = this.#db.query<
+      Pick<StoredDecision, "body" | "decision_hash" | "status">,
+      [string, string, string | null, string | null, number, number]
+    >(
+      `SELECT body,decision_hash,status FROM decisions
+       WHERE scope IN (?,?) AND (? IS NULL OR json_extract(body,'$.requestId')=?)
+       ORDER BY rowid DESC LIMIT ? OFFSET ?`,
+    ).all(...this.#scopes, requestId, requestId, limit, offset);
+    return rows.map((row) => {
+      const d: DecisionRecord = JSON.parse(row.body);
+      if (hashRecord(d) !== row.decision_hash || !d.intent || !d.market) {
+        throw Error("stored-decision-hash-mismatch");
+      }
+      return {
+        requestId: d.requestId,
+        rootRequestId: d.rootRequestId,
+        revision: d.revision,
+        readyAt: d.readyAt,
+        decisionHash: row.decision_hash,
+        authorizationStatus: row.status,
+        vault: d.intent.vault,
+        nonce: d.intent.nonce,
+        intentDigest: hashIntent(d.intent, {
+          name: "VennorClearinghouse",
+          version: "1",
+          chainId: BigInt(d.market.block.chainId),
+          verifyingContract: d.market.clearinghouse,
+        }),
+      };
+    });
+  }
+
+  close() {
+    this.#db.close();
+  }
+}
