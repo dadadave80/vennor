@@ -142,12 +142,16 @@ contract SingleSettlementTest is NativeFixture {
         bytes32 other = snapshot(vault2, investor2, a.nonce);
         uint256 solver0 = coin0.balanceOf(address(this));
         uint256 solver1 = coin1.balanceOf(address(this));
+        uint256 allowance0 = coin0.allowance(address(this), address(clearing));
+        uint256 allowance1 = coin1.allowance(address(this), address(clearing));
         vm.expectRevert(reason);
         clearing.executeSingle(a, sig, plan);
         assertEq(snapshot(vault1, investor1, a.nonce), state);
         assertEq(snapshot(vault2, investor2, a.nonce), other);
         assertEq(coin0.balanceOf(address(this)), solver0);
         assertEq(coin1.balanceOf(address(this)), solver1);
+        assertEq(coin0.allowance(address(this), address(clearing)), allowance0);
+        assertEq(coin1.allowance(address(this), address(clearing)), allowance1);
     }
 
     function test_wrongSignerDomainAndCancellation() public {
@@ -208,6 +212,37 @@ contract SingleSettlementTest is NativeFixture {
         expectFailure(
             a, sign(a, MANAGER_KEY_1), fill(1995e6), abi.encodeWithSelector(StrategyVault.MinimumNotMet.selector)
         );
+    }
+
+    function test_remainingBudgetBindsAfterPriorSingleAndRollsBackFiniteAllowance() public {
+        PairClearinghouse.Intent memory first = intent(true, true, 0, 0);
+        first.maxExplicitFeeQuote = 500e6;
+        first.maxActionCostQuote = 501e6;
+        clearing.executeSingle(first, sign(first, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(0, 500e6));
+        assertLe(vault1.remainingBudgetQuote(), 500e6);
+
+        vm.warp(block.timestamp + policy.minRebalanceInterval);
+        PairClearinghouse.Intent memory next = intent(true, true, 1 ether, 2000e6);
+        next.nonce = first.nonce + 1;
+        next.maxActionCostQuote = 520e6;
+        next.maxExplicitFeeQuote = 510e6;
+        (uint256 base, uint256 quote) = vault1.totalAssets();
+        uint256 policyCap = (base * QUOTE / 1e18 + quote) * policy.maxActionCostBps / 10_000;
+        assertGt(policyCap, next.maxActionCostQuote);
+        assertGt(next.maxActionCostQuote, next.maxExplicitFeeQuote + policy.roundingToleranceQuote);
+        assertLt(vault1.remainingBudgetQuote(), next.maxExplicitFeeQuote);
+        coin1.approve(address(clearing), 2000e6);
+        expectFailure(
+            next,
+            sign(next, MANAGER_KEY_1),
+            PairClearinghouse.SingleFillPlan(2000e6, 510e6),
+            abi.encodeWithSelector(StrategyVault.CostLimitExceeded.selector)
+        );
+
+        // The same signed intent and allowance can settle when the quoted fee fits the remaining budget.
+        clearing.executeSingle(next, sign(next, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(2000e6, 490e6));
+        assertEq(coin1.allowance(address(this), address(clearing)), 0);
+        assertLe(vault1.remainingBudgetQuote(), 10e6);
     }
 
     function test_fillAndCostLimits() public {
