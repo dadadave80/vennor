@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "project": "Vennor",
-  "generatedAt": "2026-11-28T13:40:40.877105+00:00",
-  "sourceRevision": "5c17c9e00b08fb175ae4bc55565af96563d0cc08",
-  "sourceTreeDigest": "888ab7819c81540efba4be51fb07cec7c2f65df23a6862c88f0f207c9f779f12",
+  "generatedAt": "2026-11-28T13:52:56.109309+00:00",
+  "sourceRevision": "a94a75eba7cba56c434b3e8864d992db30dd9429",
+  "sourceTreeDigest": "c86ea6b2c35261311b4cf4e0ec6d98ba130aa59ca664fc7f50296101aed886a2",
   "sourceDirty": false,
   "evidenceLevel": "local-canonical-core",
   "tokenScope": "total-vault-entitlement",
@@ -30,9 +30,61 @@
       "decimals": 6
     }
   ],
+  "invariants": {
+    "runs": 128,
+    "depth": 32,
+    "calls": 4096,
+    "reverts": 0,
+    "seed": "0x4d414e44415445",
+    "workers": 1,
+    "actions": {
+      "activate": {
+        "attempts": 404,
+        "successes": 26
+      },
+      "swap": {
+        "attempts": 422,
+        "successes": 254
+      },
+      "paired": {
+        "attempts": 381,
+        "successes": 38
+      },
+      "single": {
+        "attempts": 417,
+        "successes": 142
+      },
+      "donate": {
+        "attempts": 432,
+        "successes": 149
+      },
+      "transferShares": {
+        "attempts": 396,
+        "successes": 155
+      },
+      "cancel": {
+        "attempts": 394,
+        "successes": 394
+      },
+      "replay": {
+        "attempts": 444,
+        "successes": 428
+      },
+      "partialExit": {
+        "attempts": 408,
+        "successes": 133
+      },
+      "finalExit": {
+        "attempts": 398,
+        "successes": 131
+      }
+    },
+    "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+    "property": "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()"
+  },
   "summary": {
-    "solidityTestsPassed": 93,
-    "pythonTestsPassed": 44,
+    "solidityTestsPassed": 97,
+    "pythonTestsPassed": 48,
     "fuzzRuns": 512,
     "solidityFuzzProperties": 2,
     "totalSolidityFuzzCases": 1024,
@@ -376,6 +428,13 @@
     }
   ],
   "gates": [
+    {
+      "id": "I1",
+      "label": "Stateful vault accounting, authorization and exits",
+      "status": "pass",
+      "test": "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions(), test_feesManagementAndExitsWithIndependentPeer(), test_repeatedSmallCostsResistRefillThenScaleWithShares(), test_nativeHistoryMatchesIndependentRationalModel()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
     {
       "id": "F1",
       "label": "Factory predictions, registration and seed ownership",
@@ -1032,9 +1091,30 @@
       "suite": "test/VennorHook.t.sol:VennorHookTest",
       "status": "Success",
       "reason": null
+    },
+    "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()": {
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_feesManagementAndExitsWithIndependentPeer()": {
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_repeatedSmallCostsResistRefillThenScaleWithShares()": {
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_nativeHistoryMatchesIndependentRationalModel()": {
+      "suite": "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest",
+      "status": "Success",
+      "reason": null
     }
   },
   "artifacts": {
+    "invariantHistories": "evidence/invariant-histories.jsonl",
     "deploymentSizes": "evidence/deployment-sizes.json",
     "foundry": "evidence/forge-tests.json",
     "python": "evidence/python-tests.txt",

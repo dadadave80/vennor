@@ -1,4 +1,4 @@
-2026-11-28T13:40:40.729842Z  WARN evm::traces: failed to flush signature cache err=failed to create file "/Users/dadadave/.foundry/cache/signatures": Operation not permitted (os error 1)
+2026-11-28T13:52:55.892262Z  WARN evm::traces: failed to flush signature cache err=failed to create file "/Users/dadadave/.foundry/cache/signatures": Operation not permitted (os error 1)
 warning[unused-return]: return value of an external call is not used
     ╭▸ src/PairClearinghouse.sol:166:9
     │
@@ -50,18 +50,18 @@ warning[unused-return]: return value of an external call is not used
     ╰ help: https://getfoundry.sh/forge/linting/unused-return
 
 warning[uninitialized-local]: local variable is read before being initialized
-    ╭▸ src/PairClearinghouse.sol:246:51
-    │
-246 │         emit BatchSettled(batchId, solver, price, matched0, matched1, plan.enableCross);
-    │                                                   ━━━━━━━━
-    │
-    ╰ help: https://getfoundry.sh/forge/linting/uninitialized-local
-
-warning[uninitialized-local]: local variable is read before being initialized
     ╭▸ src/PairClearinghouse.sol:246:61
     │
 246 │         emit BatchSettled(batchId, solver, price, matched0, matched1, plan.enableCross);
     │                                                             ━━━━━━━━
+    │
+    ╰ help: https://getfoundry.sh/forge/linting/uninitialized-local
+
+warning[uninitialized-local]: local variable is read before being initialized
+    ╭▸ src/PairClearinghouse.sol:246:51
+    │
+246 │         emit BatchSettled(batchId, solver, price, matched0, matched1, plan.enableCross);
+    │                                                   ━━━━━━━━
     │
     ╰ help: https://getfoundry.sh/forge/linting/uninitialized-local
 
@@ -482,17 +482,17 @@ warning[missing-events-access-control]: `registeredVault` is changed without an 
    ╰ help: https://getfoundry.sh/forge/linting/missing-events-access-control
 
 warning[missing-zero-check]: address parameter is used in a state write or value transfer without a zero-address check
-   ╭▸ src/VennorFactory.sol:91:9
+   ╭▸ src/VennorFactory.sol:92:9
    │
-91 │         address currency0_,
+92 │         address currency1_,
    │         ━━━━━━━━━━━━━━━━━━
    │
    ╰ help: https://getfoundry.sh/forge/linting/missing-zero-check
 
 warning[missing-zero-check]: address parameter is used in a state write or value transfer without a zero-address check
-   ╭▸ src/VennorFactory.sol:92:9
+   ╭▸ src/VennorFactory.sol:91:9
    │
-92 │         address currency1_,
+91 │         address currency0_,
    │         ━━━━━━━━━━━━━━━━━━
    │
    ╰ help: https://getfoundry.sh/forge/linting/missing-zero-check
@@ -843,9 +843,9 @@ warning[require-revert-in-loop]: `require` or `revert` inside a loop
    ╰ help: https://getfoundry.sh/forge/linting/require-revert-in-loop
 
 warning[environment-read-across-mutation]: `block.timestamp` may be reused across `vm.warp`
-    ╭▸ test/helpers/NativeFixture.sol:133:76
+    ╭▸ test/helpers/NativeFixture.sol:137:76
     │
-133 │             positionEpoch: v.positionEpoch(), nonce: 1, validAfter: uint64(block.timestamp),
+137 │             positionEpoch: v.positionEpoch(), nonce: 1, validAfter: uint64(block.timestamp),
     │                                                                            ━━━━━━━━━━━━━━━
     │
     ⸬  test/SingleSettlement.t.sol:224:9
@@ -857,9 +857,9 @@ warning[environment-read-across-mutation]: `block.timestamp` may be reused acros
     ╰ help: https://getfoundry.sh/forge/linting/environment-read-across-mutation
 
 warning[environment-read-across-mutation]: `block.timestamp` may be reused across `vm.warp`
-    ╭▸ test/helpers/NativeFixture.sol:134:30
+    ╭▸ test/helpers/NativeFixture.sol:138:30
     │
-134 │             deadline: uint64(block.timestamp + 600),
+138 │             deadline: uint64(block.timestamp + 600),
     │                              ━━━━━━━━━━━━━━━
     │
     ⸬  test/SingleSettlement.t.sol:224:9
@@ -875,6 +875,34 @@ warning[environment-read-across-mutation]: `block.timestamp` may be reused acros
     │
 224 │         vm.warp(block.timestamp + policy.minRebalanceInterval);
     │         ────────━━━━━━━━━━━━━━━─────────────────────────────── `vm.warp` changes this environment here
+    │
+    ├ help: capture it with `vm.getBlockTimestamp()` instead
+    ╰ help: https://getfoundry.sh/forge/linting/environment-read-across-mutation
+
+warning[environment-read-across-mutation]: `block.timestamp` may be reused across `vm.warp`
+    ╭▸ test/helpers/NativeFixture.sol:137:76
+    │
+137 │             positionEpoch: v.positionEpoch(), nonce: 1, validAfter: uint64(block.timestamp),
+    │                                                                            ━━━━━━━━━━━━━━━
+    │
+    ⸬  test/invariant/VennorReferenceSequence.t.sol:42:9
+    │
+ 42 │         vm.warp(vm.getBlockTimestamp() + policy.minRebalanceInterval);
+    │         ───────────────────────────────────────────────────────────── `vm.warp` changes this environment here
+    │
+    ├ help: capture it with `vm.getBlockTimestamp()` instead
+    ╰ help: https://getfoundry.sh/forge/linting/environment-read-across-mutation
+
+warning[environment-read-across-mutation]: `block.timestamp` may be reused across `vm.warp`
+    ╭▸ test/helpers/NativeFixture.sol:138:30
+    │
+138 │             deadline: uint64(block.timestamp + 600),
+    │                              ━━━━━━━━━━━━━━━
+    │
+    ⸬  test/invariant/VennorReferenceSequence.t.sol:42:9
+    │
+ 42 │         vm.warp(vm.getBlockTimestamp() + policy.minRebalanceInterval);
+    │         ───────────────────────────────────────────────────────────── `vm.warp` changes this environment here
     │
     ├ help: capture it with `vm.getBlockTimestamp()` instead
     ╰ help: https://getfoundry.sh/forge/linting/environment-read-across-mutation

@@ -1,13 +1,13 @@
 # Vennor: implementation and hookathon readiness report
 
-Local execution on 2026-11-28T13:40:40.877105+00:00 used the canonical v4 PoolManager, test tokens, a controlled oracle and synthetic solver quotes.
+Local execution on 2026-11-28T13:52:56.109309+00:00 used the canonical v4 PoolManager, test tokens, a controlled oracle and synthetic solver quotes.
 
-Source revision `5c17c9e00b08fb175ae4bc55565af96563d0cc08`, source digest `888ab7819c81540efba4be51fb07cec7c2f65df23a6862c88f0f207c9f779f12`, source dirty flag `False`. File hashes are in [source-hashes.json](../evidence/source-hashes.json).
+Source revision `a94a75eba7cba56c434b3e8864d992db30dd9429`, source digest `c86ea6b2c35261311b4cf4e0ec6d98ba130aa59ca664fc7f50296101aed886a2`, source dirty flag `False`. File hashes are in [source-hashes.json](../evidence/source-hashes.json).
 
 ## Verified results
 
-- **93 Solidity tests passed**, including real PoolManager integration, signed intents, native fee accounting, per-vault bounds, reentrancy rejection and in-kind exits.
-- **44 Python tests passed**, using independently derived integer/rational calculations and explicit synthetic economics.
+- **97 Solidity tests passed**, including real PoolManager integration, signed intents, native fee accounting, per-vault bounds, reentrancy rejection and in-kind exits.
+- **48 Python tests passed**, using independently derived integer/rational calculations and explicit synthetic economics.
 - **77 independent cross-language crossing vectors** agree with Solidity, including reversed decimals and uint256 boundaries.
 - **1,024 Solidity fuzz executions** across two properties (512 per property): crossing arithmetic and partial-exit asset conservation after actual native swaps.
 - Python additionally checks **2,000 seeded crossing cases** and **500 seeded cost cases**, plus exhaustive small-state checks.
@@ -37,6 +37,23 @@ The same-direction control crosses nothing. Its costs are identical with matchin
 
 The independent economic model goes further: seven synthetic scenarios include small trades, delay, asymmetric fees and thin liquidity. Some fail even when aggregate surplus is positive. It reports both separate-execution orders and labels modeled gas separately from measured EVM call gas. It does not model fee recapture when vaults trade against their own liquidity.
 
+## Stateful invariant campaign
+
+Forge ran 128 runs at depth 32 with seed `0x4d414e44415445`. Across 4096 handler calls there were 0 unexpected reverts. A completed replay action means the handler observed the required protocol rejection. Calls whose prerequisites were unavailable did not count as completions. Each row aggregates the measured action windows, excluding setup and the final replay. The windows can begin with active vaults.
+
+| Handler action | Attempted | Completed |
+| --- | ---: | ---: |
+| activate | 404 | 26 |
+| swap | 422 | 254 |
+| paired | 381 | 38 |
+| single | 417 | 142 |
+| donate | 432 | 149 |
+| transferShares | 396 | 155 |
+| cancel | 394 | 394 |
+| replay | 444 | 428 |
+| partialExit | 408 | 133 |
+| finalExit | 398 | 131 |
+
 ## Settlement tests
 
 The standalone route uses the same signed Intent and per-vault nonce as paired settlement. The Solidity suite exercises standalone execution after the peer closes, cross-mode replay rejection and rollback on failure. The benchmark table above covers paired executions.
@@ -45,6 +62,7 @@ The standalone route uses the same signed Intent and per-vault nonce as paired s
 
 | ID | Checked behavior | Status |
 |---|---|---|
+| I1 | Stateful vault accounting, authorization and exits | pass |
 | F1 | Factory predictions, registration and seed ownership | pass |
 | F2 | Seed rollback and donation accounting | pass |
 | F3 | Factory environment, helper binding and EVM size limits | pass |
