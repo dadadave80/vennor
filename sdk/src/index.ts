@@ -8,4 +8,4 @@ export * from "./receipt";
 export * from "./simulation";
 export * from "./types";
 export * from "./units";
-export type { ValidationResult } from "./validation";
+export { isUint, isInt24, isAddress, isHash, type ValidationResult } from "./validation";

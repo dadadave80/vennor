@@ -2,6 +2,6 @@
   "name": "vennor",
   "private": true,
   "packageManager": "bun@1.4.5",
-  "workspaces": ["sdk", "web"],
-  "devDependencies": {"@vennor/sdk": "workspace:*"}
+  "workspaces": ["sdk", "agents", "web"],
+  "devDependencies": {"@vennor/agents": "workspace:*", "@vennor/sdk": "workspace:*"}
 }

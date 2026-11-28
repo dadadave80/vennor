@@ -23,6 +23,10 @@ bash scripts/verify.sh
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
+### Run a bounded strategy client
+
+The `@vennor/agents` workspace provides deterministic range-recenter and inventory-target clients, a nonce store, and an existing-curator signing adapter. Its local rehearsal checks the proposed economics against a mined native settlement. [Integration, authorization and reproduction](agents/README.md)
+
 ### Use the typed SDK
 
 From the implementation root, install the locked workspace and verify the generated ABI and signing vectors.

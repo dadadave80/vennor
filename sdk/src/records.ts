@@ -122,6 +122,7 @@ const sha256 = scalar(
   (value) => typeof value === "string" && /^[0-9a-f]{64}$/i.test(value),
 );
 const artifact = object<Artifact>({ pathOrUri: text, sha256 });
+export const validateArtifact = validator<Artifact>(artifact);
 const artifacts = array(artifact);
 const block = object<BlockRef>({ chainId: uint, number: uint, hash, timestamp: u64 });
 const rational = object<Rational>({

@@ -1,0 +1,169 @@
+import { afterEach, expect, test } from "bun:test";
+import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type DecisionRecord, hashIntent } from "@vennor/sdk";
+import { AgentStore } from "../src/store";
+import { hashRecord } from "../src/hash";
+import { decide } from "../src/manager";
+import { managerFixture } from "./fixtures";
+
+const locations: string[] = [];
+afterEach(() => {
+  for (const path of locations.splice(0)) rmSync(path, { recursive: true, force: true });
+});
+function filename() {
+  const directory = mkdtempSync(join(tmpdir(), "vennor-store-"));
+  locations.push(directory);
+  return join(directory, "state.sqlite");
+}
+function fixture() {
+  const { snapshot, config } = managerFixture("recenter");
+  const decision = (nonce: string) => decide(snapshot, config, nonce);
+  const scope = {
+    chainId: snapshot.market.block.chainId,
+    clearinghouse: snapshot.market.clearinghouse,
+    vault: snapshot.vault,
+  };
+  const digest = (d: DecisionRecord) =>
+    hashIntent(d.intent!, {
+      name: "VennorClearinghouse",
+      version: "1",
+      chainId: BigInt(scope.chainId),
+      verifyingContract: scope.clearinghouse,
+    });
+  return { scope, configHash: config.configHash, decision, digest, signer: snapshot.curator };
+}
+
+test("allocation and recorded observations commit once; failures roll back the cursor", () => {
+  const f = fixture(), db = new AgentStore(":memory:");
+  try {
+    const stable = hashRecord({ observation: "one" });
+    const first = db.plan(f.scope, f.configHash, f.decision, stable);
+    expect(first.intent?.nonce).toBe("0");
+    expect(db.plan(f.scope, f.configHash, () => {
+      throw Error("recomputed");
+    }, stable)).toEqual(first);
+    expect(db.getDecision(first.decisionId)?.decisionHash).toBe(hashRecord(first));
+    expect(() => db.plan(f.scope, f.configHash, () => f.decision("9"))).toThrow(
+      "decision-allocation-mismatch",
+    );
+    expect(() => db.reserveDecision({ ...first, decisionId: "duplicate-nonce" }, f.configHash)).toThrow(
+      "nonce-already-reserved",
+    );
+    expect(() => db.reserveDecision({ ...first, reasons: ["changed"] }, f.configHash)).toThrow(
+      "decision-id-conflict",
+    );
+    expect(() => db.reserveDecision(first, hashRecord("different-config"))).toThrow(
+      "decision-config-mismatch",
+    );
+    expect(() => db.reserveDecision({ ...f.decision("1"), requestId: first.requestId }, f.configHash))
+      .toThrow();
+    expect(db.nextNonce(f.scope)).toBe("1");
+    expect(db.nextNonce({ ...f.scope, chainId: "1" })).toBe("0");
+    expect(db.nextNonce({ ...f.scope, vault: f.scope.clearinghouse })).toBe("0");
+    const hold: DecisionRecord = {
+      ...first,
+      action: "hold",
+      decisionId: "hold",
+      intent: null,
+      requestId: null,
+      rootRequestId: null,
+      supersedesRequestId: null,
+      readyAt: null,
+      maxMatchWaitMs: null,
+    };
+    db.plan(f.scope, f.configHash, () => hold);
+    expect(db.getDecision("hold")?.status).toBe("observed");
+    expect(db.nextNonce(f.scope)).toBe("1");
+    db.reserveDecision(f.decision(((1n << 256n) - 1n).toString()), f.configHash);
+    db.reserveDecision(f.decision("2"), f.configHash);
+    expect(db.plan(f.scope, f.configHash, f.decision).intent?.nonce).toBe("1");
+    expect(db.nextNonce(f.scope)).toBe("3");
+  } finally {
+    db.close();
+  }
+});
+
+test("signing claims survive restart, returned signatures remain private, uncertain attempts cannot sign again", () => {
+  const f = fixture(), path = filename(), proposed = f.decision("0"), digest = f.digest(proposed);
+  let db = new AgentStore(path);
+  try {
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(() => db.beginAuthorization(proposed, f.configHash, hashRecord("wrong-digest"), f.signer)).toThrow(
+      "digest-mismatch",
+    );
+    expect(db.getDecision(proposed.decisionId)).toBeNull();
+    const first = db.beginAuthorization(proposed, f.configHash, digest, f.signer);
+    expect(first.kind).toBe("sign");
+    db.close();
+    db = new AgentStore(path);
+    expect(() => db.beginAuthorization(proposed, f.configHash, digest, f.signer)).toThrow(
+      "in-flight-or-uncertain",
+    );
+    db.markUncertain(first.authorizationId);
+    expect(db.getDecision(proposed.decisionId)?.status).toBe("uncertain");
+    expect(() => db.beginAuthorization(proposed, f.configHash, digest, f.signer)).toThrow(
+      "in-flight-or-uncertain",
+    );
+    expect(() =>
+      db.beginAuthorization(proposed, f.configHash, digest, "0x1111111111111111111111111111111111111111")
+    ).toThrow("authorization-conflict");
+    db.completeAuthorization(first.authorizationId, "0xdeadbeef");
+    db.completeAuthorization(first.authorizationId, "0xDEADBEEF");
+    expect(() => db.completeAuthorization(first.authorizationId, "0xcafe")).toThrow("completion-conflict");
+    expect(() => db.markUncertain(first.authorizationId)).toThrow("status-conflict");
+    expect(db.beginAuthorization(proposed, f.configHash, digest, f.signer)).toEqual({
+      kind: "signed",
+      authorizationId: first.authorizationId,
+      signature: "0xdeadbeef",
+    });
+    expect(JSON.stringify(db.getDecision(proposed.decisionId))).not.toContain("deadbeef");
+  } finally {
+    db.close();
+  }
+});
+test("refuses an existing world-readable authorization database", () => {
+  const path = filename();
+  writeFileSync(path, "");
+  chmodSync(path, 0o644);
+  expect(() => new AgentStore(path)).toThrow("private-0600");
+});
+
+test("two independent processes reserve distinct scoped nonces under contention", async () => {
+  const f = fixture(), path = filename(), base = f.decision("0");
+  const code = `
+    import {AgentStore} from ${JSON.stringify(new URL("../src/store.ts", import.meta.url).href)};
+    const [file, label, wire, encodedScope] = process.argv.slice(1);
+    const decision=JSON.parse(wire),scope=JSON.parse(encodedScope),store=new AgentStore(file);
+    try {
+      const rows = [];
+      for(let i=0;i<10;i++) {
+        const record=store.plan(scope,decision.configHash,nonce=>({...decision,decisionId:label+"-"+i,
+          requestId:label+"-"+i,intent:{...decision.intent,nonce}}));
+        rows.push(record.intent.nonce);
+      }
+      console.log(JSON.stringify(rows));
+    } finally {store.close();}
+  `;
+  const reserve = async (label: string) => {
+    const child = Bun.spawn([
+      process.execPath,
+      "-e",
+      code,
+      path,
+      label,
+      JSON.stringify(base),
+      JSON.stringify(f.scope),
+    ], { stdout: "pipe", stderr: "pipe" });
+    const [output, error, status] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+    if (status !== 0) throw Error(error);
+    return JSON.parse(output) as string[];
+  };
+  const rows = (await Promise.all([reserve("a"), reserve("b")])).flat();
+  expect(new Set(rows)).toEqual(new Set(Array.from({ length: 20 }, (_, i) => String(i))));
+});

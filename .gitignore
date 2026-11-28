@@ -11,3 +11,7 @@ __pycache__/
 *.log
 *.tsbuildinfo
 
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
