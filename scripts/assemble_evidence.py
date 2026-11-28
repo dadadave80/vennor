@@ -1,6 +1,7 @@
 """Assemble display evidence from passing Foundry/Python runs, never placeholders."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -32,6 +33,11 @@ def revision_info():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("forge_binary", type=Path, help="absolute executable used for this run")
+    forge_binary = parser.parse_args().forge_binary
+    if not forge_binary.is_absolute():
+        parser.error("forge_binary must be an absolute path")
     forge = read("evidence/forge-tests.json")
     tests = {}
     fuzz_properties = {}
@@ -114,8 +120,6 @@ def main():
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(source_files)}
     source_digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
     (ROOT / "evidence/source-hashes.json").write_text(json.dumps(hashes, indent=2) + "\n")
-    toolpath = ROOT / "tooling/forge"
-    forge_bin = str(toolpath) if toolpath.exists() else "forge"
     revision, dirty = revision_info()
     manifest = {
         "schemaVersion": 1,
@@ -126,7 +130,7 @@ def main():
         "evidenceLevel": "local-canonical-core",
         "tokenScope": "total-vault-entitlement",
         "gasScope": "clearinghouse-call-execution-only",
-        "execution": {"command": "bash scripts/verify.sh", "exitStatus": 0, "solidity": "0.8.26", "evm": "cancun", "foundry": command(forge_bin, "--version"), "coreCommit": command("git", "-C", "lib/v4-core", "rev-parse", "HEAD"), "fork": False, "publicDeployment": False, "independentAudit": False},
+        "execution": {"command": "bash scripts/verify.sh", "exitStatus": 0, "solidity": "0.8.26", "evm": "cancun", "foundry": command(str(forge_binary), "--version"), "forgeExecutable": str(forge_binary), "coreCommit": command("git", "-C", "lib/v4-core", "rev-parse", "HEAD"), "fork": False, "publicDeployment": False, "independentAudit": False},
         "assets": [{"symbol": "WETH fixture", "decimals": 18}, {"symbol": "USDC fixture", "decimals": 6}],
         "summary": {"solidityTestsPassed": len(tests), "pythonTestsPassed": int(match.group(1)), "fuzzRuns": min(fuzz_properties.values()) if fuzz_properties else 0, "solidityFuzzProperties": len(fuzz_properties), "totalSolidityFuzzCases": sum(fuzz_properties.values()), "fuzzRunsByProperty": fuzz_properties, "pythonSeededCrossingCases": 2000, "pythonSeededCostCases": 500, "crossFixtures": len(read("model/fixtures.json")["cases"])},
         "uiVerification": {"sourceCurrent": ui_current, "artifact": "evidence/ui-verification.json", "sourceUiDigest": ui.get("sourceUiDigest") if ui else None},

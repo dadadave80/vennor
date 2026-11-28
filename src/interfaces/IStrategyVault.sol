@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {PoolKey} from "v4-core/src/types/PoolKey.sol";
-import {MandateTypes} from "../MandateTypes.sol";
+import {VennorTypes} from "../VennorTypes.sol";
 
 interface IReferenceOracle {
     /// @notice Returns quote atomic units per base atomic unit scaled by 1e18,
@@ -13,7 +13,7 @@ interface IReferenceOracle {
     function read() external view returns (uint256 priceWad, int24 referenceTick, uint64 updatedAt);
 }
 
-interface IMandateHook {
+interface IVennorHook {
     function isSealed() external view returns (bool);
     function registeredVault(address vault) external view returns (bool);
 }
@@ -28,13 +28,13 @@ interface IStrategyVault {
     function poolKey() external view returns (PoolKey memory);
     function poolId() external view returns (bytes32);
     function policyHash() external view returns (bytes32);
-    function mandate() external view returns (MandateTypes.Mandate memory);
-    function phase() external view returns (MandateTypes.Phase);
-    function position() external view returns (MandateTypes.Position memory);
+    function mandate() external view returns (VennorTypes.Mandate memory);
+    function phase() external view returns (VennorTypes.Phase);
+    function position() external view returns (VennorTypes.Position memory);
     function positionEpoch() external view returns (uint256);
     function remainingBudgetQuote() external view returns (uint256);
     function managementPaused() external view returns (bool);
-    function hookContext() external view returns (MandateTypes.HookContext memory);
+    function hookContext() external view returns (VennorTypes.HookContext memory);
     function sessionReference() external view returns (uint256 priceWad, int24 referenceTick, uint64 updatedAt);
     function totalAssets() external view returns (uint256 amount0, uint256 amount1);
 

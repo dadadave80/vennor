@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import {NativeFixture} from "./helpers/NativeFixture.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
-import {MandateTypes} from "../src/MandateTypes.sol";
+import {VennorTypes} from "../src/VennorTypes.sol";
 import {PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
@@ -14,7 +14,7 @@ import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {ModifyLiquidityParams} from "v4-core/src/types/PoolOperation.sol";
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
 import {CustomRevert} from "v4-core/src/libraries/CustomRevert.sol";
-import {MandateHook} from "../src/MandateHook.sol";
+import {VennorHook} from "../src/VennorHook.sol";
 
 contract UnauthorizedLiquidityRouter is IUnlockCallback {
     IPoolManager private immutable manager;
@@ -41,14 +41,14 @@ contract NativeSettlementTest is NativeFixture {
 
     function testCrossedTransitionChangesActualNativePositions() public {
         (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
-        MandateTypes.Position memory oldA = vault1.position();
-        MandateTypes.Position memory oldB = vault2.position();
+        VennorTypes.Position memory oldA = vault1.position();
+        VennorTypes.Position memory oldB = vault2.position();
         assertGt(nativeLiquidity(address(vault1), oldA.lower, oldA.upper), 0);
         executePair(a, b, crossedFill());
         assertEq(nativeLiquidity(address(vault1), oldA.lower, oldA.upper), 0);
         assertEq(nativeLiquidity(address(vault2), oldB.lower, oldB.upper), 0);
-        MandateTypes.Position memory newA = vault1.position();
-        MandateTypes.Position memory newB = vault2.position();
+        VennorTypes.Position memory newA = vault1.position();
+        VennorTypes.Position memory newB = vault2.position();
         assertEq(newA.lower, a.lower);
         assertEq(newB.upper, b.upper);
         assertGt(nativeLiquidity(address(vault1), newA.lower, newA.upper), 0);
@@ -119,8 +119,8 @@ contract NativeSettlementTest is NativeFixture {
         b.minLiquidity = type(uint128).max;
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        MandateTypes.Position memory pa = vault1.position();
-        MandateTypes.Position memory pb = vault2.position();
+        VennorTypes.Position memory pa = vault1.position();
+        VennorTypes.Position memory pb = vault2.position();
         uint256 wallet0 = coin0.balanceOf(address(this));
         uint256 wallet1 = coin1.balanceOf(address(this));
         (uint256 a0, uint256 a1) = vault1.totalAssets();
@@ -176,7 +176,7 @@ contract NativeSettlementTest is NativeFixture {
         assertGt(amount0, 0);
         assertGt(amount1, 0);
         assertEq(vault1.totalSupply(), 0);
-        assertEq(uint256(vault1.phase()), uint256(MandateTypes.Phase.Closed));
+        assertEq(uint256(vault1.phase()), uint256(VennorTypes.Phase.Closed));
         assertEq(vault1.position().liquidity, 0);
         assertGt(vault2.position().liquidity, 0);
     }
@@ -274,7 +274,7 @@ contract NativeSettlementTest is NativeFixture {
         UnauthorizedLiquidityRouter attacker = new UnauthorizedLiquidityRouter(core);
         bytes memory wrapped = abi.encodeWithSelector(CustomRevert.WrappedError.selector,
             address(liquidityHook), IHooks.beforeAddLiquidity.selector,
-            abi.encodePacked(MandateHook.UnauthorizedVault.selector), abi.encodePacked(Hooks.HookCallFailed.selector));
+            abi.encodePacked(VennorHook.UnauthorizedVault.selector), abi.encodePacked(Hooks.HookCallFailed.selector));
         bytes memory copiedData = abi.encode(address(vault1), vault1.hookContext());
         vm.expectRevert(wrapped);
         attacker.attempt(pool, ModifyLiquidityParams(policy.initialLower, policy.initialUpper, 1, bytes32(0)),

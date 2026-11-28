@@ -3,7 +3,7 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Mandate · Evidence console",
+  title: "Vennor · Evidence console",
   description: "Inspect two independently curated vaults, native Uniswap v4 transitions and reproducible per-vault evidence.",
   robots: { index: false, follow: false },
 };

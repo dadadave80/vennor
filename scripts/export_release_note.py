@@ -21,13 +21,13 @@ def main():
     ui_available = ui_path.exists()
     ui_statement = "The browser verification record is included in `evidence/ui-verification.json`; consult its exact checks and limitations." if ui_available else "Final browser verification has not been attached to this report."
     gates = "\n".join(f"| {g['id']} | {g['label']} | {g['status']} |" for g in data["gates"])
-    report = f"""# Mandate: implementation and hookathon readiness report
+    report = f"""# Vennor: implementation and hookathon readiness report
 
 Prepared 28 November 2026 for Dave Dada. Generated execution evidence: {data['generatedAt']}.
 
 ## What is now concrete
 
-Mandate has an executable two-vault Uniswap v4 reference implementation, an independent arithmetic/economics model, a browser evidence console, a portable review report, and submission/funding materials. The build addresses the largest controllable gap in the earlier proposal: reviewers can now inspect actual native position changes and failure cases.
+Vennor has an executable two-vault Uniswap v4 reference implementation, an independent arithmetic/economics model, a browser evidence console, a portable review report, and submission/funding materials. The build addresses the largest controllable gap in the earlier proposal: reviewers can now inspect actual native position changes and failure cases.
 
 The release demonstrates **local canonical v4 execution**. The tokens and reference oracle are test fixtures. Residual solver quotes are synthetic. No public deployment, real customer flow, independent audit or funding award is implied by these results.
 
@@ -129,7 +129,7 @@ Install the pinned Foundry and Bun prerequisites described in `DEPENDENCIES.md`.
 
 Primary external context: [Atrium's UHI cohort themes](https://blog.atrium.academy/uniswap-hook-incubator-2025-wrapped), [official v4 hooks](https://developers.uniswap.org/docs/protocols/v4/concepts/hooks), and [the Foundation's grantee toolkit](https://www.uniswapfoundation.org/grantee-toolkit). These support the theme/integration/application context; actual implementation claims are supported by the included executable evidence.
 """
-    destination = ROOT / "reports/Mandate_Execution_Report.md"
+    destination = ROOT / "reports/Vennor_Execution_Report.md"
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(report)
     print(destination)

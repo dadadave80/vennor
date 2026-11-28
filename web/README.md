@@ -1,6 +1,6 @@
-# Mandate evidence console
+# Vennor evidence console
 
-A local Next.js interface for the generated Mandate receipt. It never connects a wallet, signs an intent or sends a transaction. All values are recorded evidence; missing or invalid evidence remains visibly pending/unavailable.
+A local Next.js interface for the generated Vennor receipt. It never connects a wallet, signs an intent or sends a transaction. All values are recorded evidence; missing or invalid evidence remains visibly pending/unavailable.
 
 ## Run
 

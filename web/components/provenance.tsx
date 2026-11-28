@@ -18,7 +18,7 @@ export function Provenance({ evidence, error, loading, refresh }: { evidence: Ev
       <div><dt>Generated</dt><dd>{timestamp(evidence?.generatedAt)}</dd></div>
     </dl>
     <p className="provenance-note" role="status">{loading ? "Loading recorded evidence…" : error ?? (evidence ? "Recorded evidence. No wallet or live balance connection." : "No execution result loaded.")}</p>
-    {evidence ? <a className="outline-button receipt-button" href="/evidence.json" download="mandate-evidence.json">Download receipt</a> : <button className="outline-button receipt-button" disabled>Download receipt</button>}
+    {evidence ? <a className="outline-button receipt-button" href="/evidence.json" download="vennor-evidence.json">Download receipt</a> : <button className="outline-button receipt-button" disabled>Download receipt</button>}
     {evidence?.summary && <dl className="run-summary">
       {evidence.summary.solidityTestsPassed !== undefined && <div><dt>Solidity tests passed</dt><dd>{evidence.summary.solidityTestsPassed}</dd></div>}
       {evidence.summary.pythonTestsPassed !== undefined && <div><dt>Python tests passed</dt><dd>{evidence.summary.pythonTestsPassed}</dd></div>}

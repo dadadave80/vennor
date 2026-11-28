@@ -47,12 +47,12 @@ export function EvidenceConsole() {
   return <>
     <a className="skip-link" href="#main">Skip to evidence</a>
     <header className="app-header"><div className="header-inner">
-      <a href="/" className="wordmark" aria-label="Mandate home">Mandate</a>
+      <a href="/" className="wordmark" aria-label="Vennor home">Vennor</a>
       <nav aria-label="Evidence views">{tabs.map((item) => <button key={item} className={tab === item ? "nav-tab selected" : "nav-tab"} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
       <span className={`environment-label ${evidence ? "loaded" : ""}`}><span aria-hidden="true" />{evidenceLabel(evidence?.evidenceLevel)}</span>
     </div></header>
     <main id="main" className="main-shell">
-      <section className="intro"><h1>Independent mandates. One atomic transition.</h1><p>Inspect how two vaults coordinate liquidity while keeping their own limits and exit rights.</p><div className="scope-row"><span>2 independent vaults</span><span>1 static-fee pool</span><span>WETH / USDC fixture</span><span>Local evidence</span></div></section>
+      <section className="intro"><h1>Independent strategies. Coordinated liquidity.</h1><p>Inspect how two vaults coordinate liquidity while keeping their own limits and exit rights.</p><div className="scope-row"><span>2 independent vaults</span><span>1 static-fee pool</span><span>WETH / USDC fixture</span><span>Local evidence</span></div></section>
       <div className="evidence-layout"><div className="primary-surface">
         {tab === "Transition" && <TransitionPanel scenarios={evidence?.scenarios ?? []} selectedId={scenario?.id ?? ""} onSelect={setSelectedId} scenario={scenario} evidenceLevel={evidence?.evidenceLevel} />}
         {tab === "Comparison" && <ComparisonPanel evidence={evidence} />}

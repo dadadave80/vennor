@@ -9,12 +9,12 @@ import {BalanceDelta} from "v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta} from "v4-core/src/types/BeforeSwapDelta.sol";
 import {ModifyLiquidityParams, SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
-import {MandateTypes} from "./MandateTypes.sol";
+import {VennorTypes} from "./VennorTypes.sol";
 import {IStrategyVault} from "./interfaces/IStrategyVault.sol";
 
 /// @notice Pool-level enforcement for exactly two immutable native-position
 /// vault owners. Public swaps remain ordinary static-fee v4 swaps.
-contract MandateHook is IHooks {
+contract VennorHook is IHooks {
     using PoolIdLibrary for PoolKey;
 
     IPoolManager public immutable poolManager;
@@ -60,7 +60,7 @@ contract MandateHook is IHooks {
         if (
             v.poolManager() != address(poolManager) || address(key.hooks) != address(this) || v.poolId() != id
                 || v.curator() == address(0) || v.clearinghouse() == address(0) || key.fee > 1_000_000
-                || v.phase() != MandateTypes.Phase.Setup
+                || v.phase() != VennorTypes.Phase.Setup
         ) revert InvalidRegistry();
         if (vaultCount == 0) {
             registeredPoolId = id;
@@ -117,13 +117,13 @@ contract MandateHook is IHooks {
         _onlyPoolManager();
         if (!isSealed || !registeredVault[sender]) revert UnauthorizedVault();
         _checkPool(key);
-        MandateTypes.HookContext memory context = IStrategyVault(sender).hookContext();
+        VennorTypes.HookContext memory context = IStrategyVault(sender).hookContext();
         if (
-            !context.armed || context.sessionId == bytes32(0) || context.mode == MandateTypes.Mode.None
+            !context.armed || context.sessionId == bytes32(0) || context.mode == VennorTypes.Mode.None
                 || context.lower != params.tickLower || context.upper != params.tickUpper
                 || context.liquidityDelta != params.liquidityDelta || context.salt != params.salt
-                || (context.mode == MandateTypes.Mode.Activate && params.liquidityDelta <= 0)
-                || (context.mode == MandateTypes.Mode.Exit && params.liquidityDelta > 0)
+                || (context.mode == VennorTypes.Mode.Activate && params.liquidityDelta <= 0)
+                || (context.mode == VennorTypes.Mode.Exit && params.liquidityDelta > 0)
         ) revert InvalidContext();
     }
 

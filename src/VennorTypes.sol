@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-library MandateTypes {
+library VennorTypes {
     /// @dev All value amounts are token1 atomic units. priceWad is token1 atomic
     /// units per token0 atomic unit multiplied by 1e18.
     struct Mandate {

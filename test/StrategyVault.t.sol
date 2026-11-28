@@ -17,8 +17,8 @@ import {PoolId} from "v4-core/src/types/PoolId.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
-import {MandateHook} from "../src/MandateHook.sol";
-import {MandateTypes} from "../src/MandateTypes.sol";
+import {VennorHook} from "../src/VennorHook.sol";
+import {VennorTypes} from "../src/VennorTypes.sol";
 import {IReferenceOracle, IStrategyVault} from "../src/interfaces/IStrategyVault.sol";
 
 contract VaultTestToken is ERC20 {
@@ -120,12 +120,12 @@ abstract contract StrategyVaultFixture is Test {
     VaultTestToken internal asset0;
     VaultTestToken internal asset1;
     VaultTestOracle internal referenceOracle;
-    MandateHook internal hook;
+    VennorHook internal hook;
     VaultBatchHarness internal executor;
     StrategyVault internal vaultA;
     StrategyVault internal vaultB;
     PoolKey internal key;
-    MandateTypes.Mandate internal policy;
+    VennorTypes.Mandate internal policy;
     uint160 internal sqrtPrice;
     int24 internal referenceTick;
     address internal alice = address(0xA11CE);
@@ -149,7 +149,7 @@ abstract contract StrategyVaultFixture is Test {
         key = PoolKey(Currency.wrap(address(asset0)), Currency.wrap(address(asset1)), 3000, 60, IHooks(address(hook)));
         int24 center = (referenceTick / 60) * 60;
         if (referenceTick < center) center -= 60;
-        policy = MandateTypes.Mandate({
+        policy = VennorTypes.Mandate({
             initialLower: center - 600,
             initialUpper: center + 600,
             minWidth: 120,
@@ -180,15 +180,15 @@ abstract contract StrategyVaultFixture is Test {
         asset1.approve(address(vaultB), type(uint256).max);
     }
 
-    function _deployHook() internal returns (MandateHook deployed) {
+    function _deployHook() internal returns (VennorHook deployed) {
         bytes32 initHash =
-            keccak256(abi.encodePacked(type(MandateHook).creationCode, abi.encode(manager, address(this))));
+            keccak256(abi.encodePacked(type(VennorHook).creationCode, abi.encode(manager, address(this))));
         for (uint256 i;; ++i) {
             bytes32 salt = bytes32(i);
             address candidate =
                 address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, initHash)))));
             if (uint160(candidate) & 0x3fff == 0x2a00 && candidate.code.length == 0) {
-                return new MandateHook{salt: salt}(manager, address(this));
+                return new VennorHook{salt: salt}(manager, address(this));
             }
         }
     }
@@ -263,7 +263,7 @@ contract StrategyVaultTest is StrategyVaultFixture {
         assertEq(a0, 10e18);
         assertEq(a1, 20_000e6);
         assertEq(vaultA.totalSupply(), 0);
-        assertEq(uint256(IStrategyVault(address(vaultA)).phase()), uint256(MandateTypes.Phase.Closed));
+        assertEq(uint256(IStrategyVault(address(vaultA)).phase()), uint256(VennorTypes.Phase.Closed));
         vm.expectRevert(bytes4(keccak256("SubscriptionClosed()")));
         vaultA.deposit(1e18, 2000e6, 1, alice);
     }
@@ -271,8 +271,8 @@ contract StrategyVaultTest is StrategyVaultFixture {
     function test_activationCreatesNativePositionsOwnedSeparatelyByEachVault() public {
         _activatePair();
         IStrategyVault va = IStrategyVault(address(vaultA));
-        MandateTypes.Position memory pa = va.position();
-        MandateTypes.Position memory pb = IStrategyVault(address(vaultB)).position();
+        VennorTypes.Position memory pa = va.position();
+        VennorTypes.Position memory pb = IStrategyVault(address(vaultB)).position();
         (uint128 coreA,,) = StateLibrary.getPositionInfo(
             manager, PoolId.wrap(va.poolId()), address(vaultA), pa.lower, pa.upper, bytes32(0)
         );
@@ -283,7 +283,7 @@ contract StrategyVaultTest is StrategyVaultFixture {
         assertEq(coreA, pa.liquidity);
         assertEq(coreB, pb.liquidity);
         assertEq(va.positionEpoch(), 1);
-        assertEq(uint256(va.phase()), uint256(MandateTypes.Phase.Active));
+        assertEq(uint256(va.phase()), uint256(VennorTypes.Phase.Active));
     }
 
     function test_exitIgnoresPausedManagementStaleOracleAndExpiry() public {
@@ -307,7 +307,7 @@ contract StrategyVaultTest is StrategyVaultFixture {
         assertEq(asset0.balanceOf(address(vaultA)), 0);
         assertEq(asset1.balanceOf(address(vaultA)), 0);
         assertEq(va.position().liquidity, 0);
-        assertEq(uint256(va.phase()), uint256(MandateTypes.Phase.Closed));
+        assertEq(uint256(va.phase()), uint256(VennorTypes.Phase.Closed));
     }
 
     function test_rebalanceChargesActualLossIncludingNativeRounding() public {
@@ -346,7 +346,7 @@ contract StrategyVaultTest is StrategyVaultFixture {
         _activatePair();
         _advance();
         IStrategyVault va = IStrategyVault(address(vaultA));
-        MandateTypes.Position memory beforePosition = va.position();
+        VennorTypes.Position memory beforePosition = va.position();
         (uint256 before0, uint256 before1) = va.totalAssets();
         vm.expectRevert(bytes4(keccak256("CostLimitExceeded()")));
         executor.rebalance(va, policy.initialLower, policy.initialUpper, 100e6, 0, 1);
@@ -462,10 +462,10 @@ contract StrategyVaultTest is StrategyVaultFixture {
         // Wide limits isolate price representability from the other mandate
         // checks. A low tick whose numeric WAD price floors to zero cannot be
         // made valid by supplying the smallest positive integer price.
-        MandateHook precisionHook = _deployHook();
+        VennorHook precisionHook = _deployHook();
         PoolKey memory precisionKey = key;
         precisionKey.hooks = IHooks(address(precisionHook));
-        MandateTypes.Mandate memory wide = policy;
+        VennorTypes.Mandate memory wide = policy;
         wide.maxSpotDeviation = 2_000_000;
         wide.maxCenterDeviation = 2_000_000;
         wide.maxIdleBps = 10_000;

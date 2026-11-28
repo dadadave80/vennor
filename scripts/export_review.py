@@ -305,12 +305,12 @@ class Report:
         receipt = json.dumps(self.raw, ensure_ascii=False).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
         return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light"><meta name="description" content="Portable verification evidence for the Mandate Clearinghouse reference implementation.">
-<title>Mandate · Verification Review</title><style>{CSS}</style></head><body>
+<meta name="color-scheme" content="light"><meta name="description" content="Portable verification evidence for the Vennor Clearinghouse reference implementation.">
+<title>Vennor · Verification Review</title><style>{CSS}</style></head><body>
 <a class="skip-link" href="#main">Skip to evidence</a>
-<header class="masthead"><a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">M</span>MANDATE<span class="brand-sub">REVIEW RECORD</span></a><nav aria-label="Report sections"><a href="#comparison">Compare</a><a href="#entitlements">Entitlements</a><a href="#checks">Checks</a><a href="#provenance">Provenance</a></nav></header>
+<header class="masthead"><a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span>VENNOR<span class="brand-sub">REVIEW RECORD</span></a><nav aria-label="Report sections"><a href="#comparison">Compare</a><a href="#entitlements">Entitlements</a><a href="#checks">Checks</a><a href="#provenance">Provenance</a></nav></header>
 <main id="main"><section class="hero" aria-labelledby="report-title"><div class="eyebrow">{esc(data['evidenceLevel'])} <span>·</span> {esc(generated)}</div>
-<h1 id="report-title">Native execution.<br>Reviewable evidence.</h1><p class="hero-copy">Mandate Clearinghouse verification record: two independently owned vault positions, controlled inventory matching, and separate accounting for each vault.</p>
+<h1 id="report-title">Native execution.<br>Reviewable evidence.</h1><p class="hero-copy">Vennor Clearinghouse verification record: two independently owned vault positions, controlled inventory matching, and separate accounting for each vault.</p>
 <p class="scope-banner">Local canonical PoolManager execution with test assets and controlled synthetic solver quotes. The measured comparisons below describe this recorded run.</p>
 <div class="boundary-strip">{boundary_items}</div></section>
 <section class="stats" aria-label="Executed verification counts">{stat_html}</section>
@@ -341,7 +341,7 @@ class Report:
 <div><dt>Foundry build</dt><dd><pre>{esc(execution['foundry'])}</pre></dd></div></dl>
 <h3>Review files</h3><ul class="artifact-links"><li>{self.path_link('evidence/run.json')}</li>{artifacts}<li>{self.path_link('docs/REVIEW_NOTES.md')}</li><li>{self.path_link('docs/acceptance-gates.md')}</li></ul>
 <p class="table-note">Source-file links are relative to this report inside the repository. The report's evidence, charts, tables and embedded receipt remain available as a standalone offline file.</p></div></section>
-<footer><span>Mandate Clearinghouse · portable review record</span><span>Regenerate with <code>python scripts/export_review.py</code></span></footer>
+<footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python scripts/export_review.py</code></span></footer>
 </main><script id="embedded-manifest" type="application/json">{receipt}</script><script>{JAVASCRIPT}</script></body></html>'''
 
 
@@ -379,7 +379,7 @@ JAVASCRIPT = r'''
     const url = URL.createObjectURL(new Blob([original], {type: "application/json;charset=utf-8"}));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Mandate_Evidence.json";
+    link.download = "Vennor_Evidence.json";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -394,7 +394,7 @@ JAVASCRIPT = r'''
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=ROOT / "evidence/run.json")
-    parser.add_argument("--output", type=Path, default=ROOT / "reports/Mandate_Review.html")
+    parser.add_argument("--output", type=Path, default=ROOT / "reports/Vennor_Review.html")
     args = parser.parse_args()
     raw = args.input.read_bytes().decode("utf-8")
     data = json.loads(raw)

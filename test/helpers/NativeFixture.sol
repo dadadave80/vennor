@@ -13,8 +13,8 @@ import {TickMath} from "v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {StrategyVault} from "../../src/StrategyVault.sol";
-import {MandateHook} from "../../src/MandateHook.sol";
-import {MandateTypes} from "../../src/MandateTypes.sol";
+import {VennorHook} from "../../src/VennorHook.sol";
+import {VennorTypes} from "../../src/VennorTypes.sol";
 import {PairClearinghouse} from "../../src/PairClearinghouse.sol";
 import {IReferenceOracle} from "../../src/interfaces/IStrategyVault.sol";
 
@@ -44,12 +44,12 @@ abstract contract NativeFixture is Test {
     NativeTestToken internal coin0;
     NativeTestToken internal coin1;
     NativeTestOracle internal refFeed;
-    MandateHook internal liquidityHook;
+    VennorHook internal liquidityHook;
     StrategyVault internal vault1;
     StrategyVault internal vault2;
     PairClearinghouse internal clearing;
     PoolKey internal pool;
-    MandateTypes.Mandate internal policy;
+    VennorTypes.Mandate internal policy;
     uint160 internal initialSqrtPrice;
     int24 internal currentTick;
     int24 internal center;
@@ -74,7 +74,7 @@ abstract contract NativeFixture is Test {
         center = currentTick / 60 * 60;
         if (center > currentTick) center -= 60;
         refFeed.set(QUOTE, currentTick, uint64(block.timestamp));
-        bytes memory init = abi.encodePacked(type(MandateHook).creationCode, abi.encode(core, address(this)));
+        bytes memory init = abi.encodePacked(type(VennorHook).creationCode, abi.encode(core, address(this)));
         bytes32 initHash = keccak256(init);
         bytes32 salt;
         for (uint256 i; ; ++i) {
@@ -82,9 +82,9 @@ abstract contract NativeFixture is Test {
             address predicted = address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, initHash)))));
             if (uint160(predicted) & ((1 << 14) - 1) == 0x2a00) break;
         }
-        liquidityHook = new MandateHook{salt: salt}(core, address(this));
+        liquidityHook = new VennorHook{salt: salt}(core, address(this));
         pool = PoolKey(Currency.wrap(address(coin0)), Currency.wrap(address(coin1)), 3000, 60, IHooks(address(liquidityHook)));
-        policy = MandateTypes.Mandate({
+        policy = VennorTypes.Mandate({
             initialLower: center - 1200, initialUpper: center + 1200,
             minWidth: 120, maxWidth: 3600, maxCenterDeviation: 1200, maxSpotDeviation: 600,
             minRebalanceInterval: 60, oracleMaxAge: 3600,

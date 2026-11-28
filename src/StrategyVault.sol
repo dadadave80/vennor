@@ -16,8 +16,8 @@ import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {SqrtPriceMath} from "v4-core/src/libraries/SqrtPriceMath.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
-import {MandateTypes} from "./MandateTypes.sol";
-import {IStrategyVault, IReferenceOracle, IMandateHook} from "./interfaces/IStrategyVault.sol";
+import {VennorTypes} from "./VennorTypes.sol";
+import {IStrategyVault, IReferenceOracle, IVennorHook} from "./interfaces/IStrategyVault.sol";
 
 /// @notice Fixed-cohort, two-asset shares with one native v4 position per vault.
 /// @dev This is deliberately not ERC-4626. Management authority cannot change
@@ -44,10 +44,10 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     IPoolManager private immutable _manager;
 
     PoolKey private _key;
-    MandateTypes.Mandate private _policy;
-    MandateTypes.Position private _position;
-    MandateTypes.HookContext private _context;
-    MandateTypes.Mode private _mode;
+    VennorTypes.Mandate private _policy;
+    VennorTypes.Position private _position;
+    VennorTypes.HookContext private _context;
+    VennorTypes.Mode private _mode;
     bytes32 private _sessionId;
     bool private _prepared;
     bool private _installed;
@@ -57,7 +57,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     int24 private _referenceTick;
     uint64 private _referenceTime;
 
-    MandateTypes.Phase public override phase;
+    VennorTypes.Phase public override phase;
     uint256 public override positionEpoch;
     uint256 public override remainingBudgetQuote;
     bool public override managementPaused;
@@ -98,8 +98,8 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         address curator_,
         address clearinghouse_,
         IReferenceOracle referenceOracle,
-        MandateTypes.Mandate memory policy
-    ) ERC20("Mandate Vault Share", "MANDATE") {
+        VennorTypes.Mandate memory policy
+    ) ERC20("Vennor Vault Share", "vVNR") {
         if (
             address(manager) == address(0) || curator_ == address(0) || clearinghouse_ == address(0)
                 || address(referenceOracle) == address(0) || address(key.hooks) == address(0)
@@ -133,15 +133,15 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         return _key;
     }
 
-    function mandate() external view override returns (MandateTypes.Mandate memory) {
+    function mandate() external view override returns (VennorTypes.Mandate memory) {
         return _policy;
     }
 
-    function position() external view override returns (MandateTypes.Position memory) {
+    function position() external view override returns (VennorTypes.Position memory) {
         return _position;
     }
 
-    function hookContext() external view override returns (MandateTypes.HookContext memory) {
+    function hookContext() external view override returns (VennorTypes.HookContext memory) {
         return _context;
     }
 
@@ -154,7 +154,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     function totalAssets() public view override returns (uint256 amount0, uint256 amount1) {
         amount0 = IERC20(token0).balanceOf(address(this));
         amount1 = IERC20(token1).balanceOf(address(this));
-        MandateTypes.Position memory p = _position;
+        VennorTypes.Position memory p = _position;
         if (p.liquidity == 0) return (amount0, amount1);
         (uint160 sqrtPrice,,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
         uint160 lower = TickMath.getSqrtPriceAtTick(p.lower);
@@ -183,7 +183,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         nonReentrant
         returns (uint256 shares, uint256 used0, uint256 used1)
     {
-        if (phase != MandateTypes.Phase.Setup || block.timestamp >= _policy.depositClose) {
+        if (phase != VennorTypes.Phase.Setup || block.timestamp >= _policy.depositClose) {
             revert SubscriptionClosed();
         }
         _requireIdle();
@@ -215,20 +215,20 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     function activate(uint128 minLiquidity) external override nonReentrant returns (uint128 liquidity) {
         _requireIdle();
         _requireSealed();
-        if (phase != MandateTypes.Phase.Setup || totalSupply() == 0 || block.timestamp < _policy.depositClose) {
+        if (phase != VennorTypes.Phase.Setup || totalSupply() == 0 || block.timestamp < _policy.depositClose) {
             revert InvalidState();
         }
         _requireManagementLive();
         _loadReference();
         uint256 beforeValue = _value(IERC20(token0).balanceOf(address(this)), IERC20(token1).balanceOf(address(this)));
-        _mode = MandateTypes.Mode.Activate;
+        _mode = VennorTypes.Mode.Activate;
         _sessionId = keccak256(abi.encode(address(this), "ACTIVATE"));
         liquidity = abi.decode(_manager.unlock(abi.encode(minLiquidity)), (uint128));
         uint256 afterValue = _checkInventory();
         if (beforeValue > afterValue && beforeValue - afterValue > _policy.roundingToleranceQuote) {
             revert UnreconciledLoss();
         }
-        phase = MandateTypes.Phase.Active;
+        phase = VennorTypes.Phase.Active;
         positionEpoch++;
         lastRebalanceAt = uint64(block.timestamp);
         _clearSession();
@@ -238,12 +238,12 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     function beginSession(bytes32 batchId, uint256 expectedEpoch) external override nonReentrant {
         _onlyClearinghouse();
         _requireIdle();
-        if (phase != MandateTypes.Phase.Active || batchId == bytes32(0)) revert InvalidState();
+        if (phase != VennorTypes.Phase.Active || batchId == bytes32(0)) revert InvalidState();
         _requireManagementLive();
         if (expectedEpoch != positionEpoch) revert StaleEpoch();
         if (block.timestamp < uint256(lastRebalanceAt) + _policy.minRebalanceInterval) revert TooSoon();
         _loadReference();
-        _mode = MandateTypes.Mode.Rebalance;
+        _mode = VennorTypes.Mode.Rebalance;
         _sessionId = batchId;
     }
 
@@ -251,7 +251,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     /// resulting exact wallet inventory after withdrawing the old position.
     function prepareRebalance() external override nonReentrant returns (uint256 before0, uint256 before1) {
         _onlyClearinghouse();
-        if (_mode != MandateTypes.Mode.Rebalance || _prepared) revert InvalidState();
+        if (_mode != VennorTypes.Mode.Rebalance || _prepared) revert InvalidState();
         if (_position.liquidity != 0) {
             _modify(_position.lower, _position.upper, 0);
             _modify(_position.lower, _position.upper, -int256(uint256(_position.liquidity)));
@@ -264,7 +264,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
 
     function paySettlement(address to, uint256 amount0, uint256 amount1) external override nonReentrant {
         _onlyClearinghouse();
-        if (_mode != MandateTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
+        if (_mode != VennorTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
         if (to == address(0) || to == address(this)) revert InvalidConfiguration();
         if (amount0 != 0) _sendExact(token0, to, amount0);
         if (amount1 != 0) _sendExact(token1, to, amount1);
@@ -277,7 +277,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         returns (uint128 liquidity)
     {
         _onlyClearinghouse();
-        if (_mode != MandateTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
+        if (_mode != VennorTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
         liquidity = _install(lower, upper, minLiquidity);
         _installed = true;
     }
@@ -290,7 +290,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     ) external override nonReentrant returns (uint256 chargedCost) {
         _onlyClearinghouse();
         if (
-            _mode != MandateTypes.Mode.Rebalance || !_prepared || !_installed || priceWad != _referencePrice
+            _mode != VennorTypes.Mode.Rebalance || !_prepared || !_installed || priceWad != _referencePrice
                 || beforeValueQuoteAtoms != _value(_before0, _before1)
         ) revert InvalidState();
         uint256 afterValue = _checkInventory();
@@ -324,8 +324,8 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         if (shares == 0 || shares > balanceOf(msg.sender) || receiver == address(0) || receiver == address(this)) {
             revert ZeroAmount();
         }
-        if (phase == MandateTypes.Phase.Closed) revert InvalidState();
-        _mode = MandateTypes.Mode.Exit;
+        if (phase == VennorTypes.Phase.Closed) revert InvalidState();
+        _mode = VennorTypes.Mode.Exit;
         _sessionId = keccak256(abi.encode(address(this), "EXIT", positionEpoch));
         if (_position.liquidity != 0) {
             (amount0, amount1) = abi.decode(_manager.unlock(abi.encode(shares, supply)), (uint256, uint256));
@@ -337,7 +337,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         _burn(msg.sender, shares);
         remainingBudgetQuote = FullMath.mulDiv(remainingBudgetQuote, supply - shares, supply);
         positionEpoch++;
-        if (shares == supply) phase = MandateTypes.Phase.Closed;
+        if (shares == supply) phase = VennorTypes.Phase.Closed;
         // Keep the exit mode set until token transfers finish. The ordinary
         // reentrancy guard also protects every vault lifecycle entry point.
         if (amount0 != 0) _sendExact(token0, receiver, amount0);
@@ -354,10 +354,10 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
 
     function unlockCallback(bytes calldata data) external override returns (bytes memory) {
         if (msg.sender != poolManager) revert Unauthorized();
-        if (_mode == MandateTypes.Mode.Activate) {
+        if (_mode == VennorTypes.Mode.Activate) {
             return abi.encode(_install(_policy.initialLower, _policy.initialUpper, abi.decode(data, (uint128))));
         }
-        if (_mode != MandateTypes.Mode.Exit) revert InvalidState();
+        if (_mode != VennorTypes.Mode.Exit) revert InvalidState();
         (uint256 shares, uint256 supply) = abi.decode(data, (uint256, uint256));
         _modify(_position.lower, _position.upper, 0);
         uint256 idle0 = IERC20(token0).balanceOf(address(this));
@@ -380,11 +380,11 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         liquidity = _liquidityFor(sqrtPrice, TickMath.getSqrtPriceAtTick(lower), TickMath.getSqrtPriceAtTick(upper));
         if (liquidity == 0 || liquidity < minLiquidity) revert MinimumNotMet();
         _modify(lower, upper, int256(uint256(liquidity)));
-        _position = MandateTypes.Position(lower, upper, liquidity);
+        _position = VennorTypes.Position(lower, upper, liquidity);
     }
 
     function _modify(int24 lower, int24 upper, int256 delta) private {
-        _context = MandateTypes.HookContext(true, _mode, _sessionId, lower, upper, delta, bytes32(0));
+        _context = VennorTypes.HookContext(true, _mode, _sessionId, lower, upper, delta, bytes32(0));
         (BalanceDelta changed,) =
             _manager.modifyLiquidity(_key, ModifyLiquidityParams(lower, upper, delta, bytes32(0)), "");
         delete _context;
@@ -504,13 +504,13 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     }
 
     function _requireIdle() private view {
-        if (_mode != MandateTypes.Mode.None) revert InvalidState();
+        if (_mode != VennorTypes.Mode.None) revert InvalidState();
     }
 
     function _requireSealed() private view {
         if (
-            !IMandateHook(address(_key.hooks)).isSealed()
-                || !IMandateHook(address(_key.hooks)).registeredVault(address(this))
+            !IVennorHook(address(_key.hooks)).isSealed()
+                || !IVennorHook(address(_key.hooks)).registeredVault(address(this))
         ) revert HookNotSealed();
     }
 
@@ -520,7 +520,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     }
 
     function _clearSession() private {
-        _mode = MandateTypes.Mode.None;
+        _mode = VennorTypes.Mode.None;
         _sessionId = bytes32(0);
         _prepared = false;
         _installed = false;

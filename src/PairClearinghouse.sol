@@ -8,7 +8,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {IStrategyVault, IMandateHook} from "./interfaces/IStrategyVault.sol";
+import {IStrategyVault, IVennorHook} from "./interfaces/IStrategyVault.sol";
 import {CrossingMath} from "./CrossingMath.sol";
 
 /// @notice Reference two-vault settlement. Solvers provide residual inventory;
@@ -87,7 +87,7 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         uint256 residualBuy, uint256 explicitFeeQuote, uint256 chargedCostQuote,
         uint256 before0, uint256 before1, uint256 after0, uint256 after1, uint128 liquidity);
 
-    constructor(IPoolManager manager) EIP712("MandateClearinghouse", "1") {
+    constructor(IPoolManager manager) EIP712("VennorClearinghouse", "1") {
         poolManager = manager;
         bootstrapper = msg.sender;
     }
@@ -104,8 +104,8 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
             || va.poolId() != vb.poolId() || va.oracle() != vb.oracle()
             || va.token0() != vb.token0() || va.token1() != vb.token1()) revert InvalidPair();
         address hook = address(va.poolKey().hooks);
-        if (!IMandateHook(hook).isSealed() || !IMandateHook(hook).registeredVault(a)
-            || !IMandateHook(hook).registeredVault(b)) revert InvalidPair();
+        if (!IVennorHook(hook).isSealed() || !IVennorHook(hook).registeredVault(a)
+            || !IVennorHook(hook).registeredVault(b)) revert InvalidPair();
         vaultA = a;
         vaultB = b;
         emit PairRegistered(a, b);

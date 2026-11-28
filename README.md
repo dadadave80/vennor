@@ -1,18 +1,16 @@
-# Mandate Clearinghouse
+# Vennor
 
-**Two curated Uniswap v4 vaults. One coordinated transition. Separate limits and exit rights.**
+**Independent strategies. Coordinated liquidity.**
 
-Mandate is a bounded UHI11 reference project for Active Management & Curation. Each curator signs an exact range and inventory transition for its own vault. Compatible inventory is crossed internally; the submitting solver supplies the residual. Native liquidity positions are removed and installed through canonical Uniswap v4. Each vault independently enforces its outcome and management spending allowance.
+Vennor is a bounded UHI11 reference project for Active Management & Curation. Each curator signs an exact range and inventory transition for its own vault. Compatible inventory is crossed internally; the submitting solver supplies the residual. Native liquidity positions are removed and installed through canonical Uniswap v4. Each vault independently enforces its outcome and management spending allowance.
 
-This repository is an isolated implementation built for Dave's Mandate proposal. It does not modify or copy the Umia implementation. The original repository had not been identified when this build began.
+Vennor starts from the preserved Mandate reference. The original source archive, historical revisions and receipts are identified in the handoff’s source provenance.
 
 ## Start with the evidence
 
 Run `bash scripts/verify.sh`. A successful run creates `evidence/run.json`, per-scenario results, full test results and source hashes. The displayed evidence must be read with its level: **local canonical v4 execution with controlled test assets, a controlled test oracle, and synthetic solver quotes**. There is no claim of a public deployment, independent audit, customer adoption or live-market savings.
 
-See [the build brief](docs/BUILD_BRIEF.md), [acceptance gates](docs/acceptance-gates.md), [progress](docs/PROGRESS.md), and [the independent reference model](model/README.md).
-
-For a guided review, open [the portable evidence report](reports/Mandate_Review.html) or [the implementation and readiness report](reports/Mandate_Execution_Report.md). Both are regenerated from the recorded verification output. The HTML report works without a running server or external resources.
+The preserved reference reports retain the historical Mandate name. Fresh verification generates `reports/Vennor_Review.html` and `reports/Vennor_Execution_Report.md`. The HTML report opens offline.
 
 ## Reproduce
 
@@ -23,14 +21,14 @@ bash scripts/bootstrap.sh
 bash scripts/verify.sh
 ```
 
-If Foundry is installed under another name, set `MANDATE_FORGE` to its executable path. A checked local `tooling/forge` takes priority when present. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
+Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
 To run only the independent model:
 
 ```sh
-python -m unittest discover -s model/tests -v
-python -m model.fixtures
-python -m model.benchmarks
+python3 -m unittest discover -s model/tests -v
+python3 -m model.fixtures
+python3 -m model.benchmarks
 ```
 
 To run the demo after verification:
@@ -48,7 +46,7 @@ The interface reads generated evidence. It is a review interface, not a connecte
 | Component | Responsibility |
 |---|---|
 | `StrategyVault` | Own one native position, account for proportional shares and fees, enforce an immutable mandate and a non-refilling spending allowance, and allow in-kind exits. |
-| `MandateHook` | Authenticate registered native liquidity mutations at the pool boundary, including activation, rebalance, fee collection and exit. Hook data alone grants no permission. |
+| `VennorHook` | Authenticate registered native liquidity mutations at the pool boundary, including activation, rebalance, fee collection and exit. Hook data alone grants no permission. |
 | `PairClearinghouse` | Verify both EIP-712 intents, consume nonces, orchestrate one PoolManager unlock, cross inventory, obtain residual tokens and finalize both independent vault checks. |
 | `CrossingMath` | Calculate maximal affordable integer crossing with assigned rounding, including uint256 boundary cases. |
 | `IReferenceOracle` | Supply a common atomic-unit quote, reference tick and timestamp. Tests use a controlled fixture; selecting a production adapter remains a release gate. |
@@ -59,7 +57,7 @@ The hook and clearinghouse have different addresses. Each vault calls `modifyLiq
 
 The two vaults, their managers and their mandates are immutable for this reference deployment. Bootstrap registers exactly those vaults and seals the hook. Depositors subscribe in both assets during a fixed setup window. The first subscription creates the fixed seed share supply; later setup subscriptions preserve the existing asset ratio. Deposits close before activation. Shares are a two-asset proportional claim, not an ERC-4626 interface.
 
-Each curator signs the vault, pool, mandate hash, expected position epoch, nonce, validity window, replacement ticks, sell asset/quantity, gross minimum output, minimum liquidity, maximum cost, maximum explicit fee, and acceptable reference-price interval. EIP-712 also binds chain and clearinghouse. A partial exit changes the epoch, invalidating an old signed position state. Curators can cancel individual nonces.
+Each curator signs the vault, pool, mandate hash, expected position epoch, nonce, validity window, replacement ticks, sell asset/quantity, gross minimum output, minimum liquidity, maximum cost, maximum explicit fee, and acceptable reference-price interval. The EIP-712 domain is `VennorClearinghouse`, version `1`, and binds the chain and clearinghouse address. Shares use `Vennor Vault Share` / `vVNR`. A partial exit changes the epoch, invalidating an old signed position state. Curators can cancel individual nonces.
 
 A batch collects fees, removes both old ranges, crosses compatible assets, fills each residual and installs both new ranges. The operation reverts atomically if either vault fails. A successful result consumes both nonces; an unsuccessful result consumes neither.
 
@@ -84,16 +82,6 @@ The primary benchmark changes only whether compatible inventory is crossed. Both
 The fixture requests A sell 1 WETH and B buy 0.8 WETH. A compatible cross leaves 0.2 WETH of external reference notional instead of 1.8 WETH gross. The 88.9% reduction is a mechanical property of that input, not a claim of equivalent fee savings, returns, demand or net profit. Both vaults' outcomes and measured gas are shown separately. EVM call gas excludes transaction intrinsic/calldata costs.
 
 The independent economic model also includes same-direction, tiny, delayed, fee-heavy and thin-liquidity cases. Some reject coordination even when the pair's combined result looks positive. Its assumed gas dollars and external-pool model are synthetic and are distinct from measured Solidity execution gas.
-
-## Submission and funding materials
-
-- [Competitive case and prior art](docs/competitive-case.md)
-- [Demonstration script](docs/demo-script.md)
-- [Grant proposal and provisional milestones](docs/grant-proposal.md)
-- [Operator validation drafts](docs/outreach-drafts.md)
-- [Acceptance criteria and release levels](docs/acceptance-gates.md)
-
-Outreach and applications remain drafts. A prize, grant, willing integrator or actual matching frequency cannot be established by passing local tests. The next external validation is an operator trace study and a reproduced sandbox integration.
 
 ## Scope and release boundaries
 

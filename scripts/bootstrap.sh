@@ -9,13 +9,8 @@ fi
 git -C lib/v4-core checkout d153b048868a60c2403a3ef5b2301bb247884d46
 git -C lib/v4-core submodule update --init --recursive
 
-if [ -x tooling/forge ]; then
-  tooling/forge --version
-elif command -v forge >/dev/null 2>&1; then
-  forge --version
-else
-  printf '%s\n' 'Install Foundry v1.10.1 from its official release; see DEPENDENCIES.md.'
-fi
+forge_bin=$(bash scripts/resolve-forge.sh)
+"$forge_bin" --version
 if [ -x tooling/bun ]; then
   tooling/bun --version
 elif command -v bun >/dev/null 2>&1; then

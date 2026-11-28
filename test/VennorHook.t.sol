@@ -8,7 +8,7 @@ import {PoolModifyLiquidityTest} from "v4-core/src/test/PoolModifyLiquidityTest.
 import {CustomRevert} from "v4-core/src/libraries/CustomRevert.sol";
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
 
-contract MandateHookTest is StrategyVaultFixture {
+contract VennorHookTest is StrategyVaultFixture {
     function test_registrySealsExactlyTwoVaults() public view {
         assertTrue(hook.isSealed());
         assertTrue(hook.registeredVault(address(vaultA)));

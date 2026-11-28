@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "mandate-evidence-console",
+      "name": "vennor-evidence-console",
       "dependencies": {
         "@fontsource-variable/dm-sans": "5.3.0",
         "next": "16.4.6",

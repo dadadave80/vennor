@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 import {NativeFixture} from "./helpers/NativeFixture.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
-import {MandateTypes} from "../src/MandateTypes.sol";
+import {VennorTypes} from "../src/VennorTypes.sol";
 
 /// @notice Local canonical-core execution with synthetic solver quotes. Gas is
 /// gasleft() around the clearinghouse call, excluding transaction intrinsic gas,
@@ -70,8 +70,8 @@ contract BenchmarkTest is NativeFixture {
         vm.serializeString(id, "chargedCostBQuote", vm.toString(policy.sessionBudgetQuote - vault2.remainingBudgetQuote()));
         vm.serializeString(id, "remainingBudgetAQuote", vm.toString(vault1.remainingBudgetQuote()));
         vm.serializeString(id, "remainingBudgetBQuote", vm.toString(vault2.remainingBudgetQuote()));
-        MandateTypes.Position memory pa = vault1.position();
-        MandateTypes.Position memory pb = vault2.position();
+        VennorTypes.Position memory pa = vault1.position();
+        VennorTypes.Position memory pb = vault2.position();
         vm.serializeInt(id, "lowerA", pa.lower);
         vm.serializeInt(id, "upperA", pa.upper);
         vm.serializeInt(id, "lowerB", pb.lower);
