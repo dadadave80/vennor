@@ -100,6 +100,7 @@ try {
     await page.getByRole("button", { name: "Comparison", exact: true }).click();
     await page.getByText("88.9%", { exact: true }).waitFor();
     await page.getByLabel("Crossing enabled", { exact: true }).selectOption("same-direction-enabled");
+    await page.getByLabel("Crossing disabled", { exact: true }).selectOption("crossing-disabled");
     await page.getByText("These runs aren’t comparable under this method.").waitFor();
     await page.getByRole("button", { name: "Independent execution", exact: true }).click();
     await page.getByText("Incomplete comparison · net gain —").waitFor();

@@ -1,0 +1,97 @@
+{
+  "sourceRevision": "1c87c1011995f8f70705b207878c24c3cdfc4cd1",
+  "sourceDirty": false,
+  "chainId": 31337,
+  "environment": "local Anvil and headless Chromium with isolated test wallet",
+  "browser": "156.0.8078.4",
+  "checks": [
+    {
+      "width": 1440,
+      "recordedExplorer": [
+        "receipts",
+        "same-block exit",
+        "controlled comparison",
+        "incompatible objectives",
+        "incomplete independent comparison"
+      ],
+      "accountRejected": true,
+      "networkSwitch": true,
+      "verifiedDeployment": true,
+      "vaultSelection": true,
+      "indexedActivity": true,
+      "minedWorkflow": [
+        "two basket approvals",
+        "subscription",
+        "in-kind withdrawal",
+        "activation",
+        "curator signature",
+        "solver approval",
+        "standalone settlement"
+      ]
+    },
+    {
+      "width": 390,
+      "recordedExplorer": [
+        "receipts",
+        "same-block exit",
+        "controlled comparison",
+        "incompatible objectives",
+        "incomplete independent comparison"
+      ],
+      "accountRejected": true,
+      "networkSwitch": true,
+      "verifiedDeployment": true,
+      "vaultSelection": true,
+      "indexedActivity": true
+    }
+  ],
+  "writes": [
+    {
+      "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "to": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+      "selector": "0x095ea7b3",
+      "hash": "0x089466cb56e300f3f194343213c7872bc83a634bd53296f808c61484688e190f"
+    },
+    {
+      "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "to": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "selector": "0x095ea7b3",
+      "hash": "0x3a4cdf29baaf1e53c6581db65bfc6cc285e78fde6e5dccbb30159b7bbde4c1e8"
+    },
+    {
+      "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+      "selector": "0xfad3cc4b",
+      "hash": "0x4c2a995ac588382da342b016a6faf7e78dbc9bc21a60fb36b7ce231b1cf1ecce"
+    },
+    {
+      "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+      "selector": "0x7f976102",
+      "hash": "0xb14d4d4890b09cc3c9d946d41a6132ee883eb995b5d99067ae6dda6a5b555c6a"
+    },
+    {
+      "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+      "selector": "0xb610d763",
+      "hash": "0x6c0fe55af6cdf6be4a475732d5c3c97ece46b96f85222b859a16ab049f21b49c"
+    },
+    {
+      "from": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "method": "eth_signTypedData_v4"
+    },
+    {
+      "from": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+      "to": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "selector": "0x095ea7b3",
+      "hash": "0x277bbc51fc3832557e84eb650a238a43f06e042d0543dd6c271d2d6e82cb63d9"
+    },
+    {
+      "from": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+      "to": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+      "selector": "0x12736409",
+      "hash": "0x65bc309b5d6265020351c05d46af7892801501d149626526beef50d2dad8d6bd"
+    }
+  ],
+  "runnerSha256": "a565f776bd58c3fee1514ce697a95f6bafbddcb021a60c8babbe94003fe60ab8"
+}
