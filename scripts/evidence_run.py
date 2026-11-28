@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FROZEN_EVIDENCE = {"evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
 FORGE_INPUTS = {
     "foundry.toml",
+    "foundry.lock",
     "remappings.txt",
     "model/fixtures.json",
     "model/native_history.json",
@@ -82,6 +83,11 @@ def source_input(name):
         "research",
         "deployments",
     } or name in {
+        ".gitmodules",
+        ".github/workflows/test.yml",
+        ".vscode/settings.json",
+        "LICENSE.v4-template",
+        "foundry.lock",
         "foundry.toml",
         "remappings.txt",
         "package.json",
@@ -118,19 +124,14 @@ def snapshot(forge, solc, bun):
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain=v1", "--no-renames", "-uall", "-z"], cwd=ROOT
     )
-    core = ROOT / "lib/v4-core"
-    if capture(["git", "status", "--porcelain", "--ignore-submodules=none", "-uall"], core):
-        raise ValueError("Canonical core dependency differs from its recorded commit")
-    modules = capture(["git", "submodule", "status", "--recursive"], core)
-    if any(row.lstrip().startswith(("-", "+", "U")) for row in modules.splitlines()):
-        raise ValueError("Uninitialized or mismatched core submodule")
-    core_commit = capture(["git", "rev-parse", "HEAD"], core)
-    pins = (ROOT / "DEPENDENCIES.md").read_text()
-    if f"| Uniswap v4 core | `{core_commit}` |" not in pins:
-        raise ValueError("Canonical core revision differs from DEPENDENCIES.md")
+    if __package__:
+        from .scaffold_dependencies import CORE, scaffold_dependencies
+    else:
+        from scaffold_dependencies import CORE, scaffold_dependencies
+    modules = scaffold_dependencies()
     dependencies = {
-        "coreCommit": core_commit,
-        "submodules": modules.splitlines(),
+        "coreCommit": modules[CORE],
+        "scaffoldDependencies": modules,
         "forgeSha256": digest(forge),
         "solcSha256": digest(solc),
         "solcVersion": capture([solc, "--version"]),

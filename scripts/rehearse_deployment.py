@@ -52,7 +52,8 @@ def artifact(name):
 def source_files(lifecycle=False):
     files = {
         *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
-        ROOT / "test/helpers/NativeFixture.sol", Path(__file__).resolve(),
+        ROOT / "test/helpers/NativeFixture.sol", ROOT / "foundry.lock", ROOT / ".gitmodules",
+        ROOT / "remappings.txt", ROOT / "scripts/scaffold_dependencies.py", Path(__file__).resolve(),
     }
     if lifecycle:
         files.update(ROOT.glob("agents/src/**/*.ts"))
@@ -71,14 +72,11 @@ def source_files(lifecycle=False):
 
 def lifecycle_provenance(binaries):
     pins = (ROOT / "DEPENDENCIES.md").read_text()
-    core = ["git", "-C", str(ROOT / "lib/v4-core")]
-    core_commit = run([*core, "rev-parse", "HEAD"])
-    check(f"| Uniswap v4 core | `{core_commit}` |" in pins, "unexpected v4-core revision")
-    check(not run([*core, "status", "--porcelain", "--ignore-submodules=none", "-uall"]),
-          "v4-core or a dependency is dirty")
-    modules = run([*core, "submodule", "status", "--recursive"]).splitlines()
-    check(modules and all(re.fullmatch(r"[0-9a-f]{40} .+", row.strip()) for row in modules),
-          "v4-core submodules are unavailable or outside the pinned revisions")
+    if __package__:
+        from .scaffold_dependencies import CORE, scaffold_dependencies
+    else:
+        from scaffold_dependencies import CORE, scaffold_dependencies
+    modules = scaffold_dependencies()
     tools = {}
     for name,binary in binaries.items():
         version = run([binary, "--version"])
@@ -96,7 +94,7 @@ def lifecycle_provenance(binaries):
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 checksum.update(chunk)
         tools[name] = {"version": version, "sha256": checksum.hexdigest()}
-    return {"coreCommit": core_commit, "submodules": [s.strip() for s in modules], "tools": tools,
+    return {"coreCommit": modules[CORE], "scaffoldDependencies": modules, "tools": tools,
             "pythonVersion": sys.version}
 
 

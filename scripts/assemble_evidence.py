@@ -677,6 +677,17 @@ GATES = [
         ),
     ),
     (
+        "T1",
+        "Official scaffold hook and position manager fixtures",
+        (
+            "test/Counter.t.sol:CounterTest::testCounterHooks()",
+            "test/Counter.t.sol:CounterTest::testLiquidityHooks()",
+            *("test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_" + operation + "()"
+              for operation in ("mintLiquidity", "mintLiquidityNative", "increaseLiquidity",
+                                "increaseLiquidityNative", "decreaseLiquidity", "burn")),
+        ),
+    ),
+    (
         "D1",
         "Vennor typed signing domain",
         ("test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()",),

@@ -27,7 +27,8 @@ import { humanPriceToAtomicWad } from "../src/units";
 
 type LifecycleProvenance = {
   coreCommit: string;
-  submodules: string[];
+  submodules?: string[];
+  scaffoldDependencies?: Record<string, string>;
   tools: Record<"forge" | "cast" | "anvil" | "solc" | "bun", { version: string; sha256: string }>;
   pythonVersion: string;
 };
@@ -203,30 +204,44 @@ export function verifyLifecycleProvenance(seed: Seed) {
     return [...row.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   }
   check(provenance.coreCommit === pinned("Uniswap v4 core")[0], "core dependency");
-  const submodules = new Map<string, string>();
-  for (const line of provenance.submodules) {
-    const match = /^([0-9a-f]{40}) (lib\/[a-zA-Z0-9_/-]+)(?: \(.*\))?$/.exec(line);
-    check(match && !submodules.has(match[2]), "submodule identity");
-    submodules.set(match[2], match[1]);
+  if (git("ls-tree", seed.sourceRevision, "foundry.lock")) {
+    const lock = JSON.parse(git("show", seed.sourceRevision + ":foundry.lock")) as Record<string, { rev: string }>;
+    const recorded = provenance.scaffoldDependencies;
+    check(recorded && Object.entries(lock).every(([path, pin]) => recorded[path] === pin.rev),
+      "scaffold dependency lock");
+    const installed = JSON.parse(execFileSync("python3", ["scripts/scaffold_dependencies.py"], { cwd: root }).toString());
+    check(isDeepStrictEqual(installed, recorded) && recorded["lib/uniswap-hooks/lib/v4-core"] === provenance.coreCommit,
+      "installed scaffold dependencies");
+    for (const name of ["foundry.lock", ".gitmodules", "scripts/scaffold_dependencies.py"]) {
+      check(name in seed.sourceFileSha256, "missing scaffold input " + name);
+    }
+  } else {
+    check(provenance.submodules, "missing historical core submodules");
+    const submodules = new Map<string, string>();
+    for (const line of provenance.submodules) {
+      const match = /^([0-9a-f]{40}) (lib\/[a-zA-Z0-9_/-]+)(?: \(.*\))?$/.exec(line);
+      check(match && !submodules.has(match[2]), "submodule identity");
+      submodules.set(match[2], match[1]);
+    }
+    for (
+      const [name, path] of [["forge-std", "forge-std"], ["OpenZeppelin contracts", "openzeppelin-contracts"], [
+        "Solmate",
+        "solmate",
+      ]]
+    ) {
+      check(submodules.get("lib/" + path) === pinned(name + " (v4 submodule)")[0], "dependency " + name);
+    }
+    // Nested gitlinks are pinned by their parent commits. Verify the entire recursive path/commit inventory.
+    const installed = git("-C", "lib/v4-core", "submodule", "status", "--recursive").split("\n").map((s) =>
+      s.trim().split(/\s+/).slice(0, 2)
+    );
+    check(
+      git("-C", "lib/v4-core", "rev-parse", "HEAD") === provenance.coreCommit &&
+        installed.length === submodules.size &&
+        installed.every(([commit, path]) => submodules.get(path) === commit),
+      "installed dependency checkout",
+    );
   }
-  for (
-    const [name, path] of [["forge-std", "forge-std"], ["OpenZeppelin contracts", "openzeppelin-contracts"], [
-      "Solmate",
-      "solmate",
-    ]]
-  ) {
-    check(submodules.get("lib/" + path) === pinned(name + " (v4 submodule)")[0], "dependency " + name);
-  }
-  // Nested gitlinks are pinned by their parent commits. Verify the entire recursive path/commit inventory.
-  const installed = git("-C", "lib/v4-core", "submodule", "status", "--recursive").split("\n").map((s) =>
-    s.trim().split(/\s+/).slice(0, 2)
-  );
-  check(
-    git("-C", "lib/v4-core", "rev-parse", "HEAD") === provenance.coreCommit &&
-      installed.length === submodules.size &&
-      installed.every(([commit, path]) => submodules.get(path) === commit),
-    "installed dependency checkout",
-  );
   const [foundry, commit] = pinned("Foundry");
   for (const tool of ["forge", "cast", "anvil", "solc", "bun"] as const) {
     const entry = provenance.tools[tool];

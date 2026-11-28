@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {Test} from "forge-std/Test.sol";
+import {BaseTest} from "./utils/BaseTest.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
 import {IHooks} from "v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "v4-core/src/types/PoolKey.sol";
@@ -22,7 +22,7 @@ import {VaultDeployer} from "src/deploy/VaultDeployer.sol";
 import {FactoryBound} from "src/deploy/FactoryBound.sol";
 import {NativeTestToken, NativeTestOracle} from "test/helpers/NativeFixture.sol";
 
-contract FactoryTest is Test {
+contract FactoryTest is BaseTest {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
 
@@ -41,7 +41,8 @@ contract FactoryTest is Test {
 
     function setUp() public {
         vm.warp(1_800_000_000);
-        core = IPoolManager(deployCode("PoolManager.sol:PoolManager", abi.encode(address(this))));
+        deployPoolManager();
+        core = poolManager;
         NativeTestToken x = new NativeTestToken();
         NativeTestToken y = new NativeTestToken();
         (coin0, coin1) = address(x) < address(y) ? (x, y) : (y, x);

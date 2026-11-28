@@ -37,14 +37,13 @@ def main():
     output = parser.parse_args().output
     revision = run("git", "rev-parse", "HEAD")
     source_paths = ["src", "script", "test/helpers", str(INPUT), "scripts/rehearse_fork.py",
+                    "scripts/scaffold_dependencies.py", ".gitmodules", "foundry.lock",
                     "scripts/resolve-forge.sh", "DEPENDENCIES.md", "remappings.txt", "foundry.toml"]
     if run("git", "status", "--porcelain", "--", *source_paths):
         raise ValueError("commit fork run inputs before capturing evidence")
-    core = run("git", "-C", "lib/v4-core", "rev-parse", "HEAD")
-    if core != "d153b048868a60c2403a3ef5b2301bb247884d46" or run(
-        "git", "-C", "lib/v4-core", "status", "--porcelain"
-    ):
-        raise ValueError("v4 source differs from pinned integration")
+    from scaffold_dependencies import CORE, scaffold_dependencies
+    dependencies = scaffold_dependencies()
+    core = dependencies[CORE]
     config = json.loads((ROOT / INPUT).read_bytes())
     check_anchor(config)
     forge = run("bash", "scripts/resolve-forge.sh")
@@ -70,8 +69,10 @@ def main():
     if run("git", "rev-parse", "HEAD") != revision or run("git", "status", "--porcelain", "--", *source_paths):
         raise ValueError("source changed during fork rehearsal")
     check_anchor(config)
+    if scaffold_dependencies() != dependencies:
+        raise ValueError("dependencies changed during fork replay")
     record = {"environment": "local Forge simulation of Unichain Sepolia historical state",
-              "sourceRevision": revision, "v4CoreRevision": core, "input": config,
+              "sourceRevision": revision, "v4CoreRevision": core, "scaffoldDependencies": dependencies, "input": config,
               "inputSha256": hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
               "forge": forge_version, "command": ["forge", *args], "suite": SUITE,
               "test": TEST, "status": result["status"], "logs": result["decoded_logs"]}

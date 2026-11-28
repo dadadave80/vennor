@@ -2,12 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ ! -d lib/v4-core/.git ]; then
-  mkdir -p lib
-  git clone https://github.com/Uniswap/v4-core.git lib/v4-core
-fi
-git -C lib/v4-core checkout d153b048868a60c2403a3ef5b2301bb247884d46
-git -C lib/v4-core submodule update --init --recursive
+# Initialize the scaffold pins and the dependency subtrees used by these remappings.
+git submodule update --init --depth 1 --jobs 3
+git -C lib/uniswap-hooks submodule update --init --depth 1 --jobs 2 -- lib/v4-core lib/v4-periphery
+git -C lib/uniswap-hooks/lib/v4-core submodule update --init --depth 1 --recursive --jobs 3
+git -C lib/uniswap-hooks/lib/v4-periphery submodule update --init --depth 1 -- lib/permit2
 
 forge_bin=$(bash scripts/resolve-forge.sh)
 "$forge_bin" --version
