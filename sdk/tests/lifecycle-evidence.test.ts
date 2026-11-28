@@ -31,7 +31,7 @@ test("replays all seven mined stages and rejects forged authority, budgets, exit
   const { fileURLToPath } = await import("node:url");
   const { verifyLifecycle } = await import("../scripts/verify-lifecycle");
   const directory = process.env.VENNOR_LIFECYCLE_EVIDENCE_DIR ??
-    fileURLToPath(new URL("../../deployments/31337/basehook/", import.meta.url));
+    fileURLToPath(new URL("../../deployments/31337/scaffold/", import.meta.url));
   const bytes = await Bun.file(join(directory, "seeded-pair.json")).bytes();
   const capturedSeed = JSON.parse(new TextDecoder().decode(bytes));
   const digest = createHash("sha256").update(bytes).digest("hex");

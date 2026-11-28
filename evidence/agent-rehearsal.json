@@ -1,6 +1,6 @@
 {
   "environment": "local Anvil, controlled tokens and oracle, disposable curator and solver",
-  "sourceRevision": "0baef3545e4ca94faa2c34a4770da5a3cbfcf250",
+  "sourceRevision": "118eac495803c98d47f15a5189495cc9aa513023",
   "chainId": 31337,
   "clearinghouse": "0x4BcbeBE48940B5930B6b9Aa6ed3cDBF16885211F",
   "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
