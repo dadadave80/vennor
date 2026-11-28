@@ -10,17 +10,32 @@ function scenario(crossing: boolean): Scenario {
     crossingEnabled: crossing,
     comparisonGroup: "unit-comparison",
     success: true,
+    openingStateId: "unit-setup",
+    objectiveIds: ["signed-a", "signed-b"],
+    grossRequestedBase0: "1800000000000000000",
     priceWad: "2000000000",
     externalSold0: crossing ? "200000000000000000" : "1000000000000000000",
     externalSold1: crossing ? "0" : "1600000000",
     externalBaseEquivalent0: crossing ? "200000000000000000" : "1800000000000000000",
-    vaults: ["Vault A", "Vault B"].map((name) => ({ name, before0: "20000000000000000000", before1: "40000000000", lower: -201660, upper: -199260 })),
+    vaults: ["Vault A", "Vault B"].map((name) => ({
+      name,
+      before0: "20000000000000000000",
+      before1: "40000000000",
+      beforeLower: -201540,
+      beforeUpper: -199140,
+      lower: -201660,
+      upper: -199260,
+    })),
   };
 }
 
 describe("evidence claim boundaries", () => {
   test("the headline uses gross base equivalent, not token0 sales alone", () => {
-    expect(compareRuns(scenario(true), scenario(false))).toMatchObject({ comparable: true, avoided: "1600000000000000000", reduction: "88.9%" });
+    expect(compareRuns(scenario(true), scenario(false))).toMatchObject({
+      comparable: true,
+      avoided: "1600000000000000000",
+      reduction: "88.9%",
+    });
   });
 
   test("undeclared or unequal starting states cannot receive a comparison headline", () => {
@@ -50,10 +65,18 @@ describe("evidence claim boundaries", () => {
   });
 
   test("floating-point asset inputs and unsupported schemas are rejected", () => {
-    const record = { schemaVersion: 1, evidenceLevel: "model", scenarios: [scenario(true)], gates: [], limitations: [] };
+    const record = {
+      schemaVersion: 1,
+      evidenceLevel: "model",
+      scenarios: [scenario(true)],
+      gates: [],
+      limitations: [],
+    };
     expect(parseEvidence(record).scenarios[0].priceWad).toBe("2000000000");
     expect(() => parseEvidence({ ...record, schemaVersion: 2 })).toThrow("schema version");
-    expect(() => parseEvidence({ ...record, scenarios: [{ ...scenario(true), matched0: 800000000000000000 }] })).toThrow("decimal integer string");
+    expect(() =>
+      parseEvidence({ ...record, scenarios: [{ ...scenario(true), matched0: 800000000000000000 }] })
+    ).toThrow("decimal integer string");
   });
 
   test("call gas cannot be relabeled as a transaction receipt", () => {
@@ -62,4 +85,36 @@ describe("evidence claim boundaries", () => {
     delete crossed.gasScope;
     expect(gasLabel(crossed)).toBe("Gas · scope unconfirmed");
   });
+});
+
+test("controlled comparisons require shared opening state, ranges and equivalent signed objectives", () => {
+  const a = scenario(true), b = scenario(false);
+  for (
+    const patch of [
+      { openingStateId: "different" },
+      { objectiveIds: ["a", "different"] as [string, string] },
+      { grossRequestedBase0: undefined },
+      { success: false },
+    ]
+  ) {
+    const comparison = compareRuns(a, { ...b, ...patch });
+    expect(comparison.comparable).toBe(false);
+    expect(comparison.reasons.length).toBeGreaterThan(0);
+  }
+});
+test("the historical evidence retains its measured 88.9% inventory delta only for the verified artifact", async () => {
+  const bytes = await Bun.file(new URL("../public/evidence.json", import.meta.url)).arrayBuffer();
+  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+  const raw = JSON.parse(new TextDecoder().decode(bytes)), e = parseEvidence(raw, hash);
+  expect(compareRuns(e.scenarios[0], e.scenarios[1]).reduction).toBe("88.9%");
+  expect(compareRuns(...parseEvidence(raw, "wrong").scenarios.slice(0, 2)).reduction).toBeUndefined();
+});
+
+test("an increase in external inventory is visible even for quantities beyond floating-point precision", () => {
+  const high = scenario(true), low = scenario(false);
+  high.externalBaseEquivalent0 = "100000000000000000000000000000000000000";
+  low.externalBaseEquivalent0 = "1";
+  const c = compareRuns(high, low);
+  expect(c.excess).toBe("99999999999999999999999999999999999999");
+  expect(c.increase).toBe("9999999999999999999999999999999999999900%");
 });

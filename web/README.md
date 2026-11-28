@@ -1,28 +1,37 @@
-# Vennor evidence console
+# Vennor web app
 
-A local Next.js interface for the generated Vennor receipt. It never connects a wallet, signs an intent or sends a transaction. All values are recorded evidence; missing or invalid evidence remains visibly pending/unavailable.
+The home page explores recorded execution without a wallet. Open **Vault workspace** to verify the configured deployment against an injected Ethereum wallet, subscribe, withdraw, review a curator instruction or act as its solver.
 
-## Run
+## Run locally
 
-From the repository root, after dependencies have been installed:
+From the implementation root, install the locked dependencies and start a disposable seeded chain with the pinned Foundry tools:
 
-```bash
+```sh
+bun install --frozen-lockfile
+python3 scripts/rehearse_deployment.py --keep-alive --output /tmp/vennor-workspace.json
+```
+
+Keep that process running. Use its printed loopback RPC URL in the wallet (chain 31337). In a second terminal start the app:
+
+```sh
 cd web
-../tooling/bun install --frozen-lockfile
-../tooling/bun run dev
+VENNOR_WEB_DEPLOYMENT=/tmp/vennor-workspace.json bun run dev
 ```
 
-Open `http://localhost:3000`. The server binds to `0.0.0.0` for the workspace preview. Do not expose a development server publicly without a separate deployment review.
+Open `http://127.0.0.1:3000/workspace`. Without an override, the app selects the bundled local manifest and checks its chain, deployment block and contract identities before enabling wallet actions. Stopping the rehearsal discards its chain.
 
-Validation:
+For indexed receipts and strategy reasons, run the [local receipt service](../agents/README.md#local-receipt-service) with the same RPC and manifest, and provide `VENNOR_RECEIPT_SERVICE=http://127.0.0.1:8787` to Next.js. The service accepts an optional private operator database, opened read-only. The Activity tab identifies an absent feed or stale index. Direct contract actions work independently of indexing.
 
-```bash
-../tooling/bun run typecheck
-../tooling/bun test tests/evidence.test.ts
-../tooling/bun run build
+The LP signs individual token approvals to the selected vault. The curator separately reviews, signs, then delivers the instruction to a private solver desk in the same tab. Switching wallet accounts retains this inbox. Reloading clears it. The named solver reviews one standalone or two compatible requests, approves its own exact residual inventory and submits the simulated clearinghouse call. This desk uses a 15 bps residual spread and zero explicit fee. Its quotes are local demonstration terms.
+
+## Verify
+
+```sh
+(cd web && bun run typecheck && bun test && bun run build)
+python3 scripts/rehearse_deployment.py --workspace-check --output /tmp/vennor-journeys.json
 ```
 
-The installed package versions and exact resolved dependencies are recorded in `package.json` and the workspace lockfile `../bun.lock`. DM Sans is bundled locally; the interface requires no external font service.
+The adjacent `.workspace.json` records the mined LP, curator and solver outcomes. For the desktop and mobile browser rehearsal, start the production web server and receipt service with the same fresh seeded Anvil described above. Run `bun web/scripts/review-browser.mjs APP_URL RPC_URL MANIFEST OUTPUT_JSON` with Playwright and Chromium available. `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` select local installations. The runner uses a private browser profile, an injected Anvil-only test wallet and a snapshot that it restores on completion.
 
 ## Evidence contract
 
@@ -34,7 +43,11 @@ Native run fields are `schemaVersion`, `generatedAt`, `sourceRevision`, `evidenc
 
 The current local fixtures use exact-transfer mock assets assigned WETH18/token0 and USDC6/token1 metadata, plus a controlled oracle. They are not organic funds or deployed WETH/USDC contracts. Asset rows report each vault's **total entitlement**, including idle assets, native-position principal and accrued fees, rather than only its wallet balance. Set `tokenScope` to `total-vault-entitlement` in the generated record. A real deployment must check sorted currency addresses and adapt labels/decimals accordingly.
 
-For the controlled comparison, both scenarios need the same nonempty `comparisonGroup`. Their opening assets, reference quote and target ranges must match. This is a sanity check of the supplied manifest, not independent proof of identical calldata or objectives. The underlying test must establish comparability.
+Controlled comparisons match the opening-state commitment, both signed intent commitments, opening balances and ranges, target ranges, reference and gross requested quantity. The exact archived manifest is recognized by SHA-256. Its controlled cases share a fresh setup and identical signed objectives in the published Foundry benchmark. New benchmark runs emit the commitments directly. A failed or incomplete run remains available for inspection.
+
+Optional `independentComparisons` entries contain an SDK `LegComparison` in `leg` and `selectedBranch` / `alternativeBranch`. Each branch records the common pre-decision `startState` digest and `startAt` time, artifacts for `liquidityHistory`, `feeOwnershipHistory` and `opportunitySet`, and execution-ordered `steps`. Each step records `requestId`, `objectiveDigest`, `readyAt`, `decidedAt`, `executedAt`, `quoteAvailableAt`, `beforeState` and `afterState`. A discontinuity needs an `interveningHistory` artifact binding the previous and next states. Multiple steps require an `orderSensitivity` artifact. Timestamps use UTC millisecond precision. The explorer recalculates the signed per-operator gain at the common mark, requires all four SDK cost kinds on both branches, and keeps embedded and sponsor-paid charges out of the operator’s additional costs. An incomplete comparison shows its missing inputs and a null gain.
+
+The recorded receipt selector also reads the public Task 8 rehearsal from `evidence/index-rehearsal.json`. Its download is available at `/recordings/index-rehearsal`. These receipts contain transaction-local observations for the paired executions, standalone executions, withdrawal and cancellation.
 
 `externalSold0` and `externalSold1` are distinct amounts of tokens sold externally. The aggregate comparison uses the separately supplied `externalBaseEquivalent0`, not token0 sales alone. `grossRequestedBase0` can preserve the shared intended gross quantity. The displayed reduction is a mechanical quantity comparison, never a yield or net-saving claim.
 

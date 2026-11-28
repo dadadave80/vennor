@@ -178,6 +178,25 @@ test("public request directory scopes by deployment and omits signatures and pri
   ]);
   const foreign = new RequestDirectory(path, 1, f.scope.clearinghouse, [f.scope.vault, f.scope.vault]);
   try {
+    const hold = {
+      ...proposal,
+      action: "hold" as const,
+      decisionId: "held",
+      requestId: null,
+      rootRequestId: null,
+      intent: null,
+      readyAt: null,
+      maxMatchWaitMs: null,
+      reasons: ["cooldown"],
+    };
+    db.plan(f.scope, f.configHash, () => hold);
+    expect(directory.decisions(5, 0)[0]).toMatchObject({
+      action: "hold",
+      reasons: ["cooldown"],
+      authorizationStatus: "observed",
+      vault: f.scope.vault,
+    });
+    expect(foreign.decisions(5, 0)).toEqual([]);
     const rows = directory.entries(5, 0);
     expect(rows).toHaveLength(1);
     expect(rows[0].requestId).toBe(proposal.requestId);

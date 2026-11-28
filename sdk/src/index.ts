@@ -6,6 +6,7 @@ export * from "./preview";
 export * from "./records";
 export * from "./receipt";
 export * from "./simulation";
+export * from "./signature";
 export * from "./types";
 export * from "./units";
 export { isUint, isInt24, isAddress, isHash, type ValidationResult } from "./validation";

@@ -25,7 +25,7 @@ function VaultColumn({ vault, index, stage }: { vault?: VaultEvidence; index: nu
     </table>
     {vault && <dl className="vault-details">
       <div><dt>Cost charged</dt><dd>{formatAmount(vault.chargedCostQuote, 6)} <span>USDC</span></dd></div>
-      <div><dt>Allowance left</dt><dd>{formatAmount(vault.remainingBudgetQuote, 6)} <span>USDC</span></dd></div>
+      <div><dt>Rebalance budget left</dt><dd>{formatAmount(vault.remainingBudgetQuote, 6)} <span>USDC</span></dd></div>
       <div><dt>Position epoch</dt><dd>{numberLabel(vault.positionEpoch)}</dd></div>
     </dl>}
   </section>;
@@ -37,7 +37,7 @@ export function TransitionPanel({ scenarios, selectedId, onSelect, scenario, evi
     <div className="panel-heading">
       <h2 id="transition-title">The transition</h2>
       <label className="scenario-picker"><span>Scenario</span><span className="select-wrap"><select aria-label="Scenario" value={selectedId} onChange={(event) => onSelect(event.target.value)} disabled={!scenarios.length}>
-        {!scenarios.length && <option value="">Opposing inventory</option>}
+        {!scenarios.length && <option value="">Results pending</option>}
         {scenarios.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select><ArrowIcon down /></span></label>
     </div>
@@ -50,6 +50,7 @@ export function TransitionPanel({ scenarios, selectedId, onSelect, scenario, evi
     <div className="transition-steps" aria-label="Transition stages">{stages.map((item) => <button key={item.id} className={stage === item.id ? "stage active" : "stage"} onClick={() => setStage(item.id)} aria-pressed={stage === item.id}>{item.label}</button>)}</div>
     <p className="stage-caption" aria-live="polite">{stages.find((item) => item.id === stage)?.detail}</p>
     {scenario?.detail && <p className="scenario-detail">{scenario.detail}</p>}
+    {scenario?.comparisonGroup && <p className="source-test">Comparison group <code>{scenario.comparisonGroup}</code></p>}
     {scenario?.test && <p className="source-test">Source test <code>{scenario.test}</code></p>}
   </section>;
 }

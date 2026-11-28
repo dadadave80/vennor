@@ -10,6 +10,24 @@ import {VennorTypes} from "../src/VennorTypes.sol";
 /// signature generation, fixture deployment and UI work. Each case has a fresh
 /// identical setUp. Do not call this a live-market savings measurement.
 contract BenchmarkTest is NativeFixture {
+    bytes32 private fixtureOpeningState;
+
+    function setUp() public override {
+        super.setUp();
+        (uint256 a0, uint256 a1) = vault1.totalAssets();
+        (uint256 b0, uint256 b1) = vault2.totalAssets();
+        bytes32 nativeState = keccak256(abi.encode(
+            vault1.poolId(), initialSqrtPrice, currentTick, policy,
+            vault1.position(), vault2.position(), vault1.totalSupply(), vault2.totalSupply()
+        ));
+        fixtureOpeningState = keccak256(abi.encode(
+            block.chainid, block.timestamp, nativeState, a0, a1, b0, b1,
+            vault1.remainingBudgetQuote(), vault2.remainingBudgetQuote(),
+            coin0.balanceOf(address(this)), coin1.balanceOf(address(this)),
+            coin0.allowance(address(this), address(clearing)), coin1.allowance(address(this), address(clearing))
+        ));
+    }
+
     function testBenchmarkCrossed() public { _record(true, false); }
     function testBenchmarkCrossingDisabled() public { _record(false, false); }
     function testBenchmarkSameDirectionEnabled() public { _record(true, true); }
@@ -34,6 +52,11 @@ contract BenchmarkTest is NativeFixture {
         if (sameDirection) id = crossing ? "same-direction-enabled" : "same-direction-disabled";
         string memory result;
         vm.serializeString(id, "id", id);
+        vm.serializeBytes32(id, "openingStateDigest", fixtureOpeningState);
+        bytes32[] memory objectives = new bytes32[](2);
+        objectives[0] = clearing.hashIntent(a);
+        objectives[1] = clearing.hashIntent(b);
+        vm.serializeBytes32(id, "objectiveDigests", objectives);
         vm.serializeString(id, "evidenceLevel", "local-canonical-core-synthetic-quotes");
         vm.serializeString(id, "comparisonGroup", sameDirection ? "same-direction-1-plus-0.5-v1" : "weth-usdc-1-vs-0.8-v1");
         vm.serializeString(id, "grossRequestedBase0", sameDirection ? "1500000000000000000" : "1800000000000000000");

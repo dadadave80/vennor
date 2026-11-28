@@ -27,6 +27,10 @@ Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MAN
 
 The `@vennor/agents` workspace provides deterministic range-recenter and inventory-target clients, a nonce store, and an existing-curator signing adapter. The RFQ router screens each vault’s benefit independently and refreshes standalone terms when the matching window closes. The local rehearsals compare the selected routes with mined settlements. [Integration, authorization and reproduction](agents/README.md)
 
+### Use the connected vault workspace
+
+The web app keeps recorded execution available without a wallet. Its connected workspace supports proportional deposits, in-kind withdrawals, curator signing and settlement from a separately funded solver account. [Run the connected journeys and local rehearsals](web/README.md)
+
 ### Inspect indexed execution
 
 The local read-only service exposes deployment, vault, request and receipt endpoints. Settlement receipts tie calldata and token transfers to the vault’s transaction-local balances and budget. The rehearsal includes a settlement and a subsequent LP exit in one block. [Run the service and reproduce the receipts](agents/README.md#local-receipt-service)

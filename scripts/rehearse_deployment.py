@@ -437,6 +437,8 @@ def main():
     parser.add_argument("--agents-check", action="store_true", help="Run the bounded manager and curator signing rehearsal on this local Anvil")
     parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
     parser.add_argument("--index-check", action="store_true", help="Verify indexed receipts and a same-block exit on local Anvil")
+    parser.add_argument("--workspace-check", action="store_true", help="Exercise connected LP and curator workflows on fresh local snapshots")
+    parser.add_argument("--keep-alive", action="store_true", help="Keep this isolated Anvil running for interactive wallet testing until interrupted")
     args = parser.parse_args()
     check_rfq = args.rfq_check or args.index_check
     forge = run(["bash", "scripts/resolve-forge.sh"])
@@ -485,6 +487,15 @@ def main():
             if args.sdk_check:
                 print(run(["bun", "sdk/scripts/verify-local.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
             rpc_url = f"http://127.0.0.1:{port}"
+            if args.workspace_check:
+                manifest = json.loads(args.output.read_text())
+                result = {key: manifest[key] for key in ("chainId", "blockHash", "sourceRevision", "sourceDirty", "environment")}
+                for journey in ("lp", "curator"):
+                    checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
+                    result[journey] = json.loads(run(["bun", f"web/scripts/rehearse-{journey}.ts", rpc_url, str(args.output.resolve())]))
+                    check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "restore fresh setup after journey")
+                args.output.with_suffix(".workspace.json").write_text(json.dumps(result, indent=2) + "\n")
+                print("Confirmed connected LP and curator journeys on local Anvil.")
             if args.agents_check:
                 if check_rfq:
                     checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
@@ -495,6 +506,12 @@ def main():
                 print(run(["bun", "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve()), *(["--with-exit"] if args.index_check else [])]))
             if args.index_check:
                 print(run(["bun", "agents/scripts/rehearse-index.ts", rpc_url, str(args.output.resolve())]))
+            if args.keep_alive:
+                print(f"Workspace RPC {rpc_url} (chain 31337), manifest {args.output.resolve()}. Stop with Ctrl-C.", flush=True)
+                try:
+                    process.wait()
+                except KeyboardInterrupt:
+                    pass
         finally:
             process.terminate()
             process.wait(timeout=10)

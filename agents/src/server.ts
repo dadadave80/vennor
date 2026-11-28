@@ -21,7 +21,7 @@ export function receiptHandler(
   deployment: VerifiedDeployment,
   sourceRevision: string,
   index: ReadModel,
-  directory?: Pick<RequestDirectory, "entries">,
+  directory?: Pick<RequestDirectory, "entries" | "decisions">,
   syncState: () => string = () => "synced",
   lookup?: PendingLookup,
 ) {
@@ -74,7 +74,10 @@ export function receiptHandler(
       if (parts[0] !== "v1") return json({ error: "not-found" }, 404);
       const [, group, key, nonce] = parts;
       const pagination = page(url.searchParams);
-      if (!pagination || (url.search && (parts.length !== 2 || !["receipts", "requests"].includes(group)))) {
+      if (
+        !pagination ||
+        (url.search && (parts.length !== 2 || !["receipts", "requests", "decisions"].includes(group)))
+      ) {
         return json({ error: "invalid-query" }, 400);
       }
       const context = { cursor: index.cursor(), syncState: syncState() };
@@ -100,6 +103,9 @@ export function receiptHandler(
           }
           return found(null);
         }
+      }
+      if (group === "decisions" && parts.length === 2) {
+        return found({ operator: directory?.decisions(pagination.limit, pagination.offset) ?? null });
       }
       if (group === "requests") {
         const local = (id: string | null) =>

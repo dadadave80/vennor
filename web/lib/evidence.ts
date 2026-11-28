@@ -1,3 +1,4 @@
+import { assessIndependent, type IndependentResult } from "./independent";
 export type Amount = string;
 
 export interface VaultEvidence {
@@ -21,6 +22,8 @@ export interface Scenario {
   label: string;
   crossingEnabled: boolean;
   comparisonGroup?: string;
+  openingStateId?: string;
+  objectiveIds?: [string, string];
   priceWad?: Amount;
   matched0?: Amount;
   matched1?: Amount;
@@ -62,16 +65,34 @@ export interface Evidence {
   scenarios: Scenario[];
   gates: Gate[];
   limitations: string[];
+  independent: IndependentResult[];
 }
 
 export const pendingGates: Gate[] = [
-  { id: "V2", label: "Independent vault bounds", status: "pending", detail: "Awaiting a generated result that checks each vault's own limits." },
-  { id: "R1", label: "Atomic rollback", status: "pending", detail: "Awaiting a late-failure case with both vaults' state reconciled." },
-  { id: "E1", label: "In-kind exit", status: "pending", detail: "Awaiting a redemption with management paused and the reference stale." },
+  {
+    id: "V2",
+    label: "Independent vault bounds",
+    status: "pending",
+    detail: "Awaiting a generated result that checks each vault's own limits.",
+  },
+  {
+    id: "R1",
+    label: "Atomic rollback",
+    status: "pending",
+    detail: "Awaiting a late-failure case with both vaults' state reconciled.",
+  },
+  {
+    id: "E1",
+    label: "In-kind exit",
+    status: "pending",
+    detail: "Awaiting a redemption with management paused and the reference stale.",
+  },
 ];
 
 function record(value: unknown, name: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${name} must be an object.`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`${name} must be an object.`);
+  }
   return value as Record<string, unknown>;
 }
 
@@ -83,13 +104,17 @@ function text(value: unknown, name: string, optional = false): string | undefine
 
 function amount(value: unknown, name: string): Amount | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error(`${name} must be a decimal integer string.`);
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw new Error(`${name} must be a decimal integer string.`);
+  }
   return value;
 }
 
 function integer(value: unknown, name: string): number | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "number" || !Number.isSafeInteger(value)) throw new Error(`${name} must be a safe integer.`);
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    throw new Error(`${name} must be a safe integer.`);
+  }
   return value;
 }
 
@@ -111,15 +136,32 @@ function array(value: unknown, name: string): unknown[] {
 function parseVault(value: unknown, index: number): VaultEvidence {
   const item = record(value, `vault ${index}`);
   const result: VaultEvidence = { name: text(item.name, "vault.name")! };
-  for (const key of ["before0", "before1", "after0", "after1", "chargedCostQuote", "remainingBudgetQuote", "liquidity"] as const) result[key] = amount(item[key], `vault.${key}`);
-  for (const key of ["beforeLower", "beforeUpper", "lower", "upper"] as const) result[key] = integer(item[key], `vault.${key}`);
+  for (
+    const key of [
+      "before0",
+      "before1",
+      "after0",
+      "after1",
+      "chargedCostQuote",
+      "remainingBudgetQuote",
+      "liquidity",
+    ] as const
+  ) result[key] = amount(item[key], `vault.${key}`);
+  for (const key of ["beforeLower", "beforeUpper", "lower", "upper"] as const) {
+    result[key] = integer(item[key], `vault.${key}`);
+  }
   result.positionEpoch = scalar(item.positionEpoch, "vault.positionEpoch");
   return result;
 }
 
-function parseScenario(value: unknown, index: number): Scenario {
+// These four immutable recorded runs share BenchmarkTest._record's fresh setUp and signed intents
+// within each group. The digest covers the entire published manifest, including the source tree.
+const archivedManifestSha256 = "54cd3130af3c5a722064e9701632a6fd2fa62faf1cae421cfcf6fe47b1b6ad76";
+function parseScenario(value: unknown, index: number, archived: boolean): Scenario {
   const item = record(value, `scenario ${index}`);
-  if (typeof item.crossingEnabled !== "boolean" || typeof item.success !== "boolean") throw new Error("Scenario crossingEnabled and success must be booleans.");
+  if (typeof item.crossingEnabled !== "boolean" || typeof item.success !== "boolean") {
+    throw new Error("Scenario crossingEnabled and success must be booleans.");
+  }
   const result: Scenario = {
     id: text(item.id, "scenario.id")!,
     label: text(item.label, "scenario.label")!,
@@ -127,17 +169,46 @@ function parseScenario(value: unknown, index: number): Scenario {
     success: item.success,
     vaults: array(item.vaults, "scenario.vaults").map(parseVault),
   };
-  for (const key of ["priceWad", "matched0", "matched1", "externalSold0", "externalSold1", "externalBaseEquivalent0", "grossRequestedBase0"] as const) result[key] = amount(item[key], `scenario.${key}`);
-  for (const key of ["comparisonGroup", "gasScope", "detail", "test"] as const) result[key] = text(item[key], `scenario.${key}`, true);
+  for (
+    const key of [
+      "priceWad",
+      "matched0",
+      "matched1",
+      "externalSold0",
+      "externalSold1",
+      "externalBaseEquivalent0",
+      "grossRequestedBase0",
+    ] as const
+  ) result[key] = amount(item[key], `scenario.${key}`);
+  for (const key of ["comparisonGroup", "gasScope", "detail", "test"] as const) {
+    result[key] = text(item[key], `scenario.${key}`, true);
+  }
+  if (archived && result.comparisonGroup) {
+    const suite = "BenchmarkTest._record/" + result.comparisonGroup;
+    result.openingStateId = suite + "/setUp";
+    result.objectiveIds = [suite + "/intentA", suite + "/intentB"];
+    result.test = "test/Benchmark.t.sol · BenchmarkTest._record";
+  } else {
+    const digest = (x: unknown) => typeof x === "string" && /^0x[0-9a-f]{64}$/i.test(x);
+    if (digest(item.openingStateDigest)) result.openingStateId = String(item.openingStateDigest);
+    if (
+      Array.isArray(item.objectiveDigests) && item.objectiveDigests.length === 2 &&
+      item.objectiveDigests.every(digest)
+    ) {
+      result.objectiveIds = [item.objectiveDigests[0], item.objectiveDigests[1]];
+    }
+  }
   result.gasUsed = scalar(item.gasUsed, "scenario.gasUsed");
   return result;
 }
 
-export function parseEvidence(value: unknown): Evidence {
+export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
   const item = record(value, "Evidence");
   if (item.schemaVersion !== 1) throw new Error("Unsupported evidence schema version.");
   const summary = item.summary === undefined ? undefined : record(item.summary, "summary");
-  if (item.sourceDirty !== undefined && typeof item.sourceDirty !== "boolean") throw new Error("sourceDirty must be a boolean.");
+  if (item.sourceDirty !== undefined && typeof item.sourceDirty !== "boolean") {
+    throw new Error("sourceDirty must be a boolean.");
+  }
   const result: Evidence = {
     schemaVersion: 1,
     generatedAt: text(item.generatedAt, "generatedAt", true),
@@ -147,21 +218,38 @@ export function parseEvidence(value: unknown): Evidence {
     evidenceLevel: text(item.evidenceLevel, "evidenceLevel")!,
     tokenScope: text(item.tokenScope, "tokenScope", true),
     gasScope: text(item.gasScope, "gasScope", true),
-    scenarios: array(item.scenarios, "scenarios").map(parseScenario),
+    scenarios: array(item.scenarios, "scenarios").map((value, index) =>
+      parseScenario(value, index, fileSha256 === archivedManifestSha256)
+    ),
     gates: array(item.gates, "gates").map((value, index) => {
       const gate = record(value, `gate ${index}`);
-      if (gate.status !== "pass" && gate.status !== "pending" && gate.status !== "fail") throw new Error("Unknown gate status.");
-      return { id: text(gate.id, "gate.id")!, label: text(gate.label, "gate.label")!, status: gate.status, test: text(gate.test, "gate.test", true), detail: text(gate.detail, "gate.detail", true) };
+      if (gate.status !== "pass" && gate.status !== "pending" && gate.status !== "fail") {
+        throw new Error("Unknown gate status.");
+      }
+      return {
+        id: text(gate.id, "gate.id")!,
+        label: text(gate.label, "gate.label")!,
+        status: gate.status,
+        test: text(gate.test, "gate.test", true),
+        detail: text(gate.detail, "gate.detail", true),
+      };
     }),
+    independent: item.independentComparisons === undefined
+      ? []
+      : array(item.independentComparisons, "independentComparisons").map(assessIndependent),
     limitations: array(item.limitations, "limitations").map((value) => text(value, "limitation")!),
   };
-  if (new Set(result.scenarios.map((scenario) => scenario.id)).size !== result.scenarios.length) throw new Error("Duplicate scenario IDs.");
-  if (summary) result.summary = {
-    solidityTestsPassed: count(summary.solidityTestsPassed, "summary.solidityTestsPassed"),
-    pythonTestsPassed: count(summary.pythonTestsPassed, "summary.pythonTestsPassed"),
-    fuzzRuns: count(summary.fuzzRuns, "summary.fuzzRuns"),
-    crossFixtures: count(summary.crossFixtures, "summary.crossFixtures"),
-  };
+  if (new Set(result.scenarios.map((scenario) => scenario.id)).size !== result.scenarios.length) {
+    throw new Error("Duplicate scenario IDs.");
+  }
+  if (summary) {
+    result.summary = {
+      solidityTestsPassed: count(summary.solidityTestsPassed, "summary.solidityTestsPassed"),
+      pythonTestsPassed: count(summary.pythonTestsPassed, "summary.pythonTestsPassed"),
+      fuzzRuns: count(summary.fuzzRuns, "summary.fuzzRuns"),
+      crossFixtures: count(summary.crossFixtures, "summary.crossFixtures"),
+    };
+  }
   return result;
 }
 
@@ -195,7 +283,9 @@ export function numberLabel(value: Amount | number | undefined): string {
 }
 
 export function tickRange(lower?: number, upper?: number): string {
-  return lower === undefined || upper === undefined ? "—" : `${lower.toLocaleString("en-US")} / ${upper.toLocaleString("en-US")}`;
+  return lower === undefined || upper === undefined
+    ? "—"
+    : `${lower.toLocaleString("en-US")} / ${upper.toLocaleString("en-US")}`;
 }
 
 export function gasLabel(scenario?: Scenario, evidence?: Evidence | null): string {
@@ -206,22 +296,67 @@ export function gasLabel(scenario?: Scenario, evidence?: Evidence | null): strin
 }
 
 export function compareRuns(crossing?: Scenario, baseline?: Scenario) {
-  const declared = Boolean(crossing?.comparisonGroup && crossing.comparisonGroup === baseline?.comparisonGroup);
-  const completeState = Boolean(crossing && baseline && crossing.vaults.length === 2 && baseline.vaults.length === 2 && crossing.priceWad !== undefined && baseline.priceWad !== undefined && [...crossing.vaults, ...baseline.vaults].every((vault) => vault.before0 !== undefined && vault.before1 !== undefined && vault.lower !== undefined && vault.upper !== undefined));
-  const stateMatches = completeState && crossing!.priceWad === baseline!.priceWad && crossing!.vaults.every((vault, index) => {
-    const other = baseline!.vaults[index];
-    return vault.name === other.name && vault.before0 === other.before0 && vault.before1 === other.before1 && vault.lower === other.lower && vault.upper === other.upper;
-  });
-  const comparable = declared && stateMatches && crossing?.success && baseline?.success && crossing.crossingEnabled && !baseline.crossingEnabled;
+  const declared = Boolean(
+    crossing?.comparisonGroup && crossing.comparisonGroup === baseline?.comparisonGroup,
+  );
+  const reasons: string[] = [];
+  if (!crossing || !baseline) reasons.push("Both recorded runs are needed.");
+  if (!declared) reasons.push("Comparison groups differ or are unavailable.");
+  if (!crossing?.success || !baseline?.success) reasons.push("At least one successful execution is missing.");
+  if (!crossing?.crossingEnabled || baseline?.crossingEnabled) {
+    reasons.push("The crossing settings differ from the selected method.");
+  }
+  if (!crossing?.openingStateId || crossing.openingStateId !== baseline?.openingStateId) {
+    reasons.push("Opening state identity is missing or differs.");
+  }
+  if (
+    !crossing?.objectiveIds || !baseline?.objectiveIds ||
+    crossing.objectiveIds.some((id, i) => id !== baseline.objectiveIds![i])
+  ) reasons.push("Equivalent signed objectives are unverified.");
+  const fields = ["name", "before0", "before1", "beforeLower", "beforeUpper", "lower", "upper"] as const;
+  const stateMatches = !!crossing && !!baseline && crossing.vaults.length === 2 &&
+    baseline.vaults.length === 2 &&
+    !!crossing.priceWad && crossing.priceWad === baseline.priceWad && !!crossing.grossRequestedBase0 &&
+    crossing.grossRequestedBase0 === baseline.grossRequestedBase0 &&
+    crossing.vaults.every((vault, i) =>
+      fields.every((f) => vault[f] !== undefined && vault[f] === baseline.vaults[i][f])
+    );
+  if (!stateMatches) {
+    reasons.push("Opening assets, ranges, reference or requested quantity differ or are missing.");
+  }
+  const comparable = reasons.length === 0;
   let avoided: string | undefined;
-  let reduction: string | undefined;
-  if (comparable && crossing.externalBaseEquivalent0 !== undefined && baseline.externalBaseEquivalent0 !== undefined) {
+  let reduction: string | undefined, increase: string | undefined;
+  let excess: string | undefined;
+  if (
+    comparable && crossing?.externalBaseEquivalent0 !== undefined &&
+    baseline?.externalBaseEquivalent0 !== undefined
+  ) {
     const gross = BigInt(baseline.externalBaseEquivalent0);
     const actual = BigInt(crossing.externalBaseEquivalent0);
-    if (gross >= actual) {
-      avoided = (gross - actual).toString();
-      if (gross > 0n) reduction = `${Number(((gross - actual) * 1000n + gross / 2n) / gross) / 10}%`;
+    const difference = gross >= actual ? gross - actual : actual - gross;
+    if (gross >= actual) avoided = String(difference);
+    else excess = String(difference);
+    if (gross > 0n) {
+      const tenths = (difference * 1000n + gross / 2n) / gross;
+      const percentage = String(tenths / 10n) + (tenths % 10n ? "." + String(tenths % 10n) : "") + "%";
+      if (gross >= actual) reduction = percentage;
+      else increase = percentage;
     }
   }
-  return { comparable: Boolean(comparable), declared, stateMatches, avoided, reduction };
+  return {
+    comparable,
+    declared,
+    stateMatches,
+    avoided,
+    excess,
+    reduction,
+    increase,
+    reasons,
+    gasDelta:
+      comparable && crossing?.gasUsed !== undefined && baseline?.gasUsed !== undefined && crossing.gasScope &&
+        crossing.gasScope === baseline.gasScope
+        ? (BigInt(crossing.gasUsed) - BigInt(baseline.gasUsed)).toString()
+        : undefined,
+  };
 }

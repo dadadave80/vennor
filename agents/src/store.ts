@@ -125,6 +125,12 @@ export class AgentStore {
         throw Error("decision-allocation-mismatch");
       }
       this.#reserve(decision, config);
+      if (!decision.intent) {
+        this.#db.query("UPDATE decisions SET scope=? WHERE decision_id=? AND scope IS NULL").run(
+          key,
+          decision.decisionId,
+        );
+      }
       if (observation) {
         this.#db.query("INSERT INTO planning_keys VALUES (?,?,?,?)").run(
           observation,
@@ -292,7 +298,7 @@ export class RequestDirectory {
       [string, string, string | null, string | null, number, number]
     >(
       `SELECT body,decision_hash,status FROM decisions
-       WHERE scope IN (?,?) AND (? IS NULL OR json_extract(body,'$.requestId')=?)
+       WHERE scope IN (?,?) AND nonce IS NOT NULL AND (? IS NULL OR json_extract(body,'$.requestId')=?)
        ORDER BY rowid DESC LIMIT ? OFFSET ?`,
     ).all(...this.#scopes, requestId, requestId, limit, offset);
     return rows.map((row) => {
@@ -315,6 +321,26 @@ export class RequestDirectory {
           chainId: BigInt(d.market.block.chainId),
           verifyingContract: d.market.clearinghouse,
         }),
+      };
+    });
+  }
+
+  decisions(limit: number, offset: number) {
+    const rows = this.#db.query<StoredDecision & { vault_scope: string }, [string, string, number, number]>(
+      `SELECT d.body,d.decision_hash,d.status,COALESCE(d.scope,(SELECT k.scope FROM planning_keys k WHERE k.decision_id=d.decision_id LIMIT 1)) AS vault_scope
+       FROM decisions d WHERE vault_scope IN (?,?) ORDER BY d.rowid DESC LIMIT ? OFFSET ?`,
+    ).all(...this.#scopes, limit, offset);
+    return rows.map((row) => {
+      const d: DecisionRecord = JSON.parse(row.body);
+      if (hashRecord(d) !== row.decision_hash) throw Error("stored-decision-hash-mismatch");
+      return {
+        decisionId: d.decisionId,
+        strategyId: d.strategyId,
+        action: d.action,
+        reasons: d.reasons,
+        recordedAt: d.recordedAt,
+        vault: row.vault_scope.split("/")[2],
+        authorizationStatus: row.status,
       };
     });
   }
