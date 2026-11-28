@@ -62,7 +62,7 @@ abstract contract NativeFixture is Test {
     function setUp() public virtual {
         vm.warp(1_800_000_000);
         core = new PoolManager(address(this));
-        clearing = new PairClearinghouse(core);
+        clearing = new PairClearinghouse(core, address(this));
         NativeTestToken x = makeToken();
         NativeTestToken y = makeToken();
         (coin0, coin1) = address(x) < address(y) ? (x, y) : (y, x);
@@ -92,8 +92,8 @@ abstract contract NativeFixture is Test {
             maxIdleBps: 2000, minBaseValueBps: 1500, maxBaseValueBps: 8500,
             maxActionCostBps: 100, sessionBudgetQuote: 1000e6, roundingToleranceQuote: 10
         });
-        vault1 = new StrategyVault(core, pool, curatorAddress(true), address(clearing), refFeed, policy);
-        vault2 = new StrategyVault(core, pool, curatorAddress(false), address(clearing), refFeed, policy);
+        vault1 = new StrategyVault(core, pool, curatorAddress(true), address(clearing), refFeed, policy, address(this));
+        vault2 = new StrategyVault(core, pool, curatorAddress(false), address(clearing), refFeed, policy, address(this));
         liquidityHook.registerVault(address(vault1));
         liquidityHook.registerVault(address(vault2));
         liquidityHook.seal();

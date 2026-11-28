@@ -25,7 +25,7 @@ def revision_info():
     try:
         top = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip())
         if top.resolve() == ROOT.resolve():
-            return command("git", "rev-parse", "HEAD"), bool(command("git", "status", "--porcelain", "--", "src", "test", "model", "scripts", "foundry.toml", "remappings.txt"))
+            return command("git", "rev-parse", "HEAD"), bool(command("git", "status", "--porcelain", "--", "src", "test", "model", "script", "scripts", "foundry.toml", "remappings.txt"))
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
     return "source-archive-see-sourceTreeDigest", None
@@ -78,6 +78,9 @@ def main():
     # Tests here are explicit supporting evidence, not a claim of exhaustive
     # security verification. Unlisted checklist items remain review tasks.
     gate_mapping = [
+        ("F1", "Factory predictions, registration and seed ownership", ["test_predictionMatchesComponentsRegistryPoolAndReceivers()", "test_firstDepositRequiresBoundFactory()"]),
+        ("F2", "Seed rollback and donation accounting", ["test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()", "test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()", "test_predictedVaultDonationBelongsToSeedReceiver()"]),
+        ("F3", "Factory environment, helper binding and EVM size limits", ["test_environmentIsImmutable()", "test_rejectsWrongHelperBindingAndDirectHelperDeployment()", "test_deployedCodeAndFullInitcodeFitOrdinaryEVM()"]),
         ("S1", "Standalone settlement with an unavailable peer", ["test_singleAfterPeerClosedDoesNotTouchPeer()", "test_singleBWhileAPaused()"]),
         ("S2", "Shared nonce and authenticated callback mode", ["test_singleThenPairReplayFails()", "test_pairThenSingleReplayFails()", "test_modeSubstitutionRejectedInBothDirections()"]),
         ("S3", "Standalone rollback and exit invalidation", ["test_lateLiquidityFailureRollsBackSingle()", "test_partialExitInvalidatesSignedSingle()"]),
@@ -118,7 +121,7 @@ def main():
                   "detail": "UI source hashes match its recorded desktop/mobile, interaction, receipt and precision checks. The tested-record hash is retained separately from this regenerated receipt."})
 
     source_files = []
-    for folder in ("src", "test", "model", "scripts"):
+    for folder in ("src", "test", "model", "script", "scripts"):
         source_files.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".sol", ".py", ".sh"))
     source_files.extend(ROOT / p for p in ("foundry.toml", "remappings.txt", "model/fixtures.json"))
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(source_files)}
@@ -150,7 +153,7 @@ def main():
             "Independent review, production oracle integration, operator demand and public deployment remain separate release gates.",
         ],
         "testResults": tests,
-        "artifacts": {"foundry": "evidence/forge-tests.json", "python": "evidence/python-tests.txt", "sourceHashes": "evidence/source-hashes.json", "model": "model/benchmarks.json"},
+        "artifacts": {"deploymentSizes": "evidence/deployment-sizes.json", "foundry": "evidence/forge-tests.json", "python": "evidence/python-tests.txt", "sourceHashes": "evidence/source-hashes.json", "model": "model/benchmarks.json"},
     }
     rendered = json.dumps(manifest, indent=2) + "\n"
     (ROOT / "evidence/run.json").write_text(rendered)

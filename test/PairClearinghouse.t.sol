@@ -11,7 +11,7 @@ contract PairClearinghouseTest is Test {
 
     function setUp() public {
         manager = new PoolManager(address(this));
-        clearinghouse = new PairClearinghouse(manager);
+        clearinghouse = new PairClearinghouse(manager, address(this));
     }
 
     function testUnlockCallbackAuthenticatesPoolManager() public {

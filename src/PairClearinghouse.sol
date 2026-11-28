@@ -95,9 +95,10 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         uint256 residualBuy, uint256 explicitFeeQuote, uint256 chargedCostQuote,
         uint256 before0, uint256 before1, uint256 after0, uint256 after1, uint128 liquidity);
 
-    constructor(IPoolManager manager) EIP712("VennorClearinghouse", "1") {
+    constructor(IPoolManager manager, address bootstrapper_) EIP712("VennorClearinghouse", "1") {
+        if (address(manager) == address(0) || bootstrapper_ == address(0)) revert InvalidPair();
         poolManager = manager;
-        bootstrapper = msg.sender;
+        bootstrapper = bootstrapper_;
     }
 
     /// @notice Bootstrap configuration is one-time, before the fixed cohort is

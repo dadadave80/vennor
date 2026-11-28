@@ -98,10 +98,11 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         address curator_,
         address clearinghouse_,
         IReferenceOracle referenceOracle,
-        VennorTypes.Mandate memory policy
+        VennorTypes.Mandate memory policy,
+        address bootstrapper_
     ) ERC20("Vennor Vault Share", "vVNR") {
         if (
-            address(manager) == address(0) || curator_ == address(0) || clearinghouse_ == address(0)
+            bootstrapper_ == address(0) || address(manager) == address(0) || curator_ == address(0) || clearinghouse_ == address(0)
                 || address(referenceOracle) == address(0) || address(key.hooks) == address(0)
                 || Currency.unwrap(key.currency0) == address(0)
                 || Currency.unwrap(key.currency0) >= Currency.unwrap(key.currency1) || key.tickSpacing <= 0
@@ -120,7 +121,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         curator = curator_;
         clearinghouse = clearinghouse_;
         oracle = address(referenceOracle);
-        bootstrapper = msg.sender;
+        bootstrapper = bootstrapper_;
         _key = key;
         _policy = policy;
         poolId = PoolId.unwrap(key.toId());

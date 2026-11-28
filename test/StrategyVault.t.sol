@@ -167,8 +167,8 @@ abstract contract StrategyVaultFixture is Test {
             sessionBudgetQuote: 1000e6,
             roundingToleranceQuote: 10
         });
-        vaultA = new StrategyVault(manager, key, curatorA, address(executor), referenceOracle, policy);
-        vaultB = new StrategyVault(manager, key, curatorB, address(executor), referenceOracle, policy);
+        vaultA = new StrategyVault(manager, key, curatorA, address(executor), referenceOracle, policy, address(this));
+        vaultB = new StrategyVault(manager, key, curatorB, address(executor), referenceOracle, policy, address(this));
         hook.registerVault(address(vaultA));
         hook.registerVault(address(vaultB));
         hook.seal();
@@ -472,9 +472,9 @@ contract StrategyVaultTest is StrategyVaultFixture {
         wide.minBaseValueBps = 0;
         wide.maxBaseValueBps = 10_000;
         StrategyVault preciseA =
-            new StrategyVault(manager, precisionKey, curatorA, address(executor), referenceOracle, wide);
+            new StrategyVault(manager, precisionKey, curatorA, address(executor), referenceOracle, wide, address(this));
         StrategyVault preciseB =
-            new StrategyVault(manager, precisionKey, curatorB, address(executor), referenceOracle, wide);
+            new StrategyVault(manager, precisionKey, curatorB, address(executor), referenceOracle, wide, address(this));
         precisionHook.registerVault(address(preciseA));
         precisionHook.registerVault(address(preciseB));
         precisionHook.seal();
