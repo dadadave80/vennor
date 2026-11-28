@@ -26,6 +26,7 @@ test_negative_costs_and_invalid_route_are_rejected (test_economics.EconomicTests
 test_same_direction_cannot_claim_crossing_savings (test_economics.EconomicTests.test_same_direction_cannot_claim_crossing_savings) ... ok
 test_full_match_fixture_has_literal_cross_language_result (test_fixtures.FixtureTests.test_full_match_fixture_has_literal_cross_language_result) ... ok
 test_uint256_and_sub_atom_rounding_survive_json_roundtrip (test_fixtures.FixtureTests.test_uint256_and_sub_atom_rounding_survive_json_roundtrip) ... ok
+test_explicit_override_wins_without_forge_on_path (test_forge_resolution.ForgeResolutionTest.test_explicit_override_wins_without_forge_on_path) ... ok
 test_each_stage_loss_and_quote_fee_is_owned_by_its_leg (test_quote_costs.QuoteCostTests.test_each_stage_loss_and_quote_fee_is_owned_by_its_leg) ... ok
 test_fractional_crossing_cost_is_charged_to_quote_seller (test_quote_costs.QuoteCostTests.test_fractional_crossing_cost_is_charged_to_quote_seller) ... ok
 test_invalid_fees_and_budget_shapes_are_rejected (test_quote_costs.QuoteCostTests.test_invalid_fees_and_budget_shapes_are_rejected) ... ok
@@ -43,6 +44,6 @@ test_same_direction_produces_no_internal_liquidity_or_claimed_saving (test_settl
 test_shape_and_unsigned_delivery_validation (test_settlement.SettlementTests.test_shape_and_unsigned_delivery_validation) ... ok
 
 ----------------------------------------------------------------------
-Ran 43 tests in 0.094s
+Ran 44 tests in 0.059s
 
 OK

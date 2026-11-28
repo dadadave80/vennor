@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T05:33:47.089270+00:00",
-  "sourceRevision": "fdc8e84dbc5cad28089090ff873e6c719aa772b8",
-  "sourceTreeDigest": "e1ebdf71a10094c6269f7410be982e60bc9c0076e1c7bbcf06faa386c3ac3797",
+  "project": "Vennor",
+  "generatedAt": "2026-11-28T13:22:07.075524+00:00",
+  "sourceRevision": "66afb5ad158fc59e6d5041618bd65097a42b9ba3",
+  "sourceTreeDigest": "52cf75c010fb2784ac37e229b2739d792526e65ead7549b101a213c90a0aad18",
   "sourceDirty": false,
   "evidenceLevel": "local-canonical-core",
   "tokenScope": "total-vault-entitlement",
@@ -12,7 +13,8 @@
     "exitStatus": 0,
     "solidity": "0.8.26",
     "evm": "cancun",
-    "foundry": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:16:30.033872644Z (1795720590)\nBuild Profile: build",
+    "foundry": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:03:37.081103000Z (1795719817)\nBuild Profile: build",
+    "forgeExecutable": "/tmp/vennor-foundry-1.10.1/forge",
     "coreCommit": "d153b048868a60c2403a3ef5b2301bb247884d46",
     "fork": false,
     "publicDeployment": false,
@@ -29,8 +31,8 @@
     }
   ],
   "summary": {
-    "solidityTestsPassed": 64,
-    "pythonTestsPassed": 43,
+    "solidityTestsPassed": 81,
+    "pythonTestsPassed": 44,
     "fuzzRuns": 512,
     "solidityFuzzProperties": 2,
     "totalSolidityFuzzCases": 1024,
@@ -43,9 +45,9 @@
     "crossFixtures": 77
   },
   "uiVerification": {
-    "sourceCurrent": true,
+    "sourceCurrent": false,
     "artifact": "evidence/ui-verification.json",
-    "sourceUiDigest": "5525d96d1d97491efc8abac671103d2a351e541c3f3a5b6a66575e3ebbcdd7ac"
+    "sourceUiDigest": null
   },
   "scenarios": [
     {
@@ -53,7 +55,7 @@
       "afterA1": "41998799998",
       "afterB0": "20799999999999999998",
       "afterB1": "38399999998",
-      "batchId": "0xbdaed69d7fd986a440ba4188f8c55009f3522f0b9ee6820e20f79d3d9b62a258",
+      "batchId": "0x7b0e35c6c78c442c57a45164482f96dce742c08736b76e40e20ce7860f9a3024",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -67,7 +69,7 @@
       "externalSold0": "200000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1720028,
+      "gasUsed": 1721621,
       "grossRequestedBase0": "1800000000000000000",
       "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
       "id": "crossed",
@@ -134,7 +136,7 @@
       "afterA1": "41993999998",
       "afterB0": "20797599999999999998",
       "afterB1": "38399999998",
-      "batchId": "0xb73b1c4a74a37172961729358c2d66dd58144ce016d199b3ee7ce6c8053a85f1",
+      "batchId": "0x13b79577faad90de1d637665957a47ac7c9dd5024bb997449d62a486b8d2eec6",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -148,7 +150,7 @@
       "externalSold0": "1000000000000000000",
       "externalSold1": "1600000000",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1714663,
+      "gasUsed": 1716173,
       "grossRequestedBase0": "1800000000000000000",
       "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
       "id": "crossing-disabled",
@@ -215,7 +217,7 @@
       "afterA1": "41993999998",
       "afterB0": "19499999999999999998",
       "afterB1": "40996999998",
-      "batchId": "0x7c4762a0ea80d1211c67cb1ef150b80d12987f9a60ff5619d31979060b97bc42",
+      "batchId": "0x7998f11312ca755ac7fc460217b0019e4ec6855907f464e16540bf38d835112b",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -229,7 +231,7 @@
       "externalSold0": "1500000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1660082,
+      "gasUsed": 1661598,
       "grossRequestedBase0": "1500000000000000000",
       "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
       "id": "same-direction-enabled",
@@ -296,7 +298,7 @@
       "afterA1": "41993999998",
       "afterB0": "19499999999999999998",
       "afterB1": "40996999998",
-      "batchId": "0xf2cbf827532837f282072999df4f2d24d1efa7bb2292615cc3c3700a02afa5a5",
+      "batchId": "0xb0069d4c5905a8abfd5986f91817c3d168842fd92fa821fec59ed045c3ae11bd",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -310,7 +312,7 @@
       "externalSold0": "1500000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1660013,
+      "gasUsed": 1661523,
       "grossRequestedBase0": "1500000000000000000",
       "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
       "id": "same-direction-disabled",
@@ -374,6 +376,27 @@
     }
   ],
   "gates": [
+    {
+      "id": "S1",
+      "label": "Standalone settlement with an unavailable peer",
+      "status": "pass",
+      "test": "test_singleAfterPeerClosedDoesNotTouchPeer(), test_singleBWhileAPaused()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
+    {
+      "id": "S2",
+      "label": "Shared nonce and authenticated callback mode",
+      "status": "pass",
+      "test": "test_singleThenPairReplayFails(), test_pairThenSingleReplayFails(), test_modeSubstitutionRejectedInBothDirections()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
+    {
+      "id": "S3",
+      "label": "Standalone rollback and exit invalidation",
+      "status": "pass",
+      "test": "test_lateLiquidityFailureRollsBackSingle(), test_partialExitInvalidatesSignedSingle()",
+      "detail": "Local canonical-core test evidence; see full acceptance checklist for scope."
+    },
     {
       "id": "N1",
       "label": "Actual native v4 ranges change",
@@ -510,7 +533,7 @@
     {
       "id": "B2",
       "label": "Generated provenance and verified evidence interface",
-      "status": "pass",
+      "status": "pending",
       "test": "evidence/ui-verification.json",
       "detail": "UI source hashes match its recorded desktop/mobile, interaction, receipt and precision checks. The tested-record hash is retained separately from this regenerated receipt."
     }
@@ -549,6 +572,11 @@
       "status": "Success",
       "reason": null
     },
+    "testContractCuratorAuthorizesStandaloneTransition()": {
+      "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
+      "status": "Success",
+      "reason": null
+    },
     "testInvalidContractCuratorSignatureIsRejected()": {
       "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
       "status": "Success",
@@ -576,41 +604,6 @@
     },
     "testZeroPriceRejected()": {
       "suite": "test/CrossingMath.t.sol:CrossingMathTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_directPeripheryCannotInstallNativePositionUsingSpoofedHookData()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_hookDataCannotAuthorizeUnregisteredSender()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_initializerCannotAddThirdVaultAfterSeal()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_onlyPoolManagerCanCallHooks()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_onlyRegisteredPoolCanUseVaultContext()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_registeredVaultStillNeedsExactArmedContext()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
-      "status": "Success",
-      "reason": null
-    },
-    "test_registrySealsExactlyTwoVaults()": {
-      "suite": "test/MandateHook.t.sol:MandateHookTest",
       "status": "Success",
       "reason": null
     },
@@ -744,6 +737,81 @@
       "status": "Success",
       "reason": null
     },
+    "testSingleRejectsTokenCallbackReentry()": {
+      "suite": "test/Reentrancy.t.sol:ReentrancyTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_fillAndCostLimits()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_lateLiquidityFailureRollsBackSingle()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_modeSubstitutionRejectedInBothDirections()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_pairThenSingleReplayFails()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_partialExitInvalidatesSignedSingle()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_rangeAndAllowance()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_remainingBudgetBindsAfterPriorSingleAndRollsBackFiniteAllowance()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_singleAfterPeerClosedDoesNotTouchPeer()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_singleBWhileAPaused()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_singleThenPairReplayFails()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_staleEpochAndReference()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_vaultAndPriceBounds()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_wrongSignerDomainAndCancellation()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_zeroTradeRecenter()": {
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "status": "Success",
+      "reason": null
+    },
     "testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)": {
       "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
       "status": "Success",
@@ -841,6 +909,46 @@
     },
     "test_unexplainedLossAboveRoundingAllowanceReverts()": {
       "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_newDomainRejectsLegacyMandateSignature()": {
+      "suite": "test/VennorDomain.t.sol:VennorDomainTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_directPeripheryCannotInstallNativePositionUsingSpoofedHookData()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_hookDataCannotAuthorizeUnregisteredSender()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_initializerCannotAddThirdVaultAfterSeal()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_onlyPoolManagerCanCallHooks()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_onlyRegisteredPoolCanUseVaultContext()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_registeredVaultStillNeedsExactArmedContext()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "status": "Success",
+      "reason": null
+    },
+    "test_registrySealsExactlyTwoVaults()": {
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
       "status": "Success",
       "reason": null
     }

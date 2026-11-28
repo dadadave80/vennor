@@ -1,0 +1,405 @@
+No files changed, compilation skipped
+
+Ran 1 test for test/SingleSettlement.t.sol:SingleSettlementTest
+[PASS] test_singleAfterPeerClosedDoesNotTouchPeer() (gas: 1565147)
+Traces:
+  [1847852] SingleSettlementTest::test_singleAfterPeerClosedDoesNotTouchPeer()
+    ├─ [0] VM::prank(0x0000000000000000000000000000000000002222)
+    │   └─ ← [Return]
+    ├─ [491165] StrategyVault::exit(1000000000000000000 [1e18], 0x0000000000000000000000000000000000002222, 0, 0)
+    │   ├─ [313387] PoolManager::unlock(0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000de0b6b3a7640000)
+    │   │   ├─ [311174] StrategyVault::unlockCallback(0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000de0b6b3a7640000)
+    │   │   │   ├─ [43342] PoolManager::modifyLiquidity(PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   ├─ [11073] VennorHook::beforeRemoveLiquidity(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   ├─ [1773] StrategyVault::hookContext() [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] HookContext({ armed: true, mode: 3, sessionId: 0x1d4854f5a96154fbbf6ab80ffd42d649ff645c4c4f8b122055703cef67f4b825, lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    │   │   │   │   │   └─ ← [Return] 0x21d0ee70
+    │   │   │   │   ├─ emit ModifyLiquidity(id: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, sender: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000)
+    │   │   │   │   └─ ← [Return] 0, 0
+    │   │   │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 910261466410602508 [9.102e17]
+    │   │   │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 0
+    │   │   │   ├─ [38663] PoolManager::modifyLiquidity(PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   ├─ [5073] VennorHook::beforeRemoveLiquidity(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   ├─ [1773] StrategyVault::hookContext() [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] HookContext({ armed: true, mode: 3, sessionId: 0x1d4854f5a96154fbbf6ab80ffd42d649ff645c4c4f8b122055703cef67f4b825, lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    │   │   │   │   │   └─ ← [Return] 0x21d0ee70
+    │   │   │   │   ├─ emit ModifyLiquidity(id: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, sender: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000)
+    │   │   │   │   └─ ← [Return] 6495901412111645123793337403434681958569489371613723856895 [6.495e57], 0
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 910261466410602508 [9.102e17]
+    │   │   │   ├─ [12284] PoolManager::take(NativeTestToken: [0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9], StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 19089738533589397491 [1.908e19])
+    │   │   │   │   ├─ [10552] NativeTestToken::transfer(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 19089738533589397491 [1.908e19])
+    │   │   │   │   │   ├─ emit Transfer(from: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], to: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], amount: 19089738533589397491 [1.908e19])
+    │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   └─ ← [Stop]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 0
+    │   │   │   ├─ [29384] PoolManager::take(NativeTestToken: [0xF62849F9A0B5Bf2913b396098F7c7019b51A820a], StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 39999999999 [3.999e10])
+    │   │   │   │   ├─ [27652] NativeTestToken::transfer(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 39999999999 [3.999e10])
+    │   │   │   │   │   ├─ emit Transfer(from: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], to: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], amount: 39999999999 [3.999e10])
+    │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   └─ ← [Stop]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   │   │   └─ ← [Return] 0x000000000000000000000000000000000000000000000001158e460913cfffff00000000000000000000000000000000000000000000000000000009502f8fff
+    │   │   └─ ← [Return] 0x000000000000000000000000000000000000000000000001158e460913cfffff00000000000000000000000000000000000000000000000000000009502f8fff
+    │   ├─ emit Transfer(from: 0x0000000000000000000000000000000000002222, to: 0x0000000000000000000000000000000000000000, amount: 1000000000000000000 [1e18])
+    │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   ├─ [2537] NativeTestToken::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [22852] NativeTestToken::transfer(0x0000000000000000000000000000000000002222, 19999999999999999999 [1.999e19])
+    │   │   ├─ emit Transfer(from: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], to: 0x0000000000000000000000000000000000002222, amount: 19999999999999999999 [1.999e19])
+    │   │   └─ ← [Return] true
+    │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [537] NativeTestToken::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   ├─ [2537] NativeTestToken::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [22852] NativeTestToken::transfer(0x0000000000000000000000000000000000002222, 39999999999 [3.999e10])
+    │   │   ├─ emit Transfer(from: StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], to: 0x0000000000000000000000000000000000002222, amount: 39999999999 [3.999e10])
+    │   │   └─ ← [Return] true
+    │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [537] NativeTestToken::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   ├─ emit Redeemed(account: 0x0000000000000000000000000000000000002222, receiver: 0x0000000000000000000000000000000000002222, shares: 1000000000000000000 [1e18], amount0: 19999999999999999999 [1.999e19], amount1: 39999999999 [3.999e10])
+    │   └─ ← [Return] 19999999999999999999 [1.999e19], 39999999999 [3.999e10]
+    ├─ [13504] StrategyVault::totalAssets() [staticcall]
+    │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   └─ ← [Return] 0, 0
+    ├─ [5120] StrategyVault::sessionReference() [staticcall]
+    │   └─ ← [Return] 0, 0, 0
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [6952] PoolManager::extsload(0xbfa493947a62ccdc544f702420569706306b878c8df497835e6cc693d442cbbf, 3) [staticcall]
+    │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    ├─ [2945] StrategyVault::phase() [staticcall]
+    │   └─ ← [Return] 2
+    ├─ [2744] StrategyVault::managementPaused() [staticcall]
+    │   └─ ← [Return] false
+    ├─ [2820] StrategyVault::positionEpoch() [staticcall]
+    │   └─ ← [Return] 2
+    ├─ [2514] StrategyVault::lastRebalanceAt() [staticcall]
+    │   └─ ← [Return] 1800000011 [1.8e9]
+    ├─ [2446] StrategyVault::remainingBudgetQuote() [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2402] StrategyVault::totalSupply() [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2815] StrategyVault::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [11773] StrategyVault::hookContext() [staticcall]
+    │   └─ ← [Return] HookContext({ armed: false, mode: 0, sessionId: 0x0000000000000000000000000000000000000000000000000000000000000000, lower: 0, upper: 0, liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    ├─ [2580] PairClearinghouse::nonceUsed(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 1) [staticcall]
+    │   └─ ← [Return] false
+    ├─ [255] StrategyVault::policyHash() [staticcall]
+    │   └─ ← [Return] 0xab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff4
+    ├─ [2820] StrategyVault::positionEpoch() [staticcall]
+    │   └─ ← [Return] 1
+    ├─ [2537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   └─ ← [Return] 960000000000000000000 [9.6e20]
+    ├─ [2537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   └─ ← [Return] 1920000000000 [1.92e12]
+    ├─ [0] VM::recordLogs()
+    │   └─ ← [Return]
+    ├─ [2210] PairClearinghouse::hashIntent(Intent({ vault: 0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF, poolId: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, policyHash: 0xab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff4, positionEpoch: 1, nonce: 1, validAfter: 1800000072 [1.8e9], deadline: 1800000672 [1.8e9], lower: -201660 [-2.016e5], upper: -199260 [-1.992e5], sellToken0: true, sellAmount: 1000000000000000000 [1e18], minBuyAmount: 1990000000 [1.99e9], minLiquidity: 1, maxActionCostQuote: 100000000 [1e8], maxExplicitFeeQuote: 5000000 [5e6], minPriceWad: 2000000000 [2e9], maxPriceWad: 2000000000 [2e9] })) [staticcall]
+    │   └─ ← [Return] 0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9
+    ├─ [0] VM::sign("<pk>", 0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9) [staticcall]
+    │   └─ ← [Return] 27, 0x509a285a1f6f1543c8a5c51a41c45b07fef6dd3e9a45185dc0d04795d551f628, 0x24ef12d8230f249ea1a1cb43d994e1f397492ef2f7b975cfb42542a1e18a7826
+    ├─ [922360] PairClearinghouse::executeSingle(Intent({ vault: 0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF, poolId: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, policyHash: 0xab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff4, positionEpoch: 1, nonce: 1, validAfter: 1800000072 [1.8e9], deadline: 1800000672 [1.8e9], lower: -201660 [-2.016e5], upper: -199260 [-1.992e5], sellToken0: true, sellAmount: 1000000000000000000 [1e18], minBuyAmount: 1990000000 [1.99e9], minLiquidity: 1, maxActionCostQuote: 100000000 [1e8], maxExplicitFeeQuote: 5000000 [5e6], minPriceWad: 2000000000 [2e9], maxPriceWad: 2000000000 [2e9] }), 0x509a285a1f6f1543c8a5c51a41c45b07fef6dd3e9a45185dc0d04795d551f62824ef12d8230f249ea1a1cb43d994e1f397492ef2f7b975cfb42542a1e18a78261b, SingleFillPlan({ residualBuy: 1995000000 [1.995e9], feeQuote: 0 }))
+    │   ├─ [497] StrategyVault::poolId() [staticcall]
+    │   │   └─ ← [Return] 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe
+    │   ├─ [255] StrategyVault::policyHash() [staticcall]
+    │   │   └─ ← [Return] 0xab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff4
+    │   ├─ [958] StrategyVault::curator() [staticcall]
+    │   │   └─ ← [Return] 0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7
+    │   ├─ [3000] PRECOMPILES::ecrecover(0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9, 27, 36457400834196631887106384841464989923980083092857384642583429839468717274664, 16705669055954505866900776215166129059914218686505837622174614554237372889126) [staticcall]
+    │   │   └─ ← [Return] 0xe05fcC23807536bEe418f142D19fa0d21BB0cfF7
+    │   ├─ [102786] StrategyVault::beginSession(0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, 1)
+    │   │   ├─ [4406] NativeTestOracle::read() [staticcall]
+    │   │   │   └─ ← [Return] 2000000000 [2e9], -200312 [-2.003e5], 1800000000 [1.8e9]
+    │   │   ├─ [2378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   └─ ← [Stop]
+    │   ├─ [724685] PoolManager::unlock(0x0000000000000000000000000000000000000000000000000000000000000001e695d776bc0298e816c05b39d38809f68500bb34be98ea9cb6423672c376cd26000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbffad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbeab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006b49d248000000000000000000000000000000000000000000000000000000006b49d4a0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcec44fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf5a400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000769cfd8000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000005f5e10000000000000000000000000000000000000000000000000000000000004c4b40000000000000000000000000000000000000000000000000000000007735940000000000000000000000000000000000000000000000000000000000773594000000000000000000000000000000000000000000000000000000000076e948c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496)
+    │   │   ├─ [722387] PairClearinghouse::unlockCallback(0x0000000000000000000000000000000000000000000000000000000000000001e695d776bc0298e816c05b39d38809f68500bb34be98ea9cb6423672c376cd26000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbffad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbeab096d431274e5d3e3d4c131a726064aa2c8858212a68149ca6ff25b3d395ff400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000006b49d248000000000000000000000000000000000000000000000000000000006b49d4a0fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcec44fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf5a400000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000769cfd8000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000005f5e10000000000000000000000000000000000000000000000000000000000004c4b40000000000000000000000000000000000000000000000000000000007735940000000000000000000000000000000000000000000000000000000000773594000000000000000000000000000000000000000000000000000000000076e948c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496)
+    │   │   │   ├─ [1120] StrategyVault::sessionReference() [staticcall]
+    │   │   │   │   └─ ← [Return] 2000000000 [2e9], -200312 [-2.003e5], 1800000000 [1.8e9]
+    │   │   │   ├─ [388464] StrategyVault::prepareRebalance()
+    │   │   │   │   ├─ [41309] PoolManager::modifyLiquidity(PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   ├─ [11040] VennorHook::beforeRemoveLiquidity(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   │   ├─ [1773] StrategyVault::hookContext() [staticcall]
+    │   │   │   │   │   │   │   └─ ← [Return] HookContext({ armed: true, mode: 2, sessionId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    │   │   │   │   │   │   └─ ← [Return] 0x21d0ee70
+    │   │   │   │   │   ├─ emit ModifyLiquidity(id: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, sender: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000)
+    │   │   │   │   │   └─ ← [Return] 0, 0
+    │   │   │   │   ├─ [49943] PoolManager::modifyLiquidity(PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   ├─ [5040] VennorHook::beforeRemoveLiquidity(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   │   ├─ [1773] StrategyVault::hookContext() [staticcall]
+    │   │   │   │   │   │   │   └─ ← [Return] HookContext({ armed: true, mode: 2, sessionId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    │   │   │   │   │   │   └─ ← [Return] 0x21d0ee70
+    │   │   │   │   │   ├─ emit ModifyLiquidity(id: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, sender: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], tickLower: -201540 [-2.015e5], tickUpper: -199140 [-1.991e5], liquidityDelta: -15010271897023454 [-1.501e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000)
+    │   │   │   │   │   └─ ← [Return] 6495901412111645123793337403434681958569489371613723856895 [6.495e57], 0
+    │   │   │   │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 910261466410602508 [9.102e17]
+    │   │   │   │   ├─ [12284] PoolManager::take(NativeTestToken: [0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9], StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 19089738533589397491 [1.908e19])
+    │   │   │   │   │   ├─ [10552] NativeTestToken::transfer(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 19089738533589397491 [1.908e19])
+    │   │   │   │   │   │   ├─ emit Transfer(from: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], to: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], amount: 19089738533589397491 [1.908e19])
+    │   │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   │   └─ ← [Stop]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   │   │   │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0
+    │   │   │   │   ├─ [29384] PoolManager::take(NativeTestToken: [0xF62849F9A0B5Bf2913b396098F7c7019b51A820a], StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 39999999999 [3.999e10])
+    │   │   │   │   │   ├─ [27652] NativeTestToken::transfer(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 39999999999 [3.999e10])
+    │   │   │   │   │   │   ├─ emit Transfer(from: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], to: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], amount: 39999999999 [3.999e10])
+    │   │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   │   └─ ← [Stop]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19], 39999999999 [3.999e10]
+    │   │   │   ├─ [892] StrategyVault::token1() [staticcall]
+    │   │   │   │   └─ ← [Return] NativeTestToken: [0xF62849F9A0B5Bf2913b396098F7c7019b51A820a]
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   └─ ← [Return] 39999999999 [3.999e10]
+    │   │   │   ├─ [9996] NativeTestToken::transferFrom(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 1995000000 [1.995e9])
+    │   │   │   │   ├─ emit Transfer(from: SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], to: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], amount: 1995000000 [1.995e9])
+    │   │   │   │   └─ ← [Return] true
+    │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   └─ ← [Return] 41994999999 [4.199e10]
+    │   │   │   ├─ [17549] StrategyVault::paySettlement(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], 1000000000000000000 [1e18], 0)
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 19999999999999999999 [1.999e19]
+    │   │   │   │   ├─ [2537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 960000000000000000000 [9.6e20]
+    │   │   │   │   ├─ [5752] NativeTestToken::transfer(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], 1000000000000000000 [1e18])
+    │   │   │   │   │   ├─ emit Transfer(from: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], to: SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], amount: 1000000000000000000 [1e18])
+    │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 18999999999999999999 [1.899e19]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 961000000000000000000 [9.61e20]
+    │   │   │   │   └─ ← [Stop]
+    │   │   │   ├─ [224642] StrategyVault::addPosition(-201660 [-2.016e5], -199260 [-1.992e5], 1)
+    │   │   │   │   ├─ [378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 18999999999999999999 [1.899e19]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 41994999999 [4.199e10]
+    │   │   │   │   ├─ [101223] PoolManager::modifyLiquidity(PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201660 [-2.016e5], tickUpper: -199260 [-1.992e5], liquidityDelta: 14399538745733812 [1.439e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   ├─ [5065] VennorHook::beforeAddLiquidity(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], PoolKey({ currency0: 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9, currency1: 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a, fee: 3000, tickSpacing: 60, hooks: 0xbE95629FDAB35C01961005B800D006979C782A00 }), ModifyLiquidityParams({ tickLower: -201660 [-2.016e5], tickUpper: -199260 [-1.992e5], liquidityDelta: 14399538745733812 [1.439e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 }), 0x)
+    │   │   │   │   │   │   ├─ [1773] StrategyVault::hookContext() [staticcall]
+    │   │   │   │   │   │   │   └─ ← [Return] HookContext({ armed: true, mode: 2, sessionId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, lower: -201660 [-2.016e5], upper: -199260 [-1.992e5], liquidityDelta: 14399538745733812 [1.439e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    │   │   │   │   │   │   └─ ← [Return] 0x259982e5
+    │   │   │   │   │   ├─ emit ModifyLiquidity(id: 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, sender: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], tickLower: -201660 [-2.016e5], tickUpper: -199260 [-1.992e5], liquidityDelta: 14399538745733812 [1.439e16], salt: 0x0000000000000000000000000000000000000000000000000000000000000000)
+    │   │   │   │   │   └─ ← [Return] -5609763497491565167415459937993041903123590708993357043903 [-5.609e57], 0
+    │   │   │   │   ├─ [2002] PoolManager::sync(NativeTestToken: [0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9])
+    │   │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] 2
+    │   │   │   │   │   └─ ← [Stop]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 18999999999999999999 [1.899e19]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2
+    │   │   │   │   ├─ [2952] NativeTestToken::transfer(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], 16485613251876031185 [1.648e19])
+    │   │   │   │   │   ├─ emit Transfer(from: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], to: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], amount: 16485613251876031185 [1.648e19])
+    │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2514386748123968814 [2.514e18]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 16485613251876031187 [1.648e19]
+    │   │   │   │   ├─ [2728] PoolManager::settle()
+    │   │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] 16485613251876031187 [1.648e19]
+    │   │   │   │   │   └─ ← [Return] 16485613251876031185 [1.648e19]
+    │   │   │   │   ├─ [2002] PoolManager::sync(NativeTestToken: [0xF62849F9A0B5Bf2913b396098F7c7019b51A820a])
+    │   │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] 2
+    │   │   │   │   │   └─ ← [Stop]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 41994999999 [4.199e10]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2
+    │   │   │   │   ├─ [2952] NativeTestToken::transfer(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], 41994999999 [4.199e10])
+    │   │   │   │   │   ├─ emit Transfer(from: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], to: PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f], amount: 41994999999 [4.199e10])
+    │   │   │   │   │   └─ ← [Return] true
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 41995000001 [4.199e10]
+    │   │   │   │   ├─ [2728] PoolManager::settle()
+    │   │   │   │   │   ├─ [537] NativeTestToken::balanceOf(PoolManager: [0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f]) [staticcall]
+    │   │   │   │   │   │   └─ ← [Return] 41995000001 [4.199e10]
+    │   │   │   │   │   └─ ← [Return] 41994999999 [4.199e10]
+    │   │   │   │   └─ ← [Return] 14399538745733812 [1.439e16]
+    │   │   │   ├─ [42809] StrategyVault::finishSession(5000000 [5e6], 2000000000 [2e9], 79999999998 [7.999e10], 100000000 [1e8])
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2514386748123968814 [2.514e18]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0
+    │   │   │   │   ├─ [378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   │   │   ├─ [952] PoolManager::extsload(0x4d55c64c3b63de680398ca6c7cd6b829bd49ac329846b17cd2881afa20f3b91d, 3) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000033284ddfde72b4, 0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11d, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0xc79704cdc90003dc6cf61c4416a33746934eb9b23335875dd17c50ddc45c9476, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0xdebf134ed09d0363519ef6879c408edc578e05fdbae0403a502b533fd558748c, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2514386748123968814 [2.514e18]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0
+    │   │   │   │   ├─ emit SessionFinished(batchId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, chargedCostQuote: 5000001 [5e6], remainingBudgetQuote: 994999999 [9.949e8], positionEpoch: 2)
+    │   │   │   │   └─ ← [Return] 5000001 [5e6]
+    │   │   │   ├─ [17518] StrategyVault::totalAssets() [staticcall]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 2514386748123968814 [2.514e18]
+    │   │   │   │   ├─ [537] NativeTestToken::balanceOf(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF]) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0
+    │   │   │   │   ├─ [378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   │   │   ├─ [952] PoolManager::extsload(0x4d55c64c3b63de680398ca6c7cd6b829bd49ac329846b17cd2881afa20f3b91d, 3) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000033284ddfde72b4, 0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11d, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0xc79704cdc90003dc6cf61c4416a33746934eb9b23335875dd17c50ddc45c9476, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [777] PoolManager::extsload(0xdebf134ed09d0363519ef6879c408edc578e05fdbae0403a502b533fd558748c, 2) [staticcall]
+    │   │   │   │   │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    │   │   │   │   ├─ [378] PoolManager::extsload(0x886cf1252a7860e0911222b1deb6c34325417cd951e37af4b5362f4c7b9dc11c) [staticcall]
+    │   │   │   │   │   └─ ← [Return] 0x000000000bb8000000fcf18800000000000000000002ee4cc6d5cdcef8c522f2
+    │   │   │   │   └─ ← [Return] 18999999999999999998 [1.899e19], 41994999998 [4.199e10]
+    │   │   │   ├─ emit VaultSettled(batchId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, vault: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], nonce: 1, sold: 1000000000000000000 [1e18], matchedSell: 0, matchedBuy: 0, residualSell: 1000000000000000000 [1e18], residualBuy: 1995000000 [1.995e9], explicitFeeQuote: 0, chargedCostQuote: 5000001 [5e6], before0: 19999999999999999999 [1.999e19], before1: 39999999999 [3.999e10], after0: 18999999999999999998 [1.899e19], after1: 41994999998 [4.199e10], liquidity: 14399538745733812 [1.439e16])
+    │   │   │   ├─ emit SingleSettled(batchId: 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, vault: StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], solver: SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496], priceWad: 2000000000 [2e9])
+    │   │   │   └─ ← [Return] 0x
+    │   │   └─ ← [Return] 0x
+    │   └─ ← [Return] 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e
+    ├─ [0] VM::getRecordedLogs()
+    │   └─ ← [Return] [([0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec, 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcecbcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf61c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f), ([0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec, 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcecbcfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf61cffffffffffffffffffffffffffffffffffffffffffffffffffcaac3cbb988c220000000000000000000000000000000000000000000000000000000000000000, 0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x0000000000000000000000005615deb798bb3e4dfa0139dfa1b3d433cc23b72f, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0x00000000000000000000000000000000000000000000000108ec600df5aeaff3, 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x0000000000000000000000005615deb798bb3e4dfa0139dfa1b3d433cc23b72f, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0x00000000000000000000000000000000000000000000000000000009502f8fff, 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0x0000000000000000000000000000000000000000000000000000000076e948c0, 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496], 0x0000000000000000000000000000000000000000000000000de0b6b3a7640000, 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9), ([0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec, 0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcec44fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffcf5a40000000000000000000000000000000000000000000000000033284ddfde72b40000000000000000000000000000000000000000000000000000000000000000, 0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x0000000000000000000000005615deb798bb3e4dfa0139dfa1b3d433cc23b72f], 0x000000000000000000000000000000000000000000000000e4c8a9e8768b0ad1, 0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9), ([0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x0000000000000000000000005615deb798bb3e4dfa0139dfa1b3d433cc23b72f], 0x00000000000000000000000000000000000000000000000000000009c718d8bf, 0xF62849F9A0B5Bf2913b396098F7c7019b51A820a), ([0x581621c18d93ff82f95c8e834bb737c54364872940e7223fed881ff386de164b, 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e], 0x00000000000000000000000000000000000000000000000000000000004c4b41000000000000000000000000000000000000000000000000000000003b4e7ebf0000000000000000000000000000000000000000000000000000000000000002, 0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF), ([0x9be7c1e038176c47b3cb9f66bedfe086c5113fb9b4c75c862c987cf71494a28a, 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff], 0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000de0b6b3a7640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000076e948c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004c4b41000000000000000000000000000000000000000000000001158e460913cfffff00000000000000000000000000000000000000000000000000000009502f8fff00000000000000000000000000000000000000000000000107ad8f556c6bfffe00000000000000000000000000000000000000000000000000000009c718d8be0000000000000000000000000000000000000000000000000033284ddfde72b4, 0x2e234DAe75C793f67A35089C9d99245E1C58470b), ([0x59654fe2a96e2a169c436e74ec25fc3df3b9bd25b188b66944d6e090fa89feb1, 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496], 0x0000000000000000000000000000000000000000000000000000000077359400, 0x2e234DAe75C793f67A35089C9d99245E1C58470b)]
+    ├─ [0] VM::assertEq(0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1, 1) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1000000000000000000 [1e18], 1000000000000000000 [1e18]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0, 0) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0, 0) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1000000000000000000 [1e18], 1000000000000000000 [1e18]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1995000000 [1.995e9], 1995000000 [1.995e9]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e, 0x483b8793fa47fb93ceaa82d2e3e37dd786ebc832fd0bd8f50199ab0c3898115e) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff, 0x000000000000000000000000d6bbde9174b1cdaa358d2cf4d57d1a9f7178fbff) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0x59654fe2a96e2a169c436e74ec25fc3df3b9bd25b188b66944d6e090fa89feb1, 0x59654fe2a96e2a169c436e74ec25fc3df3b9bd25b188b66944d6e090fa89feb1) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496, 0x0000000000000000000000007fa9385be102ac3eac297483dd6233d62b3e1496) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(2000000000 [2e9], 2000000000 [2e9]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1, 1) [staticcall]
+    │   └─ ← [Return]
+    ├─ [0] VM::assertEq(1, 1) [staticcall]
+    │   └─ ← [Return]
+    ├─ [2537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   └─ ← [Return] 961000000000000000000 [9.61e20]
+    ├─ [0] VM::assertEq(961000000000000000000 [9.61e20], 961000000000000000000 [9.61e20]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [2537] NativeTestToken::balanceOf(SingleSettlementTest: [0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496]) [staticcall]
+    │   └─ ← [Return] 1918005000000 [1.918e12]
+    ├─ [0] VM::assertEq(1918005000000 [1.918e12], 1918005000000 [1.918e12]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201660 [-2.016e5], upper: -199260 [-1.992e5], liquidity: 14399538745733812 [1.439e16] })
+    ├─ [0] VM::assertEq(-201660 [-2.016e5], -201660 [-2.016e5]) [staticcall]
+    │   └─ ← [Return]
+    ├─ [2820] StrategyVault::positionEpoch() [staticcall]
+    │   └─ ← [Return] 2
+    ├─ [0] VM::assertEq(2, 2) [staticcall]
+    │   └─ ← [Return]
+    ├─ [2580] PairClearinghouse::nonceUsed(StrategyVault: [0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF], 1) [staticcall]
+    │   └─ ← [Return] true
+    ├─ [0] VM::assertTrue(true) [staticcall]
+    │   └─ ← [Return]
+    ├─ [13504] StrategyVault::totalAssets() [staticcall]
+    │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   │   └─ ← [Return] 0
+    │   └─ ← [Return] 0, 0
+    ├─ [5120] StrategyVault::sessionReference() [staticcall]
+    │   └─ ← [Return] 0, 0, 0
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [6952] PoolManager::extsload(0xbfa493947a62ccdc544f702420569706306b878c8df497835e6cc693d442cbbf, 3) [staticcall]
+    │   └─ ← [Return] [0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000, 0x0000000000000000000000000000000000000000000000000000000000000000]
+    ├─ [2945] StrategyVault::phase() [staticcall]
+    │   └─ ← [Return] 2
+    ├─ [2744] StrategyVault::managementPaused() [staticcall]
+    │   └─ ← [Return] false
+    ├─ [2820] StrategyVault::positionEpoch() [staticcall]
+    │   └─ ← [Return] 2
+    ├─ [2514] StrategyVault::lastRebalanceAt() [staticcall]
+    │   └─ ← [Return] 1800000011 [1.8e9]
+    ├─ [2446] StrategyVault::remainingBudgetQuote() [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2402] StrategyVault::totalSupply() [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2815] StrategyVault::balanceOf(0x0000000000000000000000000000000000002222) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2758] StrategyVault::position() [staticcall]
+    │   └─ ← [Return] Position({ lower: -201540 [-2.015e5], upper: -199140 [-1.991e5], liquidity: 0 })
+    ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [2537] NativeTestToken::balanceOf(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9]) [staticcall]
+    │   └─ ← [Return] 0
+    ├─ [11773] StrategyVault::hookContext() [staticcall]
+    │   └─ ← [Return] HookContext({ armed: false, mode: 0, sessionId: 0x0000000000000000000000000000000000000000000000000000000000000000, lower: 0, upper: 0, liquidityDelta: 0, salt: 0x0000000000000000000000000000000000000000000000000000000000000000 })
+    ├─ [2580] PairClearinghouse::nonceUsed(StrategyVault: [0x15cF58144EF33af1e14b5208015d11F9143E27b9], 1) [staticcall]
+    │   └─ ← [Return] false
+    ├─ [0] VM::assertEq(0xf3b594574966da841fb6d5d4cd93aa1ae44ff56c7b63f6a2657ac248c503870f, 0xf3b594574966da841fb6d5d4cd93aa1ae44ff56c7b63f6a2657ac248c503870f) [staticcall]
+    │   └─ ← [Return]
+    └─ ← [Return]
+
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 11.30ms (982.96µs CPU time)
+
+Ran 1 test suite in 14.41ms (11.30ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
