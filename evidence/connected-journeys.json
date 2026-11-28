@@ -1,16 +1,16 @@
 {
   "chainId": 31337,
-  "blockHash": "0xc7b923f31ae5dd41793116e75af641e528d2a9e76118004cb42b3395892c66c9",
-  "sourceRevision": "1c87c1011995f8f70705b207878c24c3cdfc4cd1",
+  "blockHash": "0x0e8253a0e501e11e9bd8e76c32c4cfff2d1350189ef54af4443e2c4e55fdf5e7",
+  "sourceRevision": "0baef3545e4ca94faa2c34a4770da5a3cbfcf250",
   "sourceDirty": false,
   "environment": "ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle",
   "lp": {
     "chainId": 31337,
-    "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+    "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
     "account": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    "deposit": "0xa842c639d156f7638dc057670f8b49a8031b9416c72d4b9e172ee42ac93fc841",
-    "activation": "0x634bbbd4fcf54bfd263bc1a5e91e9a33fbef8be12ebd2d0b0fa3ce5a11109c03",
-    "withdrawal": "0x3a21d7459b515d82aa5660c76e648d447bc4f5bc16687d28ec71fa3cb1514859",
+    "deposit": "0x608f0bc675213c8361a73d3dfc994938112e20dda5219ac1d6f1ba0f8560b375",
+    "activation": "0xdb9e97b0fc28e35146fba823254db4d7490d6e4b9c1e50b211869783637e9b9e",
+    "withdrawal": "0xbb18179ad523aa67968ddefccf2a02a888240916b5bc718df360574395697b0e",
     "minima": [
       "999999999999999091",
       "1999999999"
@@ -29,25 +29,25 @@
     "pair": {
       "mode": "paired",
       "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
-      "transaction": "0x9ceb0685ca551dbb76dfcccbf4e6287a9ebd6d39d8a8ec24a3cb9b887e649135",
-      "networkFeeWei": "1293922487663646",
+      "transaction": "0xc9043575ecdae9ef35812f333d8b63ac07adc22c2d5b902cf69631af716c81f5",
+      "networkFeeWei": "1293892831682842",
       "approvals": [
         {
           "token": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
           "amount": "199700000",
-          "transaction": "0x4100c9a074803a962020fc6460cab787509ad18a40d5c0b73df1ca86ef09a6b4"
+          "transaction": "0xf7eb5e55fd4b55d1b55d3f1f12b9f1845d830bf4caad815e9add7032529c2039"
         }
       ],
       "legs": [
         {
-          "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
           "nonce": "41",
           "sold": "199999999999999999",
           "matchedSell": "99999999500000000",
           "residualSell": "100000000499999999"
         },
         {
-          "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "vault": "0x87161c96ad046Fc381b503B147d0C7DF5E1A6956",
           "nonce": "42",
           "sold": "199999999",
           "matchedSell": "199999999",
@@ -55,25 +55,25 @@
         }
       ],
       "requestDigests": [
-        "0xdcf25395868a4cfd0c4e717ef192d15c2e3b0b029373b5ef298259d14a11a572",
-        "0xb63731a9717673f5babb00430b4140a45964649a2089e6edfbdc48096b90496e"
+        "0xe14557fba0eaef2593d8500658462df7b814bf3b63d8ff8b1d8e40649cd35d9c",
+        "0x7f003f50f84062bc8fa2072ab3af49ed6e96bafb28abcc1f100a6cfbde3c4a49"
       ]
     },
     "solo": {
       "mode": "single",
       "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
-      "transaction": "0x6831ec014d2ffb026da3e86d6285c33d0006c05a906b3194e1c7ea58e8075253",
-      "networkFeeWei": "692565766750578",
+      "transaction": "0x74fc2604e9d2a84879c3dcc424df78cb2b675ef20dcfaa660c13ba1cba4031e4",
+      "networkFeeWei": "692544773314138",
       "approvals": [
         {
           "token": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
           "amount": "395405999",
-          "transaction": "0xe5118631c0acdee1184b6284aaca525991d73c1af64298a4b1898db70fd1b5a3"
+          "transaction": "0xe46e38a54db988f3f6df8ce59841ed32b559551975bfe55512a8eba00e793529"
         }
       ],
       "legs": [
         {
-          "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
           "nonce": "43",
           "sold": "197999999999999999",
           "matchedSell": "0",
@@ -81,13 +81,13 @@
         }
       ],
       "requestDigests": [
-        "0xf55e7816d0765d300b358ad5942d293f861a277d1e7fd4b8c2ead07f47e59bf0"
+        "0xe3fbb389c1ceef819213a903311b1cd5a260f8f852fff4fa4da83bf78f0880c1"
       ]
     },
     "peerClosed": true,
     "curatorAllowancesUnchanged": true,
     "matchingWait": true,
-    "cancellation": "0x85d3c252a5b93a3c350abd0080b67d9faee10e9f8ae9df57bbdc9a41163e9070",
-    "pause": "0x5d5a470a700b535a1e119bc4726f38dc236ee836bf120c783bf12041fabe3c72"
+    "cancellation": "0x6de2a94b55070e7445e6b60f329bb62c6c38b8f36dcd3b6345504853c379ce7f",
+    "pause": "0xb996189998804ff7b557112eb215e492decf28470f2b6cc34e1718f48d306109"
   }
 }
