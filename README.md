@@ -10,6 +10,8 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
+The published Task 11 run used source revision `032d09c`. [Offline review](evidence/runs/vennor-local-032d09c/review.html) · [Execution report](evidence/runs/vennor-local-032d09c/release.md) · [Run manifest](evidence/runs/vennor-local-032d09c/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+
 The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
 ## Reproduce

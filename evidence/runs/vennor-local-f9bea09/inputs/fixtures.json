@@ -1,0 +1,1263 @@
+{
+  "cases": [
+    {
+      "amount0": "1000000000000000000",
+      "amount1": "2000000000",
+      "expected": {
+        "matched0": "1000000000000000000",
+        "matched1": "2000000000",
+        "residual0": "0",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "weth_usdc_full",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1000000000000000000",
+      "amount1": "3000000000",
+      "expected": {
+        "matched0": "1000000000000000000",
+        "matched1": "2000000000",
+        "residual0": "0",
+        "residual1": "1000000000",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "weth_usdc_token0_limited",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "2000000000000000000",
+      "amount1": "1000000000",
+      "expected": {
+        "matched0": "500000000000000000",
+        "matched1": "1000000000",
+        "residual0": "1500000000000000000",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "weth_usdc_token1_limited",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "2000000000",
+      "amount1": "1000000000000000000",
+      "expected": {
+        "matched0": "2000000000",
+        "matched1": "1000000000000000000",
+        "residual0": "0",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "usdc_weth_reversed_decimals",
+      "quoteWad": "500000000000000000000000000",
+      "token0Decimals": 6,
+      "token1Decimals": 18
+    },
+    {
+      "amount0": "9",
+      "amount1": "10",
+      "expected": {
+        "matched0": "3",
+        "matched1": "9",
+        "residual0": "6",
+        "residual1": "1",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "both_residuals_from_indivisibility",
+      "quoteWad": "3000000000000000000",
+      "token0Decimals": 0,
+      "token1Decimals": 0
+    },
+    {
+      "amount0": "3",
+      "amount1": "10",
+      "expected": {
+        "matched0": "3",
+        "matched1": "2",
+        "residual0": "0",
+        "residual1": "8",
+        "roundingSurplus1Denominator": "2",
+        "roundingSurplus1Numerator": "1"
+      },
+      "name": "ceil_half_atom",
+      "quoteWad": "500000000000000000",
+      "token0Decimals": 0,
+      "token1Decimals": 0
+    },
+    {
+      "amount0": "7",
+      "amount1": "2",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "7",
+        "residual1": "2",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "insufficient_quote_for_one_base_atom",
+      "quoteWad": "3000000000000000000",
+      "token0Decimals": 0,
+      "token1Decimals": 0
+    },
+    {
+      "amount0": "1",
+      "amount1": "1",
+      "expected": {
+        "matched0": "1",
+        "matched1": "1",
+        "residual0": "0",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "500000000",
+        "roundingSurplus1Numerator": "499999999"
+      },
+      "name": "one_weth_atom_relative_rounding_can_be_large",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "0",
+      "amount1": "1000000000",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "0",
+        "residual1": "1000000000",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "empty_token0",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1000000000000000000",
+      "amount1": "0",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "1000000000000000000",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "empty_token1",
+      "quoteWad": "2000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "amount1": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "expected": {
+        "matched0": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "matched1": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "residual0": "0",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "uint256_equal_price",
+      "quoteWad": "1000000000000000000",
+      "token0Decimals": 18,
+      "token1Decimals": 18
+    },
+    {
+      "amount0": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "amount1": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "expected": {
+        "matched0": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "matched1": "115792089237316195423570985008687907853269984665640564039458",
+        "residual0": "0",
+        "residual1": "115792089237316195307778895771371712429698999656952656186187599342272565600477",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "83198417374072013"
+      },
+      "name": "uint256_affordability_overflow",
+      "quoteWad": "1",
+      "token0Decimals": 18,
+      "token1Decimals": 18
+    },
+    {
+      "amount0": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "amount1": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "expected": {
+        "matched0": "1000000000000000000",
+        "matched1": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "residual0": "115792089237316195423570985008687907853269984665640564039456584007913129639935",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "uint256_high_price",
+      "quoteWad": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "token0Decimals": 18,
+      "token1Decimals": 18
+    },
+    {
+      "amount0": "27062124039",
+      "amount1": "15573014205739566024007037040868005704353646953635298898584066",
+      "expected": {
+        "matched0": "27062124039",
+        "matched1": "1770892018778980129645473",
+        "residual0": "0",
+        "residual1": "15573014205739566024007037040868005702582754934856318768938593",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "327594591259275333"
+      },
+      "name": "seeded_00",
+      "quoteWad": "65438027563058134486642848130906",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1203500016809574749979790",
+      "amount1": "1126308103981973513",
+      "expected": {
+        "matched0": "635698207061182688256411",
+        "matched1": "1126308103981973513",
+        "residual0": "567801809748392061723379",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "1215075812207"
+      },
+      "name": "seeded_01",
+      "quoteWad": "1771765424963",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "46201071505296521095946959311298879094858644174879257001496",
+      "amount1": "163622857941144547623",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "46201071505296521095946959311298879094858644174879257001496",
+        "residual1": "163622857941144547623",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_02",
+      "quoteWad": "356049868923055959534944261869941499931205491144342869744277577",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "29810",
+      "amount1": "9673165522714838957325984377849510540564636125376344",
+      "expected": {
+        "matched0": "29810",
+        "matched1": "1",
+        "residual0": "0",
+        "residual1": "9673165522714838957325984377849510540564636125376343",
+        "roundingSurplus1Denominator": "100000000000000000",
+        "roundingSurplus1Numerator": "94822985404435749"
+      },
+      "name": "seeded_03",
+      "quoteWad": "1736670444671",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "82822289085561718503703646750798672369567712309465443011998",
+      "amount1": "152277949696286598",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "82822289085561718503703646750798672369567712309465443011998",
+        "residual1": "152277949696286598",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_04",
+      "quoteWad": "1396061991472104087449302807897520261362759869025488",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "733975529971547421239198462098883103912789222797",
+      "amount1": "1231859783235066675873481974166421149472562169698",
+      "expected": {
+        "matched0": "733975529971547421239198462098883103912789222797",
+        "matched1": "894716171035316306490582925298539",
+        "residual0": "0",
+        "residual1": "1231859783235065781157310938850114658889636871159",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "496330309937410457"
+      },
+      "name": "seeded_05",
+      "quoteWad": "1219",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "51820274852616",
+      "amount1": "1331627892709089192994868656344949167829786806481425",
+      "expected": {
+        "matched0": "208865230",
+        "matched1": "1331627888931073840703013215371423028403822482014782",
+        "residual0": "51820065987386",
+        "residual1": "3778015352291855440973526139425964324466643",
+        "roundingSurplus1Denominator": "100000000000000000",
+        "roundingSurplus1Numerator": "70793332297849843"
+      },
+      "name": "seeded_06",
+      "quoteWad": "6375536459232940976834742744742258098218753221944989561291159",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1878150749481823501835732106922034736004644707133319814144101181606",
+      "amount1": "7050061555219499393376239889250208",
+      "expected": {
+        "matched0": "232716520222109945459471073745908682705",
+        "matched1": "7050061555219499393376239889250208",
+        "residual0": "1878150749481823501835732106689318215782534761673848740398192498901",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "363523832297"
+      },
+      "name": "seeded_07",
+      "quoteWad": "30294632922883",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "738439118095486175861123345562547308623857763611",
+      "amount1": "548860994430299251491006214091689255",
+      "expected": {
+        "matched0": "64111452928518224790571280471162547945430",
+        "matched1": "548860994430299251491006214091689255",
+        "residual0": "738439053984033247342898554991266837461309818181",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "100000000000000000",
+        "roundingSurplus1Numerator": "675847188253"
+      },
+      "name": "seeded_08",
+      "quoteWad": "8561044390029",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "90944751508418789080868295196036597063164288173917772086316181865",
+      "amount1": "27009334881126",
+      "expected": {
+        "matched0": "18098",
+        "matched1": "27008886245724",
+        "residual0": "90944751508418789080868295196036597063164288173917772086316163767",
+        "residual1": "448635402",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "122422467086313081"
+      },
+      "name": "seeded_09",
+      "quoteWad": "1492368562588338775282673631",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "69863903597659166",
+      "amount1": "214070985040130777099192310",
+      "expected": {
+        "matched0": "69863903597659166",
+        "matched1": "455400367298096518100181",
+        "residual0": "0",
+        "residual1": "213615584672832680581092129",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "182076730158820079"
+      },
+      "name": "seeded_10",
+      "quoteWad": "6518392815848254342731487",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "188290341432884957",
+      "amount1": "621006270385136240239246517517747208163249825969580",
+      "expected": {
+        "matched0": "188290341432884957",
+        "matched1": "15413",
+        "residual0": "0",
+        "residual1": "621006270385136240239246517517747208163249825954167",
+        "roundingSurplus1Denominator": "15625000000000000",
+        "roundingSurplus1Numerator": "4778307340139997"
+      },
+      "name": "seeded_11",
+      "quoteWad": "81856",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1917740380744443631661449410484283842",
+      "amount1": "36923377689108721457884375448067521921064264593341260286418315283660849684",
+      "expected": {
+        "matched0": "792915589701139",
+        "matched1": "36923377689108691523728661100051849882154530724927980877749043504766511779",
+        "residual0": "1917740380744443631660656494894582703",
+        "residual1": "29934155714348015672038909733868413279408669271778894337905",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "372043589217794213"
+      },
+      "name": "seeded_12",
+      "quoteWad": "46566593176741083028929571072200472716602073874577738190239418697820854663833",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "545911921173044615858604972935799430675464660546",
+      "amount1": "22011612663296490997841634548514484317561059594046869",
+      "expected": {
+        "matched0": "74088982173891161422755960558700005183908834",
+        "matched1": "22011612663296490997841634548514484317561059300298528",
+        "residual0": "545837832190870724697182216975240730670280751712",
+        "residual1": "293748341",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "32471904088782711"
+      },
+      "name": "seeded_13",
+      "quoteWad": "297096977410675618956526617",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1333988507429886814677083690",
+      "amount1": "20721617778626565",
+      "expected": {
+        "matched0": "429718350",
+        "matched1": "20721617745576938",
+        "residual0": "1333988507429886814247365340",
+        "residual1": "33049627",
+        "roundingSurplus1Denominator": "800000000000000",
+        "roundingSurplus1Numerator": "385839146114239"
+      },
+      "name": "seeded_14",
+      "quoteWad": "48221393723532954824249575",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "6798835779578837292397410637994123291491427427068279528",
+      "amount1": "70784118851178856334776505189905037499079399249766708108235904",
+      "expected": {
+        "matched0": "313069703490132627001",
+        "matched1": "70784118851178856334691648226505236440964766280387084240696098",
+        "residual0": "6798835779578837292397410637994122978421723936935652527",
+        "residual1": "84856963399801058114632969379623867539806",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "257226803151193219"
+      },
+      "name": "seeded_15",
+      "quoteWad": "226096993934802253095687947157448251309555125819125308239562",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1939570937543371567307386862370463298748969990",
+      "amount1": "42986841307042747437941892757819140980556334881579902",
+      "expected": {
+        "matched0": "1393682011960294728684889429057455244408",
+        "matched1": "42986841307042747437941892757819140980529464317190069",
+        "residual0": "1939569543861359607012658177481034241293725582",
+        "residual1": "26870564389833",
+        "roundingSurplus1Denominator": "125000000000000000",
+        "roundingSurplus1Numerator": "90973318650589697"
+      },
+      "name": "seeded_16",
+      "quoteWad": "30844081317071214416378316811153",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "706454513638226233055150562917376358382183501731331217",
+      "amount1": "18610181254506825605866575042692795039030030832538143085069722449141",
+      "expected": {
+        "matched0": "706454513638226233055150562917376358382183501731331217",
+        "matched1": "5741781804628862064587406355074741080829571741",
+        "residual0": "0",
+        "residual1": "18610181254506825605860833260888166176965443426183068343988892877400",
+        "roundingSurplus1Denominator": "250000000000000000",
+        "roundingSurplus1Numerator": "119766313798605769"
+      },
+      "name": "seeded_17",
+      "quoteWad": "8127602972",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "17376934429",
+      "amount1": "20534371472312158758642982937796898",
+      "expected": {
+        "matched0": "17376934429",
+        "matched1": "42",
+        "residual0": "0",
+        "residual1": "20534371472312158758642982937796856",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "984115955516648301"
+      },
+      "name": "seeded_18",
+      "quoteWad": "2360363631",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "2086878483392334093275838276526547",
+      "amount1": "10694186",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "2086878483392334093275838276526547",
+        "residual1": "10694186",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_19",
+      "quoteWad": "19306002351168533394462212331425523439324660457",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "218525539243207924065057601014762",
+      "amount1": "2107258397829828854515012442828148338210",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "218525539243207924065057601014762",
+        "residual1": "2107258397829828854515012442828148338210",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_20",
+      "quoteWad": "44940851999274700395770777286562575331636988360666901977085665710920",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "654423902725707825320434801885477222261514678875725815292",
+      "amount1": "817958658742099887830932701597040960002701956672014835342776547",
+      "expected": {
+        "matched0": "654423902725707825320434801885477222261514678875725815292",
+        "matched1": "65720822124885470413425308662272417755511148987405159110348",
+        "residual0": "0",
+        "residual1": "817892937919975002360519276288378687584946445523027430183666199",
+        "roundingSurplus1Denominator": "7812500000000000",
+        "roundingSurplus1Numerator": "184896924000849"
+      },
+      "name": "seeded_21",
+      "quoteWad": "100425461006474557984",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "145100370510607457435716930351977337622",
+      "amount1": "18335824386555321721780049647940346",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "145100370510607457435716930351977337622",
+        "residual1": "18335824386555321721780049647940346",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_22",
+      "quoteWad": "4990341604263060238747416800841650378928176553208670196",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "112656059260608932349259054480720768351539431024885651",
+      "amount1": "15661413221838572944440647",
+      "expected": {
+        "matched0": "167104983054550403794633565224813811058",
+        "matched1": "15661413221838572944440647",
+        "residual0": "112656059260608765244275999930316973717974206211074593",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "250000000000000000",
+        "roundingSurplus1Numerator": "5531"
+      },
+      "name": "seeded_23",
+      "quoteWad": "93722",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "13104539691882692520836778956592176589518866230757652522932904039628",
+      "amount1": "84303243560721287154206888",
+      "expected": {
+        "matched0": "612061028",
+        "matched1": "84303243503528238726058625",
+        "residual0": "13104539691882692520836778956592176589518866230757652522932291978600",
+        "residual1": "57193048428148263",
+        "roundingSurplus1Denominator": "31250000000000000",
+        "roundingSurplus1Numerator": "4326805944879869"
+      },
+      "name": "seeded_24",
+      "quoteWad": "137736662925593489553232304249147864",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1147793506319327147549",
+      "amount1": "59703275599165718",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "1147793506319327147549",
+        "residual1": "59703275599165718",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_25",
+      "quoteWad": "1264955612258641437925976491026390928492008564609",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "36818783097001502157918",
+      "amount1": "5704341757620422730900681586583019524212133590675217751901441505679",
+      "expected": {
+        "matched0": "36818783097001502157918",
+        "matched1": "10329919743130238810690512622588",
+        "residual0": "0",
+        "residual1": "5704341757620422730900681586583019513882213847544978941210928883091",
+        "roundingSurplus1Denominator": "100000000000000000",
+        "roundingSurplus1Numerator": "14618745416542889"
+      },
+      "name": "seeded_26",
+      "quoteWad": "280561139566057542576723645",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "41161",
+      "amount1": "1099759823095159829585966355000401925793737737211816881377271",
+      "expected": {
+        "matched0": "41161",
+        "matched1": "42",
+        "residual0": "0",
+        "residual1": "1099759823095159829585966355000401925793737737211816881377229",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "643935965278107321"
+      },
+      "name": "seeded_27",
+      "quoteWad": "1004739049943439",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "589904909808471215440086430332791",
+      "amount1": "2371630332263419837539431",
+      "expected": {
+        "matched0": "2217",
+        "matched1": "2371508241510183177023126",
+        "residual0": "589904909808471215440086430330574",
+        "residual1": "122090753236660516305",
+        "roundingSurplus1Denominator": "250000000000000000",
+        "roundingSurplus1Numerator": "144742990144824527"
+      },
+      "name": "seeded_28",
+      "quoteWad": "1069692486021733503393380884541289770276",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "428299890343056444060633468663",
+      "amount1": "54204987623445082333050",
+      "expected": {
+        "matched0": "428299890343056444060633468663",
+        "matched1": "1447653629359531",
+        "residual0": "0",
+        "residual1": "54204986175791452973519",
+        "roundingSurplus1Denominator": "50000000000000000",
+        "roundingSurplus1Numerator": "10953752943795953"
+      },
+      "name": "seeded_29",
+      "quoteWad": "3380",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "51710729193545172862020196145789829907262",
+      "amount1": "5749578173467318019058428971555979755909986659321446844108860",
+      "expected": {
+        "matched0": "325084035163",
+        "matched1": "5749578173462992681813703142473656600849883939170748643511938",
+        "residual0": "51710729193545172862020196145464745872099",
+        "residual1": "4325337244725829082323155060102720150698200596922",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "52397956649323009"
+      },
+      "name": "seeded_30",
+      "quoteWad": "17686436587327653657551333138499986009077272034263858272606124902957",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "156409244656871457735902072880732754205555624553",
+      "amount1": "162942981813244",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "156409244656871457735902072880732754205555624553",
+        "residual1": "162942981813244",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_31",
+      "quoteWad": "283336226800821950312925978797959151707",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "167238",
+      "amount1": "10190689267175",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "167238",
+        "residual1": "10190689267175",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_32",
+      "quoteWad": "158470229358466604363081819295989060063904907249865731657885390048179",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "2268385042580664907205",
+      "amount1": "3961728",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "2268385042580664907205",
+        "residual1": "3961728",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_33",
+      "quoteWad": "4804047386246684378831735691777016897499011967053454529859684036678513",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "10580764955872317382447406960491079146577990778175638030832908423164160",
+      "amount1": "392876802682261329076384668589549873371587",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "10580764955872317382447406960491079146577990778175638030832908423164160",
+        "residual1": "392876802682261329076384668589549873371587",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_34",
+      "quoteWad": "723032889852923897427844976152568085440640541412927476169772198410534912667",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "997336845223869676889809866652785046609220034",
+      "amount1": "36072211851664799356245244430",
+      "expected": {
+        "matched0": "282410241333706215950272365010",
+        "matched1": "36072211851664799356245244430",
+        "residual0": "997336845223869394479568532946569096336855024",
+        "residual1": "0",
+        "roundingSurplus1Denominator": "25000000000000000",
+        "roundingSurplus1Numerator": "2832397556543503"
+      },
+      "name": "seeded_35",
+      "quoteWad": "127729829064663988",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "432078265260568320900171060104357618001224274543914217053846369678213",
+      "amount1": "42871157622",
+      "expected": {
+        "matched0": "1324765467",
+        "matched1": "42871157621",
+        "residual0": "432078265260568320900171060104357618001224274543914217053845044912746",
+        "residual1": "1",
+        "roundingSurplus1Denominator": "40000000000000000",
+        "roundingSurplus1Numerator": "25638208398412493"
+      },
+      "name": "seeded_36",
+      "quoteWad": "32361318805692453025",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1833252288142166936194028327822703315796811410152545",
+      "amount1": "3242539177167225579765501148262430338657895599697227913169589266251067",
+      "expected": {
+        "matched0": "1833252288142166936194028327822703315796811410152545",
+        "matched1": "935008361466119598212332106838228066608743530086",
+        "residual0": "0",
+        "residual1": "3242539177167225579764566139900964219059683267590389685102980522720981",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "47109941340413623"
+      },
+      "name": "seeded_37",
+      "quoteWad": "510027107296653",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "21",
+      "amount1": "76189352694529810611083032330525",
+      "expected": {
+        "matched0": "21",
+        "matched1": "163551440508356",
+        "residual0": "0",
+        "residual1": "76189352694529810447531591822169",
+        "roundingSurplus1Denominator": "7812500000000000",
+        "roundingSurplus1Numerator": "5210159723923573"
+      },
+      "name": "seeded_38",
+      "quoteWad": "7788163833731206338074063703936",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "150331232832468990803038986205",
+      "amount1": "101209272169766458",
+      "expected": {
+        "matched0": "29289612076454",
+        "matched1": "101209272169763293",
+        "residual0": "150331232832468961513426909751",
+        "residual1": "3165",
+        "roundingSurplus1Denominator": "20000000000000000",
+        "roundingSurplus1Numerator": "3861042383710877"
+      },
+      "name": "seeded_39",
+      "quoteWad": "3455466460449495201225",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "3282328305478690215393170565081307490419651668099391548",
+      "amount1": "3398212584389",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "3282328305478690215393170565081307490419651668099391548",
+        "residual1": "3398212584389",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_40",
+      "quoteWad": "96475701433681833304277888918379465298741779745670197855664",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "139121826875733575397259734241036430294002112913",
+      "amount1": "1597680129931023088870251822314444877532528878756155218877856288055221343",
+      "expected": {
+        "matched0": "139121826875733575397259734241036430294002112913",
+        "matched1": "530424352611029866610085099814928060233425820166677277011",
+        "residual0": "0",
+        "residual1": "1597680129931022558445899211284578267447429063828094985452036121377944332",
+        "roundingSurplus1Denominator": "125000000000000000",
+        "roundingSurplus1Numerator": "104654506469704391"
+      },
+      "name": "seeded_41",
+      "quoteWad": "3812660921171022340776175944",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "44131715783607108570516362221596621816912954621715877099",
+      "amount1": "1286746",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "44131715783607108570516362221596621816912954621715877099",
+        "residual1": "1286746",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_42",
+      "quoteWad": "857806623751988860821885451533820613846633878578081954039240425192582",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "994339463412515894801752",
+      "amount1": "8576331958056872834229512191571542420487997652416013904",
+      "expected": {
+        "matched0": "994339463412515894801752",
+        "matched1": "18393610920819205505326892205184780844",
+        "residual0": "0",
+        "residual1": "8576331958056872815835901270752336915161105447231233060",
+        "roundingSurplus1Denominator": "12500000000000000",
+        "roundingSurplus1Numerator": "1945097854028781"
+      },
+      "name": "seeded_43",
+      "quoteWad": "18498321345603029659816598590010",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "993156051387582774034665977012771595",
+      "amount1": "152888023742687701648233125653436141786373281710497715017985472460",
+      "expected": {
+        "matched0": "993156051387582774034665977012771595",
+        "matched1": "1166258185364181513635039",
+        "residual0": "0",
+        "residual1": "152888023742687701648233125653436141786372115452312350836471837421",
+        "roundingSurplus1Denominator": "40000000000000000",
+        "roundingSurplus1Numerator": "36660951495193979"
+      },
+      "name": "seeded_44",
+      "quoteWad": "1174295",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "2452002665522677462405341244314790361252723768719071",
+      "amount1": "34017956292295976819049520828434085693306686389288973090031090830030913791",
+      "expected": {
+        "matched0": "5132694184290646027175023845658934406665",
+        "matched1": "34017956292295976819049520828434085693302048516020945385465466323446969067",
+        "residual0": "2452002665517544768221050598287615337407064834312406",
+        "residual1": "4637873268027704565624506583944724",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "137451981638108511"
+      },
+      "name": "seeded_45",
+      "quoteWad": "6627699814341727046230435367148238744759663725577533",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "6289731367445046045372337829269309178082983860315",
+      "amount1": "1988557684938315049308351972079452857525386277753726914639080002421488666802",
+      "expected": {
+        "matched0": "6289731367445046045372337829269309178082983860315",
+        "matched1": "2825164928046658777245938355110724873",
+        "residual0": "0",
+        "residual1": "1988557684938315049308351972079452857522561112825680255861834064066377941929",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "34257611295690227"
+      },
+      "name": "seeded_46",
+      "quoteWad": "449171",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1047791109",
+      "amount1": "185584108929712824242419186117633048004408869019263",
+      "expected": {
+        "matched0": "1047791109",
+        "matched1": "1100565534105236497720",
+        "residual0": "0",
+        "residual1": "185584108929712824242419186116532482470303632521543",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "884684765746527523"
+      },
+      "name": "seeded_47",
+      "quoteWad": "1050367315251991222726738479353",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "93289",
+      "amount1": "577159138452721254395415332846148321614883854879432308306374024523163",
+      "expected": {
+        "matched0": "93289",
+        "matched1": "1565150220079830433859225097385",
+        "residual0": "0",
+        "residual1": "577159138452721254395415332846148321613318704659352477872514799425778",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "279368388948679153"
+      },
+      "name": "seeded_48",
+      "quoteWad": "16777435925777213110433439069823029849296823",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "473823571346211449459973626032152003331480157474478661",
+      "amount1": "10765",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "473823571346211449459973626032152003331480157474478661",
+        "residual1": "10765",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_49",
+      "quoteWad": "426749212260854534153119878435954358946410327009720662107304182273582",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "821248032989292287099928328557991103992114847895145333679466399308435081",
+      "amount1": "4662498869250189335107574986443139084718533441960234237912021315999389",
+      "expected": {
+        "matched0": "821248032989292287099928328557991103992114847895145333679466399308435081",
+        "matched1": "7927184458587551511202779222241823480062593966109150000707306434",
+        "residual0": "0",
+        "residual1": "4662490942065730747556063783663916842895053379366268128762020608692955",
+        "roundingSurplus1Denominator": "200000000000000000",
+        "roundingSurplus1Numerator": "187184066628422653"
+      },
+      "name": "seeded_50",
+      "quoteWad": "9652606935",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "71398590192",
+      "amount1": "42466029347699148651618037702368802560",
+      "expected": {
+        "matched0": "71398590192",
+        "matched1": "326265025138649",
+        "residual0": "0",
+        "residual1": "42466029347699148651617711437343663911",
+        "roundingSurplus1Denominator": "62500000000000000",
+        "roundingSurplus1Numerator": "7469922873692093"
+      },
+      "name": "seeded_51",
+      "quoteWad": "4569628395480642244461",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "159073888744559573298718365401963835540756808586",
+      "amount1": "20958320104824738944105440469089220",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "159073888744559573298718365401963835540756808586",
+        "residual1": "20958320104824738944105440469089220",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_52",
+      "quoteWad": "96343774933365694040811973423967405309084962088821070241445672",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1659",
+      "amount1": "715878070033723323667726800614536175036783977748550827734949864",
+      "expected": {
+        "matched0": "1659",
+        "matched1": "5261166537831323471618621829877",
+        "residual0": "0",
+        "residual1": "715878070033723323667726800614530913870246146425079209113119987",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "2029408010785997"
+      },
+      "name": "seeded_53",
+      "quoteWad": "3171287846794046697780965539407471935614212434",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "6396",
+      "amount1": "1282499217901925755623807010942222",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "6396",
+        "residual1": "1282499217901925755623807010942222",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_54",
+      "quoteWad": "79997443597712314632660576355570179340913868333938665633599",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "32567",
+      "amount1": "38973319696506171897004051207976681323050357997",
+      "expected": {
+        "matched0": "32567",
+        "matched1": "10906933037640403939388940245443157558305520615",
+        "residual0": "0",
+        "residual1": "28066386658865767957615110962533523764744837382",
+        "roundingSurplus1Denominator": "500000000000000000",
+        "roundingSurplus1Numerator": "457069890339017581"
+      },
+      "name": "seeded_55",
+      "quoteWad": "334907514896686951189515160912677175002472460284516848936714",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "4776179173216051828328049",
+      "amount1": "78183633826560222636651113361805403202822377853",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "4776179173216051828328049",
+        "residual1": "78183633826560222636651113361805403202822377853",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_56",
+      "quoteWad": "363205551370989190496963088977737566150168257686398559070318813689560755",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1983170267883917048270126762863919550779101983969002235200",
+      "amount1": "18117024615384399",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "1983170267883917048270126762863919550779101983969002235200",
+        "residual1": "18117024615384399",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_57",
+      "quoteWad": "5392782334156451574964211475698556753022930103692129042848325058746",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1075",
+      "amount1": "368500071023723415872249",
+      "expected": {
+        "matched0": "18",
+        "matched1": "361551445956981096782044",
+        "residual0": "1057",
+        "residual1": "6948625066742319090205",
+        "roundingSurplus1Denominator": "31250000000000000",
+        "roundingSurplus1Numerator": "27451692256424039"
+      },
+      "name": "seeded_58",
+      "quoteWad": "20086191442054505376780173419213766357264",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "45761138519018641904214386063365115178810338722497368611407551608",
+      "amount1": "6879548989221460103599850328",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "45761138519018641904214386063365115178810338722497368611407551608",
+        "residual1": "6879548989221460103599850328",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_59",
+      "quoteWad": "63803114497827550534009775446056910555458160152990118485848112963299326",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "1",
+      "amount1": "4250731390761854869611529142772",
+      "expected": {
+        "matched0": "1",
+        "matched1": "520403245023",
+        "residual0": "0",
+        "residual1": "4250731390761854869091125897749",
+        "roundingSurplus1Denominator": "1000000000000000000",
+        "roundingSurplus1Numerator": "156101988235553073"
+      },
+      "name": "seeded_60",
+      "quoteWad": "520403245022843898011764446927",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "88364058225",
+      "amount1": "1265386736927164382",
+      "expected": {
+        "matched0": "3696",
+        "matched1": "1265356086138141610",
+        "residual0": "88364054529",
+        "residual1": "30650789022772",
+        "roundingSurplus1Denominator": "15625000000000000",
+        "roundingSurplus1Numerator": "6823225502711713"
+      },
+      "name": "seeded_61",
+      "quoteWad": "342358248413999353236827264022308",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "7116812050710812388877566858683905185531341441",
+      "amount1": "520141849711",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "7116812050710812388877566858683905185531341441",
+        "residual1": "520141849711",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_62",
+      "quoteWad": "4240805737321472621473696813728432164859899805312133842681637704309",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    },
+    {
+      "amount0": "3963995152397590423192977115538738378582577137340253420811719508",
+      "amount1": "58717041936",
+      "expected": {
+        "matched0": "0",
+        "matched1": "0",
+        "residual0": "3963995152397590423192977115538738378582577137340253420811719508",
+        "residual1": "58717041936",
+        "roundingSurplus1Denominator": "1",
+        "roundingSurplus1Numerator": "0"
+      },
+      "name": "seeded_63",
+      "quoteWad": "2431349022190197439806288485793757735259133358959426973142399042",
+      "token0Decimals": 18,
+      "token1Decimals": 6
+    }
+  ],
+  "integerEncoding": "amounts and prices are decimal strings, never JSON floats",
+  "invalidCases": [
+    {
+      "amount0": "1",
+      "amount1": "1",
+      "name": "zero_price",
+      "quoteWad": "0"
+    },
+    {
+      "amount0": "-1",
+      "amount1": "1",
+      "name": "negative_input",
+      "quoteWad": "1000000000000000000"
+    },
+    {
+      "amount0": "115792089237316195423570985008687907853269984665640564039457584007913129639936",
+      "amount1": "1",
+      "name": "input_above_uint256",
+      "quoteWad": "1000000000000000000"
+    }
+  ],
+  "model": "maximal integer match using exact rational affordability",
+  "quoteConvention": "token1 atomic / token0 atomic, multiplied by 1e18",
+  "rounding": "ceil token1 payment; 0 <= surplus1 < 1 token1 atom; no retained dust",
+  "scale": "1000000000000000000",
+  "schemaVersion": 1,
+  "seed": "12708370"
+}
