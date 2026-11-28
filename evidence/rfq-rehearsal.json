@@ -1,0 +1,574 @@
+{
+  "environment": "local Anvil, test assets and oracle, team-operated synthetic RFQ terms",
+  "sourceRevision": "7979941133eb70611c0efb7688d9537f2cd24c8c",
+  "sourceDirty": false,
+  "chainId": 31337,
+  "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+  "policy": {
+    "rules": {
+      "priority": "ready-at-then-request-id",
+      "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+      "maxMatchWaitMs": "10000",
+      "submissionMarginMs": "2000",
+      "byConfig": {
+        "0x3627831e6d4e733f186201aab030884d51fc2cc8fa95583e1e6fe095b1e3c16e": {
+          "minPairGainQuote": "1",
+          "maxAllInCostQuote": "10000000",
+          "requiredAlternativeVenues": []
+        },
+        "0x26c67d4b2749a3dc3bbed3c107467f287bccf98fd64f737fb1ce86d0e482fbc4": {
+          "minPairGainQuote": "1",
+          "maxAllInCostQuote": "10000000",
+          "requiredAlternativeVenues": []
+        }
+      }
+    },
+    "configHash": "0x7e55d19bc9df492462709cd0dd11ce40d8ec405725a15f0ec08ba8eb3fdc0c46"
+  },
+  "costModel": {
+    "version": "local-team-rfq-v1",
+    "source": "synthetic team-operated local inventory",
+    "spreadBps": "15",
+    "ttlMs": 30000,
+    "outputRounding": "floor once after applying spread",
+    "fees": {
+      "explicitQuote": "0",
+      "networkQuote": "0",
+      "delayQuote": "0",
+      "otherQuote": "0"
+    },
+    "assumptions": "Solver sponsors gas. Local operators assign zero delay and other incremental costs."
+  },
+  "providerCalls": [
+    {
+      "phase": "initial",
+      "now": "2027-01-15T08:11:16.000Z",
+      "routes": [
+        {
+          "quoteIds": [
+            "0x9db11c82bc779ac1fdd4d7190eb6d20564f977fe9dd115acabed7a66abec367d"
+          ],
+          "quoteHashes": [
+            "0x4448a293f5b79590f01433729f85d2bb6bef0a5059e596224b87dd06db0cb7d6"
+          ],
+          "blockHash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "executable": true,
+          "legs": {
+            "0x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        },
+        {
+          "quoteIds": [
+            "0xb75d374a779aee217e9d5f3ccc1d37be0e2687f686757b9fac8f466d31abb47f"
+          ],
+          "quoteHashes": [
+            "0x27a4cedd13c1183a641c269bd15969bcef4cb2ca677806fd1e93b16ec5e1a193"
+          ],
+          "blockHash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "executable": true,
+          "legs": {
+            "0xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        },
+        {
+          "quoteIds": [
+            "0x3f0603f4cf4907fc0136479cbad6b4a526fb6a9c13cf2cdfb1b221e98d714cf4",
+            "0x653c491fc1c72d4c0eece8658f24730f8bbb9b0a7e070f915397b3167e9c2eb1"
+          ],
+          "quoteHashes": [
+            "0x466911c26f8091c14248151e9e1ce354325e643284f06be9a860c35b16a21eb7",
+            "0x4e6374885a555fe78b6cbfbebf3da3150695ccb10e3d63b7f53f93cedd79e151"
+          ],
+          "blockHash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "executable": true,
+          "legs": {
+            "0x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            },
+            "0xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        }
+      ],
+      "quotes": [
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x9db11c82bc779ac1fdd4d7190eb6d20564f977fe9dd115acabed7a66abec367d",
+          "requestId": "0x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9",
+          "counterpartyIntentDigest": null,
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "single-full-input",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "expiresAt": "2027-01-15T08:11:46.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "sellToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "buyToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "sellAmount": "1600000000",
+          "buyAmountGross": "798800000000000000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2224%22%2C%22hash%22%3A%220xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4%22%2C%22timestamp%22%3A%221800000676%22%7D%2C%22now%22%3A%222027-01-15T08%3A11%3A16.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22single-full-input%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338%22%2C%22intentDigest%22%3A%220xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9%22%2C%22counterpartyIntentDigest%22%3Anull%2C%22sellAmount%22%3A%221600000000%22%2C%22buyAmountGross%22%3A%22798800000000000000%22%2C%22buyToken%22%3A%220x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0%22%2C%22balance%22%3A%225000000000000000000%22%2C%22allowance%22%3A%225000000000000000000%22%7D",
+            "sha256": "6979abe26488af0aacd4e390449e28abf036eccdf9c8de47e8c2ea3056f2d5e5"
+          }
+        },
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0xb75d374a779aee217e9d5f3ccc1d37be0e2687f686757b9fac8f466d31abb47f",
+          "requestId": "0xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f",
+          "counterpartyIntentDigest": null,
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "single-full-input",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "expiresAt": "2027-01-15T08:11:46.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "sellToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "buyToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "sellAmount": "1000000000000000000",
+          "buyAmountGross": "1997000000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2224%22%2C%22hash%22%3A%220xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4%22%2C%22timestamp%22%3A%221800000676%22%7D%2C%22now%22%3A%222027-01-15T08%3A11%3A16.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22single-full-input%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3%22%2C%22intentDigest%22%3A%220x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f%22%2C%22counterpartyIntentDigest%22%3Anull%2C%22sellAmount%22%3A%221000000000000000000%22%2C%22buyAmountGross%22%3A%221997000000%22%2C%22buyToken%22%3A%220xe7f1725E7734CE288F8367e1Bb143E90bb3F0512%22%2C%22balance%22%3A%2210000000000%22%2C%22allowance%22%3A%2210000000000%22%7D",
+            "sha256": "ff44608c9597ea2ebaea066eed3dd88b328164139bca9beaa4fd12e8d38a07e3"
+          }
+        },
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x3f0603f4cf4907fc0136479cbad6b4a526fb6a9c13cf2cdfb1b221e98d714cf4",
+          "requestId": "0x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9",
+          "counterpartyIntentDigest": "0x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f",
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "paired-residual",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "expiresAt": "2027-01-15T08:11:46.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "sellToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "buyToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "sellAmount": "0",
+          "buyAmountGross": "0",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2224%22%2C%22hash%22%3A%220xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4%22%2C%22timestamp%22%3A%221800000676%22%7D%2C%22now%22%3A%222027-01-15T08%3A11%3A16.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22paired-residual%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338%22%2C%22intentDigest%22%3A%220xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9%22%2C%22counterpartyIntentDigest%22%3A%220x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f%22%2C%22sellAmount%22%3A%220%22%2C%22buyAmountGross%22%3A%220%22%2C%22buyToken%22%3A%220x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0%22%2C%22balance%22%3A%225000000000000000000%22%2C%22allowance%22%3A%225000000000000000000%22%7D",
+            "sha256": "5d4d629a2777ee164aa54646c6dd9267744e29c059cb14695271722613dfabd3"
+          }
+        },
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x653c491fc1c72d4c0eece8658f24730f8bbb9b0a7e070f915397b3167e9c2eb1",
+          "requestId": "0xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f",
+          "counterpartyIntentDigest": "0xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9",
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "paired-residual",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:11:16.000Z",
+          "expiresAt": "2027-01-15T08:11:46.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "sellToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "buyToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "sellAmount": "200000000000000000",
+          "buyAmountGross": "399400000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "24",
+            "hash": "0xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4",
+            "timestamp": "1800000676"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2224%22%2C%22hash%22%3A%220xa197b5813297d73daa9c73eb50e5ff69d2b15c7636cdcccb8049f675071b5bb4%22%2C%22timestamp%22%3A%221800000676%22%7D%2C%22now%22%3A%222027-01-15T08%3A11%3A16.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22paired-residual%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3%22%2C%22intentDigest%22%3A%220x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f%22%2C%22counterpartyIntentDigest%22%3A%220xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9%22%2C%22sellAmount%22%3A%22200000000000000000%22%2C%22buyAmountGross%22%3A%22399400000%22%2C%22buyToken%22%3A%220xe7f1725E7734CE288F8367e1Bb143E90bb3F0512%22%2C%22balance%22%3A%2210000000000%22%2C%22allowance%22%3A%2210000000000%22%7D",
+            "sha256": "1870be7c26535316e82f7fbe45a3503a98f3c5d8a2c57c34bc5a2a047cc29109"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "initial",
+      "now": "2027-01-15T08:12:22.000Z",
+      "routes": [
+        {
+          "quoteIds": [
+            "0x48a6ce0774a316b46a49bb9b797ee4aea3169faab6afdedc575598efdd0d7745"
+          ],
+          "quoteHashes": [
+            "0x918888ddc7c9f5d3aa7540b3b510a6258718b26be9b107f2c134977a7ae2c620"
+          ],
+          "blockHash": "0x34490ab0cc0256562e8345ea758a7689cca1dcbaec47a3ae301623485dfc21c4",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:12:22.000Z",
+          "executable": true,
+          "legs": {
+            "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        }
+      ],
+      "quotes": [
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x48a6ce0774a316b46a49bb9b797ee4aea3169faab6afdedc575598efdd0d7745",
+          "requestId": "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1",
+          "counterpartyIntentDigest": null,
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "single-full-input",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:12:22.000Z",
+          "expiresAt": "2027-01-15T08:12:52.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "26",
+            "hash": "0x34490ab0cc0256562e8345ea758a7689cca1dcbaec47a3ae301623485dfc21c4",
+            "timestamp": "1800000742"
+          },
+          "sellToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "buyToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "sellAmount": "1000000000000000000",
+          "buyAmountGross": "1997000000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "26",
+            "hash": "0x34490ab0cc0256562e8345ea758a7689cca1dcbaec47a3ae301623485dfc21c4",
+            "timestamp": "1800000742"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2226%22%2C%22hash%22%3A%220x34490ab0cc0256562e8345ea758a7689cca1dcbaec47a3ae301623485dfc21c4%22%2C%22timestamp%22%3A%221800000742%22%7D%2C%22now%22%3A%222027-01-15T08%3A12%3A22.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22single-full-input%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11%22%2C%22intentDigest%22%3A%220xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1%22%2C%22counterpartyIntentDigest%22%3Anull%2C%22sellAmount%22%3A%221000000000000000000%22%2C%22buyAmountGross%22%3A%221997000000%22%2C%22buyToken%22%3A%220xe7f1725E7734CE288F8367e1Bb143E90bb3F0512%22%2C%22balance%22%3A%229600600000%22%2C%22allowance%22%3A%229600600000%22%7D",
+            "sha256": "bf3ffbb40898ed8a696bdcb9b4e8429d514d15f58b770d2445c5ac8cce8c363f"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "initial",
+      "now": "2027-01-15T08:12:32.000Z",
+      "routes": [
+        {
+          "quoteIds": [
+            "0x2af451fcf3df624be3c69877d729120eadef237acd814d6480b08ee5e76ea8ca"
+          ],
+          "quoteHashes": [
+            "0xf728d46f592d3f527b6f181b6ede191d35e1e3adcd1cf448cf32bad2fa4b0e85"
+          ],
+          "blockHash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:12:32.000Z",
+          "executable": true,
+          "legs": {
+            "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        }
+      ],
+      "quotes": [
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x2af451fcf3df624be3c69877d729120eadef237acd814d6480b08ee5e76ea8ca",
+          "requestId": "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1",
+          "counterpartyIntentDigest": null,
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "single-full-input",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:12:32.000Z",
+          "expiresAt": "2027-01-15T08:13:02.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "27",
+            "hash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+            "timestamp": "1800000752"
+          },
+          "sellToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "buyToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "sellAmount": "1000000000000000000",
+          "buyAmountGross": "1997000000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "27",
+            "hash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+            "timestamp": "1800000752"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2227%22%2C%22hash%22%3A%220xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0%22%2C%22timestamp%22%3A%221800000752%22%7D%2C%22now%22%3A%222027-01-15T08%3A12%3A32.000Z%22%2C%22phase%22%3A%22initial%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22single-full-input%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11%22%2C%22intentDigest%22%3A%220xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1%22%2C%22counterpartyIntentDigest%22%3Anull%2C%22sellAmount%22%3A%221000000000000000000%22%2C%22buyAmountGross%22%3A%221997000000%22%2C%22buyToken%22%3A%220xe7f1725E7734CE288F8367e1Bb143E90bb3F0512%22%2C%22balance%22%3A%229600600000%22%2C%22allowance%22%3A%229600600000%22%7D",
+            "sha256": "13572447f0fdeea7b05068ce0aab19b19e83e69d11475ba1b348321e47a0bdc4"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "fresh-single",
+      "now": "2027-01-15T08:12:32.000Z",
+      "routes": [
+        {
+          "quoteIds": [
+            "0x32aab71827d033edfee196ff4f20502c350785256daa6321e1a049fd2eb6b0bc"
+          ],
+          "quoteHashes": [
+            "0x536d9894327beddffd9c6cdf78359db16d327e084b225f5e08e817dbde256bea"
+          ],
+          "blockHash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+          "modelDigest": "0x0c1b229901074742891b54f983bb5b31832ea816b42e1f89ccad0e9ace9c848a",
+          "availableAt": "2027-01-15T08:12:32.000Z",
+          "executable": true,
+          "legs": {
+            "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11": {
+              "networkQuote": "0",
+              "delayQuote": "0",
+              "otherQuote": "0"
+            }
+          }
+        }
+      ],
+      "quotes": [
+        {
+          "schema": "vennor.rfq.v1",
+          "quoteId": "0x32aab71827d033edfee196ff4f20502c350785256daa6321e1a049fd2eb6b0bc",
+          "requestId": "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11",
+          "venueId": "team-local-synthetic-solver",
+          "chainId": "31337",
+          "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+          "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+          "intentDigest": "0xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1",
+          "counterpartyIntentDigest": null,
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "referencePriceWad": "2000000000",
+          "scope": "single-full-input",
+          "basis": "firm",
+          "availableAt": "2027-01-15T08:12:32.000Z",
+          "expiresAt": "2027-01-15T08:13:02.000Z",
+          "asOf": {
+            "chainId": "31337",
+            "number": "27",
+            "hash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+            "timestamp": "1800000752"
+          },
+          "sellToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+          "buyToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "sellAmount": "1000000000000000000",
+          "buyAmountGross": "1997000000",
+          "explicitFeeQuote": "0",
+          "includesNetworkCost": false,
+          "fundingCheck": "chain-snapshot",
+          "fundingCheckBlock": {
+            "chainId": "31337",
+            "number": "27",
+            "hash": "0xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0",
+            "timestamp": "1800000752"
+          },
+          "rawQuote": {
+            "pathOrUri": "data:application/json,%7B%22model%22%3A%7B%22version%22%3A%22local-team-rfq-v1%22%2C%22source%22%3A%22synthetic%20team-operated%20local%20inventory%22%2C%22spreadBps%22%3A%2215%22%2C%22ttlMs%22%3A30000%2C%22outputRounding%22%3A%22floor%20once%20after%20applying%20spread%22%2C%22fees%22%3A%7B%22explicitQuote%22%3A%220%22%2C%22networkQuote%22%3A%220%22%2C%22delayQuote%22%3A%220%22%2C%22otherQuote%22%3A%220%22%7D%2C%22assumptions%22%3A%22Solver%20sponsors%20gas.%20Local%20operators%20assign%20zero%20delay%20and%20other%20incremental%20costs.%22%7D%2C%22block%22%3A%7B%22chainId%22%3A%2231337%22%2C%22number%22%3A%2227%22%2C%22hash%22%3A%220xfcb3ddd495eaaae157cb50e4b7ac584a8fe516f299d19bd987f9197d06db95e0%22%2C%22timestamp%22%3A%221800000752%22%7D%2C%22now%22%3A%222027-01-15T08%3A12%3A32.000Z%22%2C%22phase%22%3A%22fresh-single%22%2C%22solver%22%3A%220x9965507D1a55bcC2695C58ba16FB37d819B0A4dc%22%2C%22scope%22%3A%22single-full-input%22%2C%22priceWad%22%3A%222000000000%22%2C%22requestId%22%3A%220x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11%22%2C%22intentDigest%22%3A%220xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1%22%2C%22counterpartyIntentDigest%22%3Anull%2C%22sellAmount%22%3A%221000000000000000000%22%2C%22buyAmountGross%22%3A%221997000000%22%2C%22buyToken%22%3A%220xe7f1725E7734CE288F8367e1Bb143E90bb3F0512%22%2C%22balance%22%3A%229600600000%22%2C%22allowance%22%3A%229600600000%22%7D",
+            "sha256": "638b50ac02a76fd8336d730963889296b6400558cb19192e1995a1d84b786df6"
+          }
+        }
+      ]
+    }
+  ],
+  "pair": {
+    "mode": "paired",
+    "reasons": [
+      "paired-within-both-limits"
+    ],
+    "inclusionTime": "1800000677",
+    "requestIds": [
+      "0x61e0eb601031fb2493f5584d2c5af9b3cf01ef36ac1f5734b4ea24e466072338",
+      "0xe0f82fbab99ce5dd9e372d702dae61d9c0c9d40c41d1f62d4d3a57c2189591b3"
+    ],
+    "quoteIds": [
+      "0x3f0603f4cf4907fc0136479cbad6b4a526fb6a9c13cf2cdfb1b221e98d714cf4",
+      "0x653c491fc1c72d4c0eece8658f24730f8bbb9b0a7e070f915397b3167e9c2eb1"
+    ],
+    "transactionHash": "0xdbefa303b03a6948f08305d1eac037bc7c5285b480d19c94cddaa234978d8981",
+    "blockHash": "0xb11eee529e8058461b4b2357e0222c5565b424fba5b6e0ef25945e70aee25995",
+    "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+    "legs": [
+      {
+        "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+        "nonce": "0",
+        "matchedSell": "800000000000000000",
+        "matchedBuy": "1600000000",
+        "residualSell": "200000000000000000",
+        "residualBuy": "399400000",
+        "chargedCostQuote": "600001"
+      },
+      {
+        "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+        "nonce": "0",
+        "matchedSell": "1600000000",
+        "matchedBuy": "800000000000000000",
+        "residualSell": "0",
+        "residualBuy": "0",
+        "chargedCostQuote": "1"
+      }
+    ]
+  },
+  "afterFill": {
+    "kind": "reject",
+    "reasonCode": "nonce-consumed"
+  },
+  "standaloneReadyAt": "2027-01-15T08:12:22.000Z",
+  "wakes": [
+    "2027-01-15T08:12:32.000Z"
+  ],
+  "single": {
+    "mode": "single",
+    "reasons": [
+      "wait-limit-single",
+      "fresh-single-rfq"
+    ],
+    "inclusionTime": "1800000753",
+    "requestIds": [
+      "0x51278fe7019874386bfb67e967757e58f393c9657227f6ec9c4b073ee29c7c11"
+    ],
+    "quoteIds": [
+      "0x32aab71827d033edfee196ff4f20502c350785256daa6321e1a049fd2eb6b0bc"
+    ],
+    "transactionHash": "0xca6b9ed6152f37d64f6e518d2ca61e059d468bb05f34175921b99dfe4f0f5851",
+    "blockHash": "0xb2e6a4f27dbc3fd34d166124632ccbd06b2e7d6f9b5cbc2d351ea48d6f6979bd",
+    "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+    "legs": [
+      {
+        "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+        "nonce": "1",
+        "matchedSell": "0",
+        "matchedBuy": "0",
+        "residualSell": "1000000000000000000",
+        "residualBuy": "1997000000",
+        "chargedCostQuote": "3000001"
+      }
+    ]
+  },
+  "standaloneDeadline": "1800001342",
+  "cancellationHash": "0x7b7c6128d854d8e39d7bed6e25b8e1e164e9c71896da783f23d5ca9b0fb54240",
+  "afterCancel": {
+    "kind": "reject",
+    "reasonCode": "nonce-consumed"
+  },
+  "externalFill": {
+    "solver": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+    "transactionHash": "0x08e603e52a6fe9de3e9aebb22ad6a24b674bbb87652478925a3e273631eb608d",
+    "reconciled": {
+      "status": "consumed",
+      "block": {
+        "chainId": "31337",
+        "hash": "0x98413e67a8038af5bd0213eeb69b158bc7992b3bfab64aaee6646aad3a4c8710",
+        "number": "32",
+        "timestamp": "1800000757"
+      }
+    },
+    "afterOtherSolver": {
+      "kind": "reject",
+      "reasonCode": "nonce-consumed"
+    }
+  }
+}
