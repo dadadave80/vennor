@@ -193,17 +193,18 @@ def run_verification(run, forge, solc, bun):
         NO_COLOR="1",
     )
 
-    def execute(key, args, cwd, output, produced=(), combined=False):
+    def execute(key, args, cwd, output, produced=(), combined=False, result_on_stderr=False):
         args = list(map(str, args))
-        err = key + "-stderr.txt"
+        sidecar = key + ("-stdout.txt" if result_on_stderr else "-stderr.txt")
         targets = [output]
         started = stamp()
         print(f"[{run.name}] {key}", flush=True)
-        with (run / output).open("xb") as out, (run / err).open("xb") as errors:
+        with (run / output).open("xb") as main_log, (run / sidecar).open("xb") as extra_log:
+            out, errors = (extra_log, main_log) if result_on_stderr else (main_log, extra_log)
             code = subprocess.run(
                 args, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT if combined else errors
             ).returncode
-        targets.append(err)
+        targets.append(sidecar)
         missing = []
         for name in produced:
             path = cwd / "evidence" / name
@@ -228,7 +229,7 @@ def run_verification(run, forge, solc, bun):
         write(run / "commands.json", commands)
         if code or missing:
             raise ValueError(
-                f"{key} exited {code}, missing {missing}. Inspect {run / output} and {run / err}"
+                f"{key} exited {code}, missing {missing}. Inspect {run / output} and {run / sidecar}"
             )
 
     with TemporaryDirectory(prefix="vennor-forge-") as temp:
@@ -255,7 +256,7 @@ def run_verification(run, forge, solc, bun):
             [sys.executable, "-m", "unittest", "discover", "-s", folder, "-v"],
             ROOT,
             key + ".txt",
-            combined=True,
+            result_on_stderr=True,
         )
     execute("study-check", [sys.executable, "-m", "model.study", "--check"], ROOT, "study-check.txt")
     for workspace in ("sdk", "agents", "web"):
