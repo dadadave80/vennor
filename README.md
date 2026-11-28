@@ -23,6 +23,18 @@ bash scripts/verify.sh
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
+### Rehearse atomic pair deployment
+
+Run the following command from the implementation root with pinned Forge, Cast and Anvil available. The runner launches a fresh local chain (31337) with controlled assets and saves mined receipts and contract readbacks in [the deployment manifest](deployments/31337/seeded-pair.json). Set `VENNOR_CAST` and `VENNOR_ANVIL` to select explicit executables.
+
+```sh
+python3 scripts/rehearse_deployment.py
+```
+
+The deployment script stages three helpers and their factory as four ordinary CREATE transactions. The factory address depends on the staging account’s nonce. Two separate ERC-20 approvals fund the later `createPair` call. Only that final call is atomic across both vaults. A reverted call leaves the earlier staging transactions and payer approvals on chain.
+
+The [size report](evidence/deployment-sizes.json) includes each contract’s constructor arguments. To regenerate it, run `python3 scripts/deployment_sizes.py` after building.
+
 To run only the independent model:
 
 ```sh
@@ -54,6 +66,10 @@ The interface reads generated evidence. It is a review interface, not a connecte
 The hook and clearinghouse have different addresses. Each vault calls `modifyLiquidity` as itself, so native positions remain separately owned even at identical tick ranges. Every native mutation arms an exact short-lived context, which the hook validates. The clearinghouse receives no arbitrary-call authority or standing approval over vault assets.
 
 ## Lifecycle and authorization
+
+The factory binds one PoolManager, ordered token pair, oracle and set of deployment helpers. The payer supplies both seed baskets. One `createPair` transaction deploys the four child contracts, seals the registry, initializes the native pool and mints exactly `1e18` shares in each vault to its specified receiver. A failure in either seed reverts the entire transaction. Phase remains Setup until activation after the subscription window.
+
+A donation sent to the factory before creation stays there. A donation sent to a predicted vault address belongs to that vault’s first shareholder. The `VaultSeeded` event records each token’s seed and preexisting balance separately.
 
 The two vaults, their managers and their mandates are immutable for this reference deployment. Bootstrap registers exactly those vaults and seals the hook. Depositors subscribe in both assets during a fixed setup window. The first subscription creates the fixed seed share supply; later setup subscriptions preserve the existing asset ratio. Deposits close before activation. Shares are a two-asset proportional claim, not an ERC-4626 interface.
 
