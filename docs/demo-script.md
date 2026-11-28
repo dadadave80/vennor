@@ -29,7 +29,7 @@
 
 ## Presenter’s evidence sheet
 
-**Controlled Foundry comparison.** Both columns use the same opening state and signed objectives. Convention is WETH fixture first (18 decimals), USDC fixture second (6). Each vault’s signed action-cost ceiling is 100 USDC, explicit fee ceiling 5 USDC, and minimum replacement liquidity 1 unit. Actual explicit fees for both legs are zero. “External” means value of externally sold inventory at the controlled reference. These gas figures cover clearinghouse execution and exclude intrinsic transaction and calldata gas. Network fees and realized operator savings are unknown. [Benchmark input](../test/Benchmark.t.sol) · [Signed bounds](../test/helpers/NativeFixture.sol) · [Verified run](../evidence/runs/vennor-local-032d09c/release.md)
+**Controlled Foundry comparison.** Both columns use the same opening state and signed objectives. Convention is WETH fixture first (18 decimals), USDC fixture second (6). Each vault’s signed action-cost ceiling is 100 USDC, explicit fee ceiling 5 USDC, and minimum replacement liquidity 1 unit. Actual explicit fees for both legs are zero. “External” means value of externally sold inventory at the controlled reference. These gas figures cover clearinghouse execution and exclude intrinsic transaction and calldata gas. Network fees and realized operator savings are unknown. [Benchmark input](../test/Benchmark.t.sol) · [Signed bounds](../test/helpers/NativeFixture.sol) · [Verified run](../evidence/runs/vennor-release-e04c9d9/release.md)
 
 | Measurement | Crossing | Crossing disabled |
 |---|---:|---:|
@@ -46,7 +46,7 @@
 
 ## Replay before recording
 
-Open the self-contained [portable benchmark report](../evidence/runs/vennor-local-032d09c/review.html) in a browser for an offline cut. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `1f00c8eb4c4abe459d363688202b191f12cdd588a840fa4437b0b7fbf2ac0856`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
+Open the self-contained [portable benchmark report](../evidence/runs/vennor-release-e04c9d9/review.html) in a browser for an offline cut. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `fbb09121484ac30ac3215384486efce2222501d443505a356efc6fb2b80eb953`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
 
 ```sh
 tooling/forge build --offline
