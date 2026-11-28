@@ -10,6 +10,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.request import Request, urlopen
@@ -48,7 +49,58 @@ def artifact(name):
     return json.loads(path.read_text())
 
 
-def rehearse(url, forge, cast, output, broadcast_dir):
+def source_files(lifecycle=False):
+    files = {
+        *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
+        ROOT / "test/helpers/NativeFixture.sol", Path(__file__).resolve(),
+    }
+    if lifecycle:
+        files.update(ROOT.glob("agents/src/**/*.ts"))
+        files.update(ROOT.glob("sdk/src/**/*.ts"))
+        files.update(ROOT / name for name in (
+            "agents/scripts/capture-lifecycle.ts", "agents/scripts/local-context.ts",
+            "agents/scripts/rehearse-rfq.ts", "agents/scripts/export-preflight.py",
+            "agents/fixtures/local-rfq.ts", "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
+            "scripts/resolve-forge.sh", "scripts/evidence_run.py", "scripts/export_sdk_abi.py",
+            "script/AgentPreflight.sol", "package.json", "agents/package.json", "sdk/package.json",
+            "bun.lock", "DEPENDENCIES.md", "remappings.txt",
+        ))
+    return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(files)}
+
+
+def lifecycle_provenance(binaries):
+    pins = (ROOT / "DEPENDENCIES.md").read_text()
+    core = ["git", "-C", str(ROOT / "lib/v4-core")]
+    core_commit = run([*core, "rev-parse", "HEAD"])
+    check(f"| Uniswap v4 core | `{core_commit}` |" in pins, "unexpected v4-core revision")
+    check(not run([*core, "status", "--porcelain", "--ignore-submodules=none", "-uall"]),
+          "v4-core or a dependency is dirty")
+    modules = run([*core, "submodule", "status", "--recursive"]).splitlines()
+    check(modules and all(re.fullmatch(r"[0-9a-f]{40} .+", row.strip()) for row in modules),
+          "v4-core submodules are unavailable or outside the pinned revisions")
+    tools = {}
+    for name,binary in binaries.items():
+        version = run([binary, "--version"])
+        if name in {"anvil", "cast", "forge"}:
+            release = re.search(r"Version: ([^\s]+)", version)
+            commit = re.search(r"Commit SHA: ([0-9a-f]{40})", version)
+            check(release and commit and f"| Foundry | `v{release[1]}`, commit `{commit[1]}` |" in pins,
+                  f"{name} does not match the Foundry release pin")
+        if name == "bun":
+            check(f"| Bun | `{version}` |" in pins, "Bun does not match dependency pin")
+        if name == "solc":
+            check("Version: 0.8.26+commit.8a97fa7a" in version, "unexpected Solidity compiler")
+        with Path(binary).resolve().open("rb") as f:
+            checksum = hashlib.sha256()
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                checksum.update(chunk)
+        tools[name] = {"version": version, "sha256": checksum.hexdigest()}
+    return {"coreCommit": core_commit, "submodules": [s.strip() for s in modules], "tools": tools,
+            "pythonVersion": sys.version}
+
+
+def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compiler=None):
     def rpc(method, *params):
         payload = json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params)).encode()
         req = Request(url, data=payload, headers={"Content-Type": "application/json"})
@@ -126,6 +178,8 @@ def rehearse(url, forge, cast, output, broadcast_dir):
             sig,
             *map(arg, args),
         ]
+        if compiler:
+            command += ["--use", str(compiler)]
         if broadcast:
             command += ["--broadcast", "--unlocked", "--slow", "--non-interactive"]
         else:
@@ -362,18 +416,9 @@ def rehearse(url, forge, cast, output, broadcast_dir):
         )
         for tag in ("clearinghouse", "hook", "vaultA", "vaultB")
     }
-    sources = {
-        str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted(
-            [
-                *ROOT.glob("src/**/*.sol"),
-                ROOT / "foundry.toml",
-                ROOT / "script/DeployVennor.s.sol",
-                ROOT / "test/helpers/NativeFixture.sol",
-                Path(__file__).resolve(),
-            ]
-        )
-    }
+    sources = source_files(lifecycle is not None)
+    if lifecycle is not None:
+        check(sources == lifecycle["sources"], "source inputs changed during deployment")
     manifest = dict(
         environment="ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle",
         trust="Direct contracts. Fixture token decimals, minting and oracle observations are unrestricted test controls.",
@@ -425,6 +470,8 @@ def rehearse(url, forge, cast, output, broadcast_dir):
         receiptCount=len(receipts),
         receipts=receipts,
     )
+    if lifecycle is not None:
+        manifest["lifecycleProvenance"] = lifecycle["provenance"]
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Verified {len(receipts)} mined transactions. Atomic pair {deployment_id}. Manifest {output}")
@@ -438,14 +485,33 @@ def main():
     parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
     parser.add_argument("--index-check", action="store_true", help="Verify indexed receipts and a same-block exit on local Anvil")
     parser.add_argument("--workspace-check", action="store_true", help="Exercise connected LP and curator workflows on fresh local snapshots")
+    parser.add_argument("--lifecycle-check", action="store_true", help="Record seed, activation, settlement and both full exits on an isolated local chain")
     parser.add_argument("--keep-alive", action="store_true", help="Keep this isolated Anvil running for interactive wallet testing until interrupted")
     args = parser.parse_args()
+    if args.lifecycle_check:
+        if any((args.agents_check, args.rfq_check, args.index_check)):
+            parser.error("--lifecycle-check requires the fresh seeded state; run other agent rehearsals separately")
+        if args.output.resolve() == (ROOT / "deployments/31337/seeded-pair.json").resolve():
+            parser.error("Choose a separate --output directory for the lifecycle evidence")
     check_rfq = args.rfq_check or args.index_check
     forge = run(["bash", "scripts/resolve-forge.sh"])
     cast = os.environ.get("VENNOR_CAST") or shutil.which("cast")
     anvil = os.environ.get("VENNOR_ANVIL") or shutil.which("anvil")
     check(cast and anvil, "install the pinned Foundry tools")
-    run([forge, "build", "--offline", "script/DeployVennor.s.sol", "test/helpers/NativeFixture.sol"])
+    lifecycle = None
+    compiler = None
+    compiler_args = []
+    if args.lifecycle_check:
+        if __package__:
+            from .evidence_run import solc_path
+        else:
+            from evidence_run import solc_path
+        compiler = solc_path()
+        compiler_args = ["--use", str(compiler)]
+        binaries = dict(forge=forge, cast=cast, anvil=anvil, solc=compiler, bun=shutil.which("bun"))
+        check(binaries["bun"], "Bun is required for the lifecycle")
+        lifecycle = {"sources": source_files(True), "provenance": lifecycle_provenance(binaries)}
+    run([forge, "build", "--offline", *compiler_args, "script/DeployVennor.s.sol", "test/helpers/NativeFixture.sol"])
     with tempfile.TemporaryDirectory(prefix="vennor-anvil-") as tmp:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -483,6 +549,7 @@ def main():
                 cast,
                 args.output,
                 Path(tmp) / "broadcast",
+                lifecycle=lifecycle, compiler=compiler,
             )
             if args.sdk_check:
                 print(run(["bun", "sdk/scripts/verify-local.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
@@ -504,6 +571,10 @@ def main():
                     check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "reset local scenario")
             if check_rfq:
                 print(run(["bun", "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve()), *(["--with-exit"] if args.index_check else [])]))
+            if args.lifecycle_check:
+                print(run([binaries["bun"], "agents/scripts/rehearse-rfq.ts", rpc_url, str(args.output.resolve()), "--lifecycle"]))
+                check(source_files(True) == lifecycle["sources"], "source inputs changed during lifecycle")
+                check(lifecycle_provenance(binaries) == lifecycle["provenance"], "toolchain changed during lifecycle")
             if args.index_check:
                 print(run(["bun", "agents/scripts/rehearse-index.ts", rpc_url, str(args.output.resolve())]))
             if args.keep_alive:

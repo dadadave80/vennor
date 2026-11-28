@@ -1,0 +1,20 @@
+{
+  "chainId": 1301,
+  "rpc": "https://sepolia.unichain.org",
+  "blockNumber": 69041742,
+  "blockHash": "0x48f75e0856e38a488519da02765b1bd630d8af11ef8c05c7588a68c312012523",
+  "timestamp": "0x6b0b2b9a",
+  "manager": "0x00b036b58a818b1bc34d502d3fe730db729e62ac",
+  "usdc": "0x31d0220469e10c4e71834a79b1f276d740d3768f",
+  "usdcImplementation": "0x67ce6da63b1181557493a4a3d17b2cfbfa7d54a1",
+  "usdcAdmin": "0x53b11b024816f7bf74cc13a1ba7f64be4a036afa",
+  "weth": "0x4200000000000000000000000000000000000006",
+  "runtimeCodeHashes": {
+    "manager": "0x7c5e10e0bd8580e13b48751e4cd7db6315577488d0f76b20bc6c8bcbe2646dc0",
+    "usdc": "0xc2059a483ceeca165dfcc9727922e7c8c7b99710e84eca06cf765c235b133893",
+    "usdcImplementation": "0x9703abef6df56fe9d7d0ac65ef89dd52f55ff929607ce78f20d2f4caae965af1",
+    "weth": "0xd0f1614c5dacfbd34f1c6f500f397009e4c9a8bfd4e02db353edb2253d9a8012"
+  },
+  "oracleTrust": "controlled test fixture, fixed 2000 USDC per WETH",
+  "atomicPriceWad": "500000000000000000000000000"
+}

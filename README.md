@@ -76,6 +76,8 @@ The full verification command records attempted and completed actions separately
 
 ### Rehearse atomic pair deployment
 
+The [deployment evidence and replay guide](docs/DEPLOYMENT.md) covers the mined Anvil lifecycle and the fixed-block Unichain Sepolia simulation.
+
 Run the following command from the implementation root with pinned Forge, Cast and Anvil available. The runner launches a fresh local chain (31337) with controlled assets and saves mined receipts and contract readbacks in [the deployment manifest](deployments/31337/seeded-pair.json). Set `VENNOR_CAST` and `VENNOR_ANVIL` to select explicit executables.
 
 ```sh

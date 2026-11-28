@@ -1,0 +1,87 @@
+"""Replay the Unichain Sepolia lifecycle against a fixed public block (read-only RPC)."""
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+INPUT = Path("deployments/1301/fork-input.json")
+SUITE = "script/fork/UnichainLifecycle.t.sol:UnichainLifecycleTest"
+TEST = "test_fixedBlockSeedActivatePairSingleExit()"
+
+
+def run(*args, env=None):
+    return subprocess.check_output(args, cwd=ROOT, text=True, env=env).strip()
+
+
+def check_anchor(config):
+    body = {"jsonrpc": "2.0", "id": 1, "method": "eth_getBlockByNumber",
+            "params": [hex(config["blockNumber"]), False]}
+    request = urllib.request.Request(config["rpc"], json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        header = json.load(response).get("result")
+    if not header or (header["hash"], header["timestamp"], int(header["number"], 16)) != (
+        config["blockHash"], config["timestamp"], config["blockNumber"]
+    ):
+        raise ValueError("upstream block differs from deployment input")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    output = parser.parse_args().output
+    revision = run("git", "rev-parse", "HEAD")
+    source_paths = ["src", "script", "test/helpers", str(INPUT), "scripts/rehearse_fork.py",
+                    "scripts/resolve-forge.sh", "DEPENDENCIES.md", "remappings.txt", "foundry.toml"]
+    if run("git", "status", "--porcelain", "--", *source_paths):
+        raise ValueError("commit fork run inputs before capturing evidence")
+    core = run("git", "-C", "lib/v4-core", "rev-parse", "HEAD")
+    if core != "d153b048868a60c2403a3ef5b2301bb247884d46" or run(
+        "git", "-C", "lib/v4-core", "status", "--porcelain"
+    ):
+        raise ValueError("v4 source differs from pinned integration")
+    config = json.loads((ROOT / INPUT).read_bytes())
+    check_anchor(config)
+    forge = run("bash", "scripts/resolve-forge.sh")
+    args = ["test", "--offline", "--fork-url", config["rpc"], "--fork-block-number",
+            str(config["blockNumber"]), "--match-contract", "^UnichainLifecycleTest$", "-vv", "--json"]
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("FOUNDRY_", "DAPP_"))}
+    forge_version = run(forge, "--version")
+    if "7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378" not in forge_version:
+        raise ValueError("use the Foundry release in DEPENDENCIES.md")
+    proc = subprocess.run([forge, *args], cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                          env={**env, "FOUNDRY_TEST": "script/fork"})
+    if not proc.stdout.strip():
+        raise ValueError(f"Forge returned no test result (exit {proc.returncode})")
+    raw = json.loads(proc.stdout)
+    result = raw[SUITE]["test_results"][TEST]
+    if proc.returncode or result["status"] != "Success" or result["fork_block_number"] != config["blockNumber"]:
+        raise ValueError(f"fork lifecycle failed: {result.get('reason')}")
+    labels = {line.partition(":")[0] for line in result["decoded_logs"]}
+    required = {"fork deployment ID", "fork pool ID", "fork paired settlement", "fork standalone settlement",
+                "fork exit A USDC atoms", "fork exit A WETH atoms", "fork exit B USDC atoms", "fork exit B WETH atoms"}
+    if not required <= labels:
+        raise ValueError(f"missing lifecycle logs: {sorted(required - labels)}")
+    if run("git", "rev-parse", "HEAD") != revision or run("git", "status", "--porcelain", "--", *source_paths):
+        raise ValueError("source changed during fork rehearsal")
+    check_anchor(config)
+    record = {"environment": "local Forge simulation of Unichain Sepolia historical state",
+              "sourceRevision": revision, "v4CoreRevision": core, "input": config,
+              "inputSha256": hashlib.sha256((ROOT / INPUT).read_bytes()).hexdigest(),
+              "forge": forge_version, "command": ["forge", *args], "suite": SUITE,
+              "test": TEST, "status": result["status"], "logs": result["decoded_logs"]}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=output.parent, delete=False) as f:
+        json.dump(record, f, indent=2)
+        f.write("\n")
+    os.replace(f.name, output)
+    print(f"Verified fork lifecycle at {config['blockHash']}; evidence in {output}")
+
+
+if __name__ == "__main__":
+    main()

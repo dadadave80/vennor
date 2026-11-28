@@ -14,6 +14,7 @@ import { reconcileNonce, routeOnce, type RouteProvider } from "../src/router";
 import { localRFQModel, localRFQProvider } from "../fixtures/local-rfq";
 import { awaitExecution } from "../src/routing-loop";
 import { localContext } from "./local-context";
+import { captureLifecycle } from "./capture-lifecycle";
 
 const [url, file, scenario] = process.argv.slice(2);
 const { client, wallet, store, solver, d, manifest, testClient, mined, accounts, authorizeInventory } =
@@ -23,7 +24,7 @@ async function advanceTo(timestamp: bigint) {
   await testClient.setNextBlockTimestamp({ timestamp });
   await testClient.mine({ blocks: 1 });
 }
-try {
+async function rehearse() {
   const [a, b] = await Promise.all([authorizeInventory(0), authorizeInventory(1)]);
   const limits = { minPairGainQuote: "1", maxAllInCostQuote: "10000000", requiredAlternativeVenues: [] };
   const rules: QueueRules = {
@@ -139,6 +140,10 @@ try {
       single.quoteIds.every((id) => q.quotes.some((quote) => quote.quoteId === id))
     )
   ) throw Error("standalone quote was not refreshed");
+  if (scenario === "--lifecycle") {
+    await captureLifecycle({client,wallet,manifest,solver,deployment:d,file,pair:pair.transactionHash,single:single.transactionHash});
+    return;
+  }
   const cancellation = await mined(
     wallet.writeContract({
       account: accounts[2],
@@ -258,6 +263,9 @@ try {
   console.log(
     "Partial crossing and timeout standalone settlement mined. Filled and cancelled nonces rejected.",
   );
+}
+try {
+  await rehearse();
 } finally {
   store.close();
 }
