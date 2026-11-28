@@ -1,0 +1,533 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
+import {IUnlockCallback} from "v4-core/src/interfaces/callback/IUnlockCallback.sol";
+import {PoolKey} from "v4-core/src/types/PoolKey.sol";
+import {PoolId, PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
+import {Currency} from "v4-core/src/types/Currency.sol";
+import {BalanceDelta, BalanceDeltaLibrary} from "v4-core/src/types/BalanceDelta.sol";
+import {ModifyLiquidityParams} from "v4-core/src/types/PoolOperation.sol";
+import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
+import {FullMath} from "v4-core/src/libraries/FullMath.sol";
+import {SqrtPriceMath} from "v4-core/src/libraries/SqrtPriceMath.sol";
+import {TickMath} from "v4-core/src/libraries/TickMath.sol";
+import {MandateTypes} from "./MandateTypes.sol";
+import {IStrategyVault, IReferenceOracle, IMandateHook} from "./interfaces/IStrategyVault.sol";
+
+/// @notice Fixed-cohort, two-asset shares with one native v4 position per vault.
+/// @dev This is deliberately not ERC-4626. Management authority cannot change
+/// the mandate, withdraw shareholder assets, or block an in-kind exit.
+contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVault {
+    using SafeERC20 for IERC20;
+    using PoolIdLibrary for PoolKey;
+    using BalanceDeltaLibrary for BalanceDelta;
+
+    uint256 private constant WAD = 1e18;
+    uint256 private constant BPS = 10_000;
+    uint256 private constant Q96 = 1 << 96;
+    uint256 private constant Q128 = 1 << 128;
+
+    address public immutable override token0;
+    address public immutable override token1;
+    address public immutable override curator;
+    address public immutable override clearinghouse;
+    address public immutable override poolManager;
+    address public immutable override oracle;
+    address public immutable bootstrapper;
+    bytes32 public immutable override poolId;
+    bytes32 public immutable override policyHash;
+    IPoolManager private immutable _manager;
+
+    PoolKey private _key;
+    MandateTypes.Mandate private _policy;
+    MandateTypes.Position private _position;
+    MandateTypes.HookContext private _context;
+    MandateTypes.Mode private _mode;
+    bytes32 private _sessionId;
+    bool private _prepared;
+    bool private _installed;
+    uint256 private _before0;
+    uint256 private _before1;
+    uint256 private _referencePrice;
+    int24 private _referenceTick;
+    uint64 private _referenceTime;
+
+    MandateTypes.Phase public override phase;
+    uint256 public override positionEpoch;
+    uint256 public override remainingBudgetQuote;
+    bool public override managementPaused;
+    uint64 public lastRebalanceAt;
+
+    error Unauthorized();
+    error InvalidConfiguration();
+    error InvalidRange();
+    error InvalidReference();
+    error InvalidState();
+    error SubscriptionClosed();
+    error ZeroAmount();
+    error MinimumNotMet();
+    error HookNotSealed();
+    error UnsupportedTokenBehavior();
+    error TooSoon();
+    error MandateExpired();
+    error ManagementPaused();
+    error StaleEpoch();
+    error InventoryLimitExceeded();
+    error CostLimitExceeded();
+    error UnreconciledLoss();
+    error LiquidityOverflow();
+
+    event Subscribed(
+        address indexed account, address indexed receiver, uint256 shares, uint256 amount0, uint256 amount1
+    );
+    event Activated(uint128 liquidity, uint256 positionEpoch);
+    event Redeemed(address indexed account, address indexed receiver, uint256 shares, uint256 amount0, uint256 amount1);
+    event SessionFinished(
+        bytes32 indexed batchId, uint256 chargedCostQuote, uint256 remainingBudgetQuote, uint256 positionEpoch
+    );
+    event ManagementPauseChanged(bool paused);
+
+    constructor(
+        IPoolManager manager,
+        PoolKey memory key,
+        address curator_,
+        address clearinghouse_,
+        IReferenceOracle referenceOracle,
+        MandateTypes.Mandate memory policy
+    ) ERC20("Mandate Vault Share", "MANDATE") {
+        if (
+            address(manager) == address(0) || curator_ == address(0) || clearinghouse_ == address(0)
+                || address(referenceOracle) == address(0) || address(key.hooks) == address(0)
+                || Currency.unwrap(key.currency0) == address(0)
+                || Currency.unwrap(key.currency0) >= Currency.unwrap(key.currency1) || key.tickSpacing <= 0
+                || key.fee > 1_000_000 || policy.depositClose <= block.timestamp || policy.expiry <= policy.depositClose
+                || policy.oracleMaxAge == 0 || policy.minRebalanceInterval == 0 || policy.minWidth <= 0
+                || policy.maxWidth < policy.minWidth || policy.maxCenterDeviation < 0 || policy.maxSpotDeviation < 0
+                || policy.maxIdleBps > BPS || policy.maxBaseValueBps > BPS
+                || policy.minBaseValueBps > policy.maxBaseValueBps || policy.maxActionCostBps > BPS
+        ) {
+            revert InvalidConfiguration();
+        }
+        _manager = manager;
+        poolManager = address(manager);
+        token0 = Currency.unwrap(key.currency0);
+        token1 = Currency.unwrap(key.currency1);
+        curator = curator_;
+        clearinghouse = clearinghouse_;
+        oracle = address(referenceOracle);
+        bootstrapper = msg.sender;
+        _key = key;
+        _policy = policy;
+        poolId = PoolId.unwrap(key.toId());
+        policyHash = keccak256(abi.encode(policy));
+        remainingBudgetQuote = policy.sessionBudgetQuote;
+        _validateTicks(policy.initialLower, policy.initialUpper);
+    }
+
+    function poolKey() external view override returns (PoolKey memory) {
+        return _key;
+    }
+
+    function mandate() external view override returns (MandateTypes.Mandate memory) {
+        return _policy;
+    }
+
+    function position() external view override returns (MandateTypes.Position memory) {
+        return _position;
+    }
+
+    function hookContext() external view override returns (MandateTypes.HookContext memory) {
+        return _context;
+    }
+
+    function sessionReference() external view override returns (uint256, int24, uint64) {
+        return (_referencePrice, _referenceTick, _referenceTime);
+    }
+
+    /// @notice Includes uncollected native-position fees and both idle assets.
+    /// No oracle is required to express the entitlement in its two tokens.
+    function totalAssets() public view override returns (uint256 amount0, uint256 amount1) {
+        amount0 = IERC20(token0).balanceOf(address(this));
+        amount1 = IERC20(token1).balanceOf(address(this));
+        MandateTypes.Position memory p = _position;
+        if (p.liquidity == 0) return (amount0, amount1);
+        (uint160 sqrtPrice,,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
+        uint160 lower = TickMath.getSqrtPriceAtTick(p.lower);
+        uint160 upper = TickMath.getSqrtPriceAtTick(p.upper);
+        if (sqrtPrice < upper) {
+            amount0 += SqrtPriceMath.getAmount0Delta(sqrtPrice > lower ? sqrtPrice : lower, upper, p.liquidity, false);
+        }
+        if (sqrtPrice > lower) {
+            amount1 += SqrtPriceMath.getAmount1Delta(lower, sqrtPrice < upper ? sqrtPrice : upper, p.liquidity, false);
+        }
+        (, uint256 last0, uint256 last1) =
+            StateLibrary.getPositionInfo(_manager, PoolId.wrap(poolId), address(this), p.lower, p.upper, bytes32(0));
+        (uint256 growth0, uint256 growth1) =
+            StateLibrary.getFeeGrowthInside(_manager, PoolId.wrap(poolId), p.lower, p.upper);
+        unchecked {
+            amount0 += FullMath.mulDiv(growth0 - last0, p.liquidity, Q128);
+            amount1 += FullMath.mulDiv(growth1 - last1, p.liquidity, Q128);
+        }
+    }
+
+    /// @notice Bootstrapper seeds both assets and exactly 1e18 shares. Later
+    /// setup subscriptions buy the existing token ratio, rounding payment up.
+    function deposit(uint256 max0, uint256 max1, uint256 minShares, address receiver)
+        external
+        override
+        nonReentrant
+        returns (uint256 shares, uint256 used0, uint256 used1)
+    {
+        if (phase != MandateTypes.Phase.Setup || block.timestamp >= _policy.depositClose) {
+            revert SubscriptionClosed();
+        }
+        _requireIdle();
+        _requireSealed();
+        if (receiver == address(0) || receiver == address(this) || max0 == 0 || max1 == 0) revert ZeroAmount();
+        uint256 supply = totalSupply();
+        if (supply == 0) {
+            if (msg.sender != bootstrapper) revert Unauthorized();
+            shares = WAD;
+            used0 = max0;
+            used1 = max1;
+        } else {
+            uint256 balance0 = IERC20(token0).balanceOf(address(this));
+            uint256 balance1 = IERC20(token1).balanceOf(address(this));
+            uint256 s0 = FullMath.mulDiv(max0, supply, balance0);
+            uint256 s1 = FullMath.mulDiv(max1, supply, balance1);
+            shares = s0 < s1 ? s0 : s1;
+            used0 = FullMath.mulDivRoundingUp(shares, balance0, supply);
+            used1 = FullMath.mulDivRoundingUp(shares, balance1, supply);
+        }
+        if (shares == 0 || shares < minShares) revert MinimumNotMet();
+        _receiveExact(token0, msg.sender, used0);
+        _receiveExact(token1, msg.sender, used1);
+        _mint(receiver, shares);
+        emit Subscribed(msg.sender, receiver, shares, used0, used1);
+    }
+
+    /// @notice Anyone may activate the immutable initial range at cohort close.
+    function activate(uint128 minLiquidity) external override nonReentrant returns (uint128 liquidity) {
+        _requireIdle();
+        _requireSealed();
+        if (phase != MandateTypes.Phase.Setup || totalSupply() == 0 || block.timestamp < _policy.depositClose) {
+            revert InvalidState();
+        }
+        _requireManagementLive();
+        _loadReference();
+        uint256 beforeValue = _value(IERC20(token0).balanceOf(address(this)), IERC20(token1).balanceOf(address(this)));
+        _mode = MandateTypes.Mode.Activate;
+        _sessionId = keccak256(abi.encode(address(this), "ACTIVATE"));
+        liquidity = abi.decode(_manager.unlock(abi.encode(minLiquidity)), (uint128));
+        uint256 afterValue = _checkInventory();
+        if (beforeValue > afterValue && beforeValue - afterValue > _policy.roundingToleranceQuote) {
+            revert UnreconciledLoss();
+        }
+        phase = MandateTypes.Phase.Active;
+        positionEpoch++;
+        lastRebalanceAt = uint64(block.timestamp);
+        _clearSession();
+        emit Activated(liquidity, positionEpoch);
+    }
+
+    function beginSession(bytes32 batchId, uint256 expectedEpoch) external override nonReentrant {
+        _onlyClearinghouse();
+        _requireIdle();
+        if (phase != MandateTypes.Phase.Active || batchId == bytes32(0)) revert InvalidState();
+        _requireManagementLive();
+        if (expectedEpoch != positionEpoch) revert StaleEpoch();
+        if (block.timestamp < uint256(lastRebalanceAt) + _policy.minRebalanceInterval) revert TooSoon();
+        _loadReference();
+        _mode = MandateTypes.Mode.Rebalance;
+        _sessionId = batchId;
+    }
+
+    /// @dev Fees are explicitly collected first. The saved snapshot is the
+    /// resulting exact wallet inventory after withdrawing the old position.
+    function prepareRebalance() external override nonReentrant returns (uint256 before0, uint256 before1) {
+        _onlyClearinghouse();
+        if (_mode != MandateTypes.Mode.Rebalance || _prepared) revert InvalidState();
+        if (_position.liquidity != 0) {
+            _modify(_position.lower, _position.upper, 0);
+            _modify(_position.lower, _position.upper, -int256(uint256(_position.liquidity)));
+            _position.liquidity = 0;
+        }
+        before0 = _before0 = IERC20(token0).balanceOf(address(this));
+        before1 = _before1 = IERC20(token1).balanceOf(address(this));
+        _prepared = true;
+    }
+
+    function paySettlement(address to, uint256 amount0, uint256 amount1) external override nonReentrant {
+        _onlyClearinghouse();
+        if (_mode != MandateTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
+        if (to == address(0) || to == address(this)) revert InvalidConfiguration();
+        if (amount0 != 0) _sendExact(token0, to, amount0);
+        if (amount1 != 0) _sendExact(token1, to, amount1);
+    }
+
+    function addPosition(int24 lower, int24 upper, uint128 minLiquidity)
+        external
+        override
+        nonReentrant
+        returns (uint128 liquidity)
+    {
+        _onlyClearinghouse();
+        if (_mode != MandateTypes.Mode.Rebalance || !_prepared || _installed) revert InvalidState();
+        liquidity = _install(lower, upper, minLiquidity);
+        _installed = true;
+    }
+
+    function finishSession(
+        uint256 costQuoteAtoms,
+        uint256 priceWad,
+        uint256 beforeValueQuoteAtoms,
+        uint256 maxActionCostQuoteAtoms
+    ) external override nonReentrant returns (uint256 chargedCost) {
+        _onlyClearinghouse();
+        if (
+            _mode != MandateTypes.Mode.Rebalance || !_prepared || !_installed || priceWad != _referencePrice
+                || beforeValueQuoteAtoms != _value(_before0, _before1)
+        ) revert InvalidState();
+        uint256 afterValue = _checkInventory();
+        uint256 actualLoss = beforeValueQuoteAtoms > afterValue ? beforeValueQuoteAtoms - afterValue : 0;
+        chargedCost = costQuoteAtoms > actualLoss ? costQuoteAtoms : actualLoss;
+        if (
+            chargedCost > maxActionCostQuoteAtoms || chargedCost > remainingBudgetQuote
+                || chargedCost > FullMath.mulDiv(beforeValueQuoteAtoms, _policy.maxActionCostBps, BPS)
+        ) revert CostLimitExceeded();
+        if (actualLoss > costQuoteAtoms && actualLoss - costQuoteAtoms > _policy.roundingToleranceQuote) {
+            revert UnreconciledLoss();
+        }
+        remainingBudgetQuote -= chargedCost;
+        positionEpoch++;
+        lastRebalanceAt = uint64(block.timestamp);
+        bytes32 batchId = _sessionId;
+        _clearSession();
+        emit SessionFinished(batchId, chargedCost, remainingBudgetQuote, positionEpoch);
+    }
+
+    /// @notice Redeems caller-owned shares for each asset in kind. Neither a
+    /// valid oracle nor curator cooperation is required, in any live phase.
+    function exit(uint256 shares, address receiver, uint256 min0, uint256 min1)
+        external
+        override
+        nonReentrant
+        returns (uint256 amount0, uint256 amount1)
+    {
+        _requireIdle();
+        uint256 supply = totalSupply();
+        if (shares == 0 || shares > balanceOf(msg.sender) || receiver == address(0) || receiver == address(this)) {
+            revert ZeroAmount();
+        }
+        if (phase == MandateTypes.Phase.Closed) revert InvalidState();
+        _mode = MandateTypes.Mode.Exit;
+        _sessionId = keccak256(abi.encode(address(this), "EXIT", positionEpoch));
+        if (_position.liquidity != 0) {
+            (amount0, amount1) = abi.decode(_manager.unlock(abi.encode(shares, supply)), (uint256, uint256));
+        } else {
+            amount0 = FullMath.mulDiv(IERC20(token0).balanceOf(address(this)), shares, supply);
+            amount1 = FullMath.mulDiv(IERC20(token1).balanceOf(address(this)), shares, supply);
+        }
+        if ((amount0 == 0 && amount1 == 0) || amount0 < min0 || amount1 < min1) revert MinimumNotMet();
+        _burn(msg.sender, shares);
+        remainingBudgetQuote = FullMath.mulDiv(remainingBudgetQuote, supply - shares, supply);
+        positionEpoch++;
+        if (shares == supply) phase = MandateTypes.Phase.Closed;
+        // Keep the exit mode set until token transfers finish. The ordinary
+        // reentrancy guard also protects every vault lifecycle entry point.
+        if (amount0 != 0) _sendExact(token0, receiver, amount0);
+        if (amount1 != 0) _sendExact(token1, receiver, amount1);
+        _clearSession();
+        emit Redeemed(msg.sender, receiver, shares, amount0, amount1);
+    }
+
+    function setManagementPaused(bool paused) external override nonReentrant {
+        if (msg.sender != curator) revert Unauthorized();
+        managementPaused = paused;
+        emit ManagementPauseChanged(paused);
+    }
+
+    function unlockCallback(bytes calldata data) external override returns (bytes memory) {
+        if (msg.sender != poolManager) revert Unauthorized();
+        if (_mode == MandateTypes.Mode.Activate) {
+            return abi.encode(_install(_policy.initialLower, _policy.initialUpper, abi.decode(data, (uint128))));
+        }
+        if (_mode != MandateTypes.Mode.Exit) revert InvalidState();
+        (uint256 shares, uint256 supply) = abi.decode(data, (uint256, uint256));
+        _modify(_position.lower, _position.upper, 0);
+        uint256 idle0 = IERC20(token0).balanceOf(address(this));
+        uint256 idle1 = IERC20(token1).balanceOf(address(this));
+        uint128 removed = uint128(FullMath.mulDiv(_position.liquidity, shares, supply));
+        if (removed != 0) {
+            _modify(_position.lower, _position.upper, -int256(uint256(removed)));
+            _position.liquidity -= removed;
+        }
+        uint256 amount0 = IERC20(token0).balanceOf(address(this)) - idle0 + FullMath.mulDiv(idle0, shares, supply);
+        uint256 amount1 = IERC20(token1).balanceOf(address(this)) - idle1 + FullMath.mulDiv(idle1, shares, supply);
+        return abi.encode(amount0, amount1);
+    }
+
+    function _install(int24 lower, int24 upper, uint128 minLiquidity) private returns (uint128 liquidity) {
+        _validateTicks(lower, upper);
+        int256 twiceCenterDistance = int256(lower) + int256(upper) - 2 * int256(_referenceTick);
+        if (_abs(twiceCenterDistance) > uint256(int256(_policy.maxCenterDeviation)) * 2) revert InvalidRange();
+        (uint160 sqrtPrice,,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
+        liquidity = _liquidityFor(sqrtPrice, TickMath.getSqrtPriceAtTick(lower), TickMath.getSqrtPriceAtTick(upper));
+        if (liquidity == 0 || liquidity < minLiquidity) revert MinimumNotMet();
+        _modify(lower, upper, int256(uint256(liquidity)));
+        _position = MandateTypes.Position(lower, upper, liquidity);
+    }
+
+    function _modify(int24 lower, int24 upper, int256 delta) private {
+        _context = MandateTypes.HookContext(true, _mode, _sessionId, lower, upper, delta, bytes32(0));
+        (BalanceDelta changed,) =
+            _manager.modifyLiquidity(_key, ModifyLiquidityParams(lower, upper, delta, bytes32(0)), "");
+        delete _context;
+        _settle(_key.currency0, changed.amount0());
+        _settle(_key.currency1, changed.amount1());
+    }
+
+    function _settle(Currency currency, int128 amount) private {
+        address token = Currency.unwrap(currency);
+        if (amount < 0) {
+            uint256 debt = uint256(-int256(amount));
+            _manager.sync(currency);
+            _sendExact(token, poolManager, debt);
+            if (_manager.settle() != debt) revert UnsupportedTokenBehavior();
+        } else if (amount > 0) {
+            uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+            _manager.take(currency, address(this), uint128(amount));
+            if (IERC20(token).balanceOf(address(this)) != beforeBalance + uint128(amount)) {
+                revert UnsupportedTokenBehavior();
+            }
+        }
+    }
+
+    function _liquidityFor(uint160 price, uint160 lower, uint160 upper) private view returns (uint128) {
+        uint256 balance0 = IERC20(token0).balanceOf(address(this));
+        uint256 balance1 = IERC20(token1).balanceOf(address(this));
+        uint256 liquidity;
+        if (price <= lower) {
+            liquidity = FullMath.mulDiv(balance0, FullMath.mulDiv(lower, upper, Q96), upper - lower);
+        } else if (price >= upper) {
+            liquidity = FullMath.mulDiv(balance1, Q96, upper - lower);
+        } else {
+            uint256 l0 = FullMath.mulDiv(balance0, FullMath.mulDiv(price, upper, Q96), upper - price);
+            uint256 l1 = FullMath.mulDiv(balance1, Q96, price - lower);
+            liquidity = l0 < l1 ? l0 : l1;
+        }
+        if (liquidity > uint256(uint128(type(int128).max))) revert LiquidityOverflow();
+        return uint128(liquidity);
+    }
+
+    function _checkInventory() private view returns (uint256 totalValue) {
+        (uint256 a0, uint256 a1) = totalAssets();
+        uint256 baseValue = FullMath.mulDiv(a0, _referencePrice, WAD);
+        totalValue = baseValue + a1;
+        uint256 idleValue = _value(IERC20(token0).balanceOf(address(this)), IERC20(token1).balanceOf(address(this)));
+        if (
+            totalValue == 0 || idleValue > FullMath.mulDiv(totalValue, _policy.maxIdleBps, BPS)
+                || baseValue < FullMath.mulDivRoundingUp(totalValue, _policy.minBaseValueBps, BPS)
+                || baseValue > FullMath.mulDiv(totalValue, _policy.maxBaseValueBps, BPS)
+        ) revert InventoryLimitExceeded();
+    }
+
+    function _loadReference() private {
+        (uint256 price, int24 referenceTick, uint64 timestamp) = IReferenceOracle(oracle).read();
+        (uint160 sqrtPrice, int24 spot,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
+        if (
+            price == 0 || sqrtPrice == 0 || timestamp == 0 || timestamp > block.timestamp
+                || block.timestamp - timestamp > _policy.oracleMaxAge || referenceTick < TickMath.MIN_TICK
+                || referenceTick >= TickMath.MAX_TICK
+                || _abs(int256(spot) - int256(referenceTick)) > uint256(int256(_policy.maxSpotDeviation))
+        ) revert InvalidReference();
+        if (!_coherentPrice(price, referenceTick)) revert InvalidReference();
+        _referencePrice = price;
+        _referenceTick = referenceTick;
+        _referenceTime = timestamp;
+    }
+
+    /// @dev Tick bounds use the same atomic token ratio as priceWad. Rounding
+    /// outward permits the integer representation at a boundary, but a tick
+    /// whose lower price rounds to zero is outside the supported precision.
+    function _coherentPrice(uint256 price, int24 referenceTick) private pure returns (bool) {
+        uint160 lowerSqrt = TickMath.getSqrtPriceAtTick(referenceTick);
+        uint160 upperSqrt = TickMath.getSqrtPriceAtTick(referenceTick + 1);
+        uint256 lowerPrice = FullMath.mulDiv(lowerSqrt, uint256(lowerSqrt) * WAD, uint256(1) << 192);
+        uint256 upperPrice = FullMath.mulDivRoundingUp(upperSqrt, uint256(upperSqrt) * WAD, uint256(1) << 192);
+        return lowerPrice != 0 && price >= lowerPrice && price <= upperPrice;
+    }
+
+    function _validateTicks(int24 lower, int24 upper) private view {
+        int256 width = int256(upper) - int256(lower);
+        if (
+            lower < TickMath.MIN_TICK || upper > TickMath.MAX_TICK || lower >= upper || lower % _key.tickSpacing != 0
+                || upper % _key.tickSpacing != 0 || width < _policy.minWidth || width > _policy.maxWidth
+        ) revert InvalidRange();
+    }
+
+    function _receiveExact(address token, address from, uint256 amount) private {
+        uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+        uint256 beforeSender = IERC20(token).balanceOf(from);
+        IERC20(token).safeTransferFrom(from, address(this), amount);
+        if (
+            IERC20(token).balanceOf(address(this)) != beforeBalance + amount
+                || IERC20(token).balanceOf(from) != beforeSender - amount
+        ) revert UnsupportedTokenBehavior();
+    }
+
+    function _sendExact(address token, address to, uint256 amount) private {
+        uint256 beforeBalance = IERC20(token).balanceOf(address(this));
+        uint256 beforeReceiver = IERC20(token).balanceOf(to);
+        IERC20(token).safeTransfer(to, amount);
+        if (
+            IERC20(token).balanceOf(address(this)) != beforeBalance - amount
+                || IERC20(token).balanceOf(to) != beforeReceiver + amount
+        ) revert UnsupportedTokenBehavior();
+    }
+
+    function _value(uint256 a0, uint256 a1) private view returns (uint256) {
+        return FullMath.mulDiv(a0, _referencePrice, WAD) + a1;
+    }
+
+    function _abs(int256 a) private pure returns (uint256) {
+        return uint256(a < 0 ? -a : a);
+    }
+
+    function _onlyClearinghouse() private view {
+        if (msg.sender != clearinghouse) revert Unauthorized();
+    }
+
+    function _requireIdle() private view {
+        if (_mode != MandateTypes.Mode.None) revert InvalidState();
+    }
+
+    function _requireSealed() private view {
+        if (
+            !IMandateHook(address(_key.hooks)).isSealed()
+                || !IMandateHook(address(_key.hooks)).registeredVault(address(this))
+        ) revert HookNotSealed();
+    }
+
+    function _requireManagementLive() private view {
+        if (managementPaused) revert ManagementPaused();
+        if (block.timestamp > _policy.expiry) revert MandateExpired();
+    }
+
+    function _clearSession() private {
+        _mode = MandateTypes.Mode.None;
+        _sessionId = bytes32(0);
+        _prepared = false;
+        _installed = false;
+        _before0 = 0;
+        _before1 = 0;
+        _referencePrice = 0;
+        _referenceTick = 0;
+        _referenceTime = 0;
+    }
+}

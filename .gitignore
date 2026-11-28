@@ -1,0 +1,13 @@
+/out/
+/cache/
+/lib/
+/tooling/
+node_modules/
+.next/
+.env*
+!.env.example
+__pycache__/
+.superpowers/
+*.log
+*.tsbuildinfo
+

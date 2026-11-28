@@ -1,0 +1,15 @@
+Before adding the tick/numeric-price coherence check:
+
+Command: tooling/forge test --match-path test/StrategyVault.t.sol --match-test test_incoherentReferencePriceAndTickRejectManagement -vv
+Solc 0.8.26 compile successful.
+[FAIL: next call did not revert as expected] test_incoherentReferencePriceAndTickRejectManagement()
+0 passed; 1 failed.
+
+Command: tooling/forge test --match-path test/StrategyVault.t.sol --match-test test_referenceBelowAtomicPricePrecisionIsRejected -vv
+Solc 0.8.26 compile successful.
+[FAIL: next call did not revert as expected] test_referenceBelowAtomicPricePrecisionIsRejected()
+0 passed; 1 failed.
+
+Both tests first ran against the implemented lifecycle with only freshness and
+spot-versus-reference tick checks. Neither used a missing function or compiler
+failure as its red result.

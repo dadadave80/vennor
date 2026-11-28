@@ -1,0 +1,2067 @@
+{
+  "assumptions": [
+    "All liquidity, sizes, costs, and gas units are invented scenario inputs, not observations.",
+    "An external constant-product venue is owned by neither vault; no own-LP fee recapture is credited.",
+    "Each alternative starts with identical external reserves; both sequential execution orders are shown.",
+    "Gas is valued as WETH at the fixed quote; it is assigned per leg, not debited on-chain by this model.",
+    "Solver compensation is additional to the separately attributed gas; an all-in fee quote must not count gas again.",
+    "Solver fees are denominated in the leg's output currency; waiting costs are explicit notional haircuts.",
+    "No market drift, MEV, liquidity ranges, position-withdrawal effects, fee growth, or demand distribution is modeled.",
+    "Acceptable means each leg's modeled value improves or ties its own baseline and its net output meets minOut.",
+    "Positive total gain cannot compensate an individually losing vault."
+  ],
+  "batchGasUnitsPerLegAssumed": "260000",
+  "evidenceType": "synthetic_model_not_measurement",
+  "gasPriceWeiAssumed": "20000000000",
+  "ownLpFeeRecaptureModeled": false,
+  "quoteWad": "2000000000",
+  "scenarios": [
+    {
+      "description": "Opposite equal notionals; synthetic example of savings for both vaults.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "20000000000",
+          "matchedInput": "10000000000000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "20000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "500000000000000",
+          "crossOutput": "10000000000000000000",
+          "matchedInput": "20000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "deep_full_cross",
+      "runs": [
+        {
+          "acceptable": true,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "75260380",
+              "usdcDisplay": "75.260380"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "4434977572497081",
+              "usdcDisplay": "35.479821"
+            }
+          ],
+          "noVaultWorseOff": true,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19920139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19911339620",
+                "usdcDisplay": "19911.339620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9979960089710011676",
+              "minimumSatisfied": true,
+              "netOutput": "9979960089710011676",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2493890022427502919",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "13842525072497081",
+            "usdcDisplay": "110.740201"
+          }
+        },
+        {
+          "acceptable": true,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "35479821",
+              "usdcDisplay": "35.479821"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "9407547400241959",
+              "usdcDisplay": "75.260379"
+            }
+          ],
+          "noVaultWorseOff": true,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19959920179",
+              "minimumSatisfied": true,
+              "netOutput": "19959920179",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19951120179",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9960069810399032164",
+              "minimumSatisfied": true,
+              "netOutput": "9960069810399032164",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2488917452599758041",
+                "usdcDisplay": "19911.339621"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "13842525025241959",
+            "usdcDisplay": "110.740200"
+          }
+        }
+      ]
+    },
+    {
+      "description": "Only three WETH cross; seven WETH still use the external venue.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "6000000000",
+          "matchedInput": "3000000000000000000",
+          "minOut": "0",
+          "residualInput": "7000000000000000000",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "6000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "500000000000000",
+          "crossOutput": "3000000000000000000",
+          "matchedInput": "6000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "partial_opposite",
+      "runs": [
+        {
+          "acceptable": true,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "19948265505",
+              "minimumSatisfied": true,
+              "netOutput": "19947265505",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19934865505",
+                "usdcDisplay": "19934.865505"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "600000",
+                "usdcDisplay": "0.600000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "3000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "2999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "5988000000",
+                "usdcDisplay": "5988.000000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "23525885",
+              "usdcDisplay": "23.525885"
+            },
+            {
+              "denominator": "20000000",
+              "numerator": "92840465495307",
+              "usdcDisplay": "4.642023"
+            }
+          ],
+          "noVaultWorseOff": true,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19920139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19911339620",
+                "usdcDisplay": "19911.339620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "2996078988362617325",
+              "minimumSatisfied": true,
+              "netOutput": "2996078988362617325",
+              "netValueQuoteAtoms": {
+                "denominator": "20000000",
+                "numerator": "119667159534504693",
+                "usdcDisplay": "5983.357977"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "20000000",
+            "numerator": "563358165495307",
+            "usdcDisplay": "28.167908"
+          }
+        },
+        {
+          "acceptable": true,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "19948265505",
+              "minimumSatisfied": true,
+              "netOutput": "19947265505",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19934865505",
+                "usdcDisplay": "19934.865505"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "600000",
+                "usdcDisplay": "0.600000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "3000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "2999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "5988000000",
+                "usdcDisplay": "5988.000000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "11595879",
+              "usdcDisplay": "11.595879"
+            },
+            {
+              "denominator": "20000000",
+              "numerator": "331773624109029",
+              "usdcDisplay": "16.588681"
+            }
+          ],
+          "noVaultWorseOff": true,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19932069626",
+              "minimumSatisfied": true,
+              "netOutput": "19932069626",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19923269626",
+                "usdcDisplay": "19923.269626"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "2990105659397274275",
+              "minimumSatisfied": true,
+              "netOutput": "2990105659397274275",
+              "netValueQuoteAtoms": {
+                "denominator": "20000000",
+                "numerator": "119428226375890971",
+                "usdcDisplay": "5971.411319"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "20000000",
+            "numerator": "563691204109029",
+            "usdcDisplay": "28.184560"
+          }
+        }
+      ]
+    },
+    {
+      "description": "No crossing; equal external fills incur additional batch costs.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "0",
+          "matchedInput": "0",
+          "minOut": "0",
+          "residualInput": "10000000000000000000",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "8000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "0",
+          "matchedInput": "0",
+          "minOut": "0",
+          "residualInput": "8000000000000000000",
+          "zeroForOne": true
+        }
+      ],
+      "name": "same_direction",
+      "runs": [
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19919139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19906739620",
+                "usdcDisplay": "19906.739620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1600000",
+                "usdcDisplay": "1.600000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "15907516345",
+              "minimumSatisfied": true,
+              "netOutput": "15906516345",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "15894516345",
+                "usdcDisplay": "15894.516345"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-4600000",
+              "usdcDisplay": "-4.600000"
+            },
+            {
+              "denominator": "1",
+              "numerator": "-4200000",
+              "usdcDisplay": "-4.200000"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19920139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19911339620",
+                "usdcDisplay": "19911.339620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "15907516345",
+              "minimumSatisfied": true,
+              "netOutput": "15907516345",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "15898716345",
+                "usdcDisplay": "15898.716345"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "1",
+            "numerator": "-8800000",
+            "usdcDisplay": "-8.800000"
+          }
+        },
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "19888369131",
+              "minimumSatisfied": true,
+              "netOutput": "19887369131",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19874969131",
+                "usdcDisplay": "19874.969131"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1600000",
+                "usdcDisplay": "1.600000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "15939286824",
+              "minimumSatisfied": true,
+              "netOutput": "15938286824",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "15926286824",
+                "usdcDisplay": "15926.286824"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-4600000",
+              "usdcDisplay": "-4.600000"
+            },
+            {
+              "denominator": "1",
+              "numerator": "-4200000",
+              "usdcDisplay": "-4.200000"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19888369131",
+              "minimumSatisfied": true,
+              "netOutput": "19888369131",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19879569131",
+                "usdcDisplay": "19879.569131"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "15939286824",
+              "minimumSatisfied": true,
+              "netOutput": "15939286824",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "15930486824",
+                "usdcDisplay": "15930.486824"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "1",
+            "numerator": "-8800000",
+            "usdcDisplay": "-8.800000"
+          }
+        }
+      ]
+    },
+    {
+      "description": "Perfectly opposed ten-dollar legs still lose to assumed overhead.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "5000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "10000000",
+          "matchedInput": "5000000000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "10000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "500000000000000",
+          "crossOutput": "5000000000000000",
+          "matchedInput": "10000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "tiny_full_cross",
+      "runs": [
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000",
+                "usdcDisplay": "0.001000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000",
+              "minimumSatisfied": true,
+              "netOutput": "9000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "-1401000",
+                "usdcDisplay": "-1.401000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000",
+                "usdcDisplay": "0.001000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "5000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "4500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "-1401000",
+                "usdcDisplay": "-1.401000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-2570995",
+              "usdcDisplay": "-2.570995"
+            },
+            {
+              "denominator": "500000000",
+              "numerator": "-1285502492498753",
+              "usdcDisplay": "-2.571005"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9969995",
+              "minimumSatisfied": true,
+              "netOutput": "9969995",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1169995",
+                "usdcDisplay": "1.169995"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "4985002492498753",
+              "minimumSatisfied": true,
+              "netOutput": "4985002492498753",
+              "netValueQuoteAtoms": {
+                "denominator": "500000000",
+                "numerator": "585002492498753",
+                "usdcDisplay": "1.170005"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "500000000",
+            "numerator": "-2570999992498753",
+            "usdcDisplay": "-5.142000"
+          }
+        },
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000",
+                "usdcDisplay": "0.001000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000",
+              "minimumSatisfied": true,
+              "netOutput": "9000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "-1401000",
+                "usdcDisplay": "-1.401000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000",
+                "usdcDisplay": "0.001000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "5000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "4500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "-1401000",
+                "usdcDisplay": "-1.401000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-2571004",
+              "usdcDisplay": "-2.571004"
+            },
+            {
+              "denominator": "250000000",
+              "numerator": "-642748757489369",
+              "usdcDisplay": "-2.570995"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9970004",
+              "minimumSatisfied": true,
+              "netOutput": "9970004",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1170004",
+                "usdcDisplay": "1.170004"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "4984997514978738",
+              "minimumSatisfied": true,
+              "netOutput": "4984997514978738",
+              "netValueQuoteAtoms": {
+                "denominator": "250000000",
+                "numerator": "292498757489369",
+                "usdcDisplay": "1.169995"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "250000000",
+            "numerator": "-1285499757489369",
+            "usdcDisplay": "-5.141999"
+          }
+        }
+      ]
+    },
+    {
+      "description": "An assumed 50bp waiting haircut overwhelms fee and impact savings.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 50,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "20000000000",
+          "matchedInput": "10000000000000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "20000000000",
+          "batchDelayBps": 50,
+          "batchSolverFeeOut": "500000000000000",
+          "crossOutput": "10000000000000000000",
+          "matchedInput": "20000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "delay_overwhelms_savings",
+      "runs": [
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "100000000",
+                "usdcDisplay": "100.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19888600000",
+                "usdcDisplay": "19888.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "100000000",
+                "usdcDisplay": "100.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19888600000",
+                "usdcDisplay": "19888.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-22739620",
+              "usdcDisplay": "-22.739620"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "-7815022427502919",
+              "usdcDisplay": "-62.520179"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19920139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19911339620",
+                "usdcDisplay": "19911.339620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9979960089710011676",
+              "minimumSatisfied": true,
+              "netOutput": "9979960089710011676",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2493890022427502919",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "-10657474927502919",
+            "usdcDisplay": "-85.259799"
+          }
+        },
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "100000000",
+                "usdcDisplay": "100.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19888600000",
+                "usdcDisplay": "19888.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "100000000",
+                "usdcDisplay": "100.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19888600000",
+                "usdcDisplay": "19888.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-62520179",
+              "usdcDisplay": "-62.520179"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "-2842452599758041",
+              "usdcDisplay": "-22.739621"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19959920179",
+              "minimumSatisfied": true,
+              "netOutput": "19959920179",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19951120179",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9960069810399032164",
+              "minimumSatisfied": true,
+              "netOutput": "9960069810399032164",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2488917452599758041",
+                "usdcDisplay": "19911.339621"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "-10657474974758041",
+            "usdcDisplay": "-85.259800"
+          }
+        }
+      ]
+    },
+    {
+      "description": "An eighty-dollar solver fee on leg 1 fails that leg despite positive total gain.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "10000000000000000000000",
+        "reserve1": "20000000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "0",
+          "crossOutput": "20000000000",
+          "matchedInput": "10000000000000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "20000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "40000000000000000",
+          "crossOutput": "10000000000000000000",
+          "matchedInput": "20000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "asymmetric_solver_charge",
+      "runs": [
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "20000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19987600000",
+                "usdcDisplay": "19987.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9960000000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19907600000",
+                "usdcDisplay": "19907.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "80000000",
+                "usdcDisplay": "80.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "76260380",
+              "usdcDisplay": "76.260380"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "-5440022427502919",
+              "usdcDisplay": "-43.520179"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19920139620",
+              "minimumSatisfied": true,
+              "netOutput": "19920139620",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19911339620",
+                "usdcDisplay": "19911.339620"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9979960089710011676",
+              "minimumSatisfied": true,
+              "netOutput": "9979960089710011676",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2493890022427502919",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "4092525072497081",
+            "usdcDisplay": "32.740201"
+          }
+        },
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "20000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19987600000",
+                "usdcDisplay": "19987.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9960000000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19907600000",
+                "usdcDisplay": "19907.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "80000000",
+                "usdcDisplay": "80.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "36479821",
+              "usdcDisplay": "36.479821"
+            },
+            {
+              "denominator": "125000000",
+              "numerator": "-467452599758041",
+              "usdcDisplay": "-3.739621"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "19959920179",
+              "minimumSatisfied": true,
+              "netOutput": "19959920179",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19951120179",
+                "usdcDisplay": "19951.120179"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9960069810399032164",
+              "minimumSatisfied": true,
+              "netOutput": "9960069810399032164",
+              "netValueQuoteAtoms": {
+                "denominator": "125000000",
+                "numerator": "2488917452599758041",
+                "usdcDisplay": "19911.339621"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "125000000",
+            "numerator": "4092525025241959",
+            "usdcDisplay": "32.740200"
+          }
+        }
+      ]
+    },
+    {
+      "description": "The second separate trade benefits from the first trade's price impact; disclose both orders.",
+      "externalPool": {
+        "feeBps": 30,
+        "reserve0": "100000000000000000000",
+        "reserve1": "200000000000"
+      },
+      "legs": [
+        {
+          "amountIn": "10000000000000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "1000000",
+          "crossOutput": "20000000000",
+          "matchedInput": "10000000000000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": true
+        },
+        {
+          "amountIn": "20000000000",
+          "batchDelayBps": 1,
+          "batchSolverFeeOut": "500000000000000",
+          "crossOutput": "10000000000000000000",
+          "matchedInput": "20000000000",
+          "minOut": "0",
+          "residualInput": "0",
+          "zeroForOne": false
+        }
+      ],
+      "name": "thin_pool_order_risk",
+      "runs": [
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "1863182123",
+              "usdcDisplay": "1863.182123"
+            },
+            {
+              "denominator": "31250000",
+              "numerator": "-54441141596357869",
+              "usdcDisplay": "-1742.116531"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "18132217877",
+              "minimumSatisfied": true,
+              "netOutput": "18132217877",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "18123417877",
+                "usdcDisplay": "18123.417877"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "10868758265541725904",
+              "minimumSatisfied": true,
+              "netOutput": "10868758265541725904",
+              "netValueQuoteAtoms": {
+                "denominator": "31250000",
+                "numerator": "679022391596357869",
+                "usdcDisplay": "21728.716531"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            0,
+            1
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "31250000",
+            "numerator": "3783299747392131",
+            "usdcDisplay": "121.065592"
+          }
+        },
+        {
+          "acceptable": false,
+          "batch": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "20000000000",
+              "minimumSatisfied": true,
+              "netOutput": "19999000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "2000000",
+                "usdcDisplay": "2.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "10400000",
+                "usdcDisplay": "10.400000"
+              },
+              "grossOutput": "10000000000000000000",
+              "minimumSatisfied": true,
+              "netOutput": "9999500000000000000",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "19986600000",
+                "usdcDisplay": "19986.600000"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "1000000",
+                "usdcDisplay": "1.000000"
+              }
+            }
+          ],
+          "gainsQuoteAtoms": [
+            {
+              "denominator": "1",
+              "numerator": "-1742116531",
+              "usdcDisplay": "-1742.116531"
+            },
+            {
+              "denominator": "100000000",
+              "numerator": "186318212239701737",
+              "usdcDisplay": "1863.182122"
+            }
+          ],
+          "noVaultWorseOff": false,
+          "separate": [
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "21737516531",
+              "minimumSatisfied": true,
+              "netOutput": "21737516531",
+              "netValueQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "21728716531",
+                "usdcDisplay": "21728.716531"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            },
+            {
+              "delayCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              },
+              "gasCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "8800000",
+                "usdcDisplay": "8.800000"
+              },
+              "grossOutput": "9066108938801491315",
+              "minimumSatisfied": true,
+              "netOutput": "9066108938801491315",
+              "netValueQuoteAtoms": {
+                "denominator": "100000000",
+                "numerator": "1812341787760298263",
+                "usdcDisplay": "18123.417878"
+              },
+              "solverCostQuoteAtoms": {
+                "denominator": "1",
+                "numerator": "0",
+                "usdcDisplay": "0.000000"
+              }
+            }
+          ],
+          "separateExecutionOrder": [
+            1,
+            0
+          ],
+          "totalGainQuoteAtoms": {
+            "denominator": "100000000",
+            "numerator": "12106559139701737",
+            "usdcDisplay": "121.065591"
+          }
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "separateGasUnitsPerLegAssumed": "220000",
+  "token0": {
+    "decimals": 18,
+    "symbol": "WETH"
+  },
+  "token1": {
+    "decimals": 6,
+    "symbol": "USDC"
+  }
+}
