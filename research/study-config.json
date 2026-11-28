@@ -1,0 +1,113 @@
+{
+  "schema": "vennor.replay-config.v1",
+  "studyId": "synthetic-hour-v1",
+  "generatedAt": "2026-11-01T01:00:00.000Z",
+  "sourceManifest": {
+    "pathOrUri": "research/data/manifest.json",
+    "sha256": "25ac7157d17ceb34b41e56d5b001d3921085d8c76538e49ac5fecbd86f93848d"
+  },
+  "chainId": "31337",
+  "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",
+  "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+  "windowStart": "2026-11-01T00:00:00.000Z",
+  "windowEnd": "2026-11-01T01:00:00.000Z",
+  "holdout": {
+    "from": "2026-11-01T00:00:00.000Z",
+    "until": "2026-11-01T01:00:00.000Z",
+    "trainingRecords": 0,
+    "selection": "Entire predeclared synthetic tape. No tuning or statistical generalization."
+  },
+  "strategyVersion": "synthetic-schedule/1",
+  "queueVersion": "finite-wait/1",
+  "deduplication": "One economic root per objective; authorization revisions retain the root.",
+  "exclusions": "Reject invalid wire, future/unavailable inputs, other universes and out-of-window observations. Keep terminal eligible roots.",
+  "counterfactuals": [
+    "cross-disabled-batch",
+    "independent with operator routing"
+  ],
+  "sensitivity": {
+    "short-wait": {
+      "maxWaitMs": "1000"
+    },
+    "narrow-spread": {
+      "spreadBps": "5"
+    },
+    "high-paired-network": {
+      "pairedNetwork": "6000000"
+    },
+    "unknown-network": {
+      "pairedNetwork": null
+    }
+  },
+  "model": {
+    "markQuoteWad": "2000000000",
+    "poolFeeBps": "30",
+    "externalReserves": {
+      "token0": "1000000000000000000000",
+      "token1": "2000000000000"
+    },
+    "vaults": {
+      "0xa2e46df6f2928e6bc7abacba0aa359acd935a5ad": {
+        "positionEpoch": "1",
+        "policyHash": "0xf0c616a10184c9212f7fea382a52817d77368c3b7e2296e168158389f38b991a",
+        "assets": {
+          "token0": "20000000000000000000",
+          "token1": "40000000000"
+        },
+        "nativeReserves": {
+          "token0": "4000000000000000000",
+          "token1": "8000000000"
+        },
+        "remainingBudgetQuote": "1000000000"
+      },
+      "0xa63279ce8852124a2424e01b3774eefce1ee130e": {
+        "positionEpoch": "1",
+        "policyHash": "0xf0c616a10184c9212f7fea382a52817d77368c3b7e2296e168158389f38b991a",
+        "assets": {
+          "token0": "20000000000000000000",
+          "token1": "40000000000"
+        },
+        "nativeReserves": {
+          "token0": "4000000000000000000",
+          "token1": "8000000000"
+        },
+        "remainingBudgetQuote": "1000000000"
+      }
+    },
+    "solver": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+    "solverInventory": {
+      "token0": "100000000000000000000",
+      "token1": "200000000000"
+    },
+    "solverAllowance": {
+      "token0": "100000000000000000000",
+      "token1": "200000000000"
+    },
+    "spreadBps": "30",
+    "maxWaitMs": "10000",
+    "minPairGainQuote": "0",
+    "maxCostQuote": "20000000",
+    "costs": {
+      "paired": {
+        "network": "230000",
+        "delay": "0",
+        "other": "0"
+      },
+      "single": {
+        "network": "200000",
+        "delay": "0",
+        "other": "0"
+      },
+      "operator": {
+        "network": "200000",
+        "delay": "0",
+        "other": "0"
+      },
+      "disabled": {
+        "network": "220000",
+        "delay": "0",
+        "other": "0"
+      }
+    }
+  }
+}

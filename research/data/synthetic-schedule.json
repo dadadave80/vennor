@@ -1,0 +1,106 @@
+{
+  "classification": "synthetic",
+  "assumptions": "Invented request tape and decision marks. Contract identities alone come from the local deployment. Each quantity is in sell-token atoms.",
+  "columns": [
+    "id",
+    "second",
+    "vaultIndex",
+    "sellToken0",
+    "sellAmount",
+    "epoch"
+  ],
+  "rows": [
+    [
+      "opposed-base",
+      30,
+      0,
+      true,
+      "1000000000000000000",
+      1
+    ],
+    [
+      "opposed-quote",
+      32,
+      1,
+      false,
+      "1600000000",
+      1
+    ],
+    [
+      "withdrawn",
+      125,
+      0,
+      true,
+      "100000000000000000",
+      2
+    ],
+    [
+      "revised",
+      200,
+      1,
+      false,
+      "500000000",
+      2
+    ],
+    [
+      "revised-v2",
+      202,
+      1,
+      false,
+      "500000000",
+      2
+    ],
+    [
+      "parallel-base-a",
+      340,
+      0,
+      true,
+      "100000000000000000",
+      2
+    ],
+    [
+      "parallel-base-b",
+      341,
+      1,
+      true,
+      "200000000000000000",
+      3
+    ],
+    [
+      "stale",
+      480,
+      0,
+      true,
+      "100000000000000000",
+      1
+    ],
+    [
+      "hold",
+      600,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "incomplete",
+      700,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      "open",
+      3598,
+      0,
+      true,
+      "10000000000000000",
+      3
+    ]
+  ],
+  "cancellationSecond": 128,
+  "revises": {
+    "revised-v2": "revised"
+  }
+}
