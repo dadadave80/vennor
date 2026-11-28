@@ -1,0 +1,7 @@
+{
+  "classification": "Post-holdout synthetic diagnostic. Never pool with the frozen hour.",
+  "requestIds": ["opposed-base", "opposed-quote"],
+  "minPriceWad": "2000000000",
+  "maxPriceWad": "2000000000",
+  "purpose": "Isolate the fixed residual price requirement with the original sizes, arrival times, budgets and alternatives."
+}

@@ -14,10 +14,11 @@ The preserved reference reports retain the historical Mandate name. Fresh verifi
 
 ## Reproduce
 
-Requirements: git, Python 3.10+, Foundry v1.10.1 and optional Bun 1.4.5. Exact pins and verified binary hashes are in [DEPENDENCIES.md](DEPENDENCIES.md).
+Requirements: git, Python 3.10+, Foundry v1.10.1 and Bun 1.4.5 on PATH. Exact pins and verified binary hashes are in [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ```sh
 bash scripts/bootstrap.sh
+bun install --frozen-lockfile
 bash scripts/verify.sh
 ```
 
@@ -52,6 +53,10 @@ Import the public functions and wire types from `@vennor/sdk`. Pass a trusted de
 Wire amounts are canonical decimal strings. `humanPriceToAtomicWad` takes a positive exact rational expressed in human token1 per token0 and the verified token decimals. It rejects prices that would require rounding a signed bound. In the signing preview, `atSignedLimits` uses the gross minimum bought and maximum token1 fee. For a quoted fill, `settlementAmounts` uses its actual gross output and explicit fee. `simulateSettlement` uses the specified solver account. `readSettlementReceipt` checks the mined transaction’s block and decodes its per-vault settlement events.
 
 The versioned decision, RFQ, lifecycle, evaluation, study and operator-review validators return field paths for rejected records. They validate record structure and relationships. Artifact provenance and signing authority need independent verification by the consuming application.
+
+### Reproduce the causal execution study
+
+Run `python3 -m model.study --check` to replay the frozen synthetic request tape, validate the study envelopes against the SDK and verify the published artifacts byte for byte. The report follows all eligible economic requests through matching, standalone execution, cancellation or cutoff. It includes the original no-match hour and a separate fixed-price diagnostic. [Economic report](research/results/report.md) · [Inputs and reproduction](model/README.md#causal-execution-study)
 
 ### Exercise stateful vault histories
 
