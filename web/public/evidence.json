@@ -1,44 +1,44 @@
 {
   "artifacts": {
     "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "agents-check.txt": "1907fbce1a890ef6f11e79923c08fb5c8bdcd0905388ecbe6c2ea3eb915ecdae",
+    "agents-check.txt": "b459ae5c6c3d9ec239de35bd48fb4a0c3681dd8693d14c51af9b3063256d6ee6",
     "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
-    "commands.json": "d7f3d1c57442e90071edeaae158530f33f6a5592d24ecd2b22c6ac5763822349",
-    "contract-sizes.txt": "68ed4cb0cd6eee12b9a9f0d758540a8b82f95268b7ea44c2553a2a119b7d5013",
-    "crossed.json": "2695c249a3d7f547aa318ca3c38964bdd9a539f10023922d942d4a184a7655b0",
-    "crossing-disabled.json": "dca9cdd69b847d53b9595ae64abbe217b547b85217aa1473f32eace8aea5c840",
+    "commands.json": "eefa620ea690862410607204d63da6fc28430e4633a3da097fbe4f4869aa2a2d",
+    "contract-sizes.txt": "077aef3761f2a1797a91e19089543b54a2c6d8125f163b7030cda04f2feaaa2f",
+    "crossed.json": "f083ff850362edf0320ccbbc1dad91f29692a94c0f083da757cccc4106518d41",
+    "crossing-disabled.json": "f4250b09db5e59daf60687a653bbc8015514fd50a233a76e7c07ddd2865b0a62",
     "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "deployment-sizes.json": "ff84a79b2dbf3ed9a1a9f3c375788980a42f041734eb4e17b1419be682fe86a9",
-    "forge-build-stderr.txt": "95412961168f30b8f139fd748f644dc3fd8881b5c602e8a86cb469fb26a7b4bc",
+    "deployment-sizes.json": "aa6b16372ebc0d738f99d6c2b3e6b33e4b1f66f1e0fe5346bc15c3eedfe4e13c",
+    "forge-build-stderr.txt": "14af1aa31b6076565331eecc049e6a7578192ae6a32ff205a7a8b7f6830fc37f",
     "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "forge-config.json": "cbdfc8d6e7528e6e5522a0b33329354a191a585c6f495ccc26b822471036dfee",
+    "forge-config.json": "0b732acaff8da637ebadcc8f637dbb9ffa089df127e38f4a9003d40e6067af54",
     "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "forge-tests.json": "5b4266e5f8f99bc85d74124f1a7b0f13a51190066faf4104a4071fb065fcc658",
+    "forge-tests.json": "a5a48dfde2faf0f03525ebf15ff6512f82014f193a1a123ce5021d4d4a8e5404",
     "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06",
     "inputs/fixtures.json": "9ad02356e1c6558675ad6a975fc1b9b87c69b13cdaa5fd9dae3f54ea63b5c611",
-    "integrity-tests-stdout.txt": "a889cc6883aa19ff07df77a46bf7aef5f39b3a2246491b4587ec32e7adaadc48",
-    "integrity-tests.txt": "a90ff82f91841cb55f5bedacaf37021f8f978d449cc8eca3677769d1e59f84d3",
-    "invariant-histories.jsonl": "fb9ee6fe20e2f3485c9e08bc840df15687125ed96e0f02e96d16e468d2055a7f",
-    "metadata.json": "3a3a58a7b3f982511780bcbc4ca198609e357740f2683d90eff2b057ed27f4d5",
+    "integrity-tests-stdout.txt": "d6779110049b40e83d11c04949a045cb7593aeee2dd2010f1f4cc38bf3bf16a2",
+    "integrity-tests.txt": "46fb9b983fa4c2f4e92a29151537e183aa33f7170094df2accd74eaeebede051",
+    "invariant-histories.jsonl": "bbe2007d831bef017c50f9673db3263de9738b61d33f0bbaa98f31e1a59db459",
+    "metadata.json": "edee1bcb779b7f3db38f879425f8eb0383d73dec3694f76c69d838550203ad71",
     "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "python-tests.txt": "9382ee468634500e378b002ad64f9385edc5dba4dd46f69343f73763d90dc90c",
-    "same-direction-disabled.json": "1e05d6da9036065c582feda5d27b4930f71dbc779eae7a4f4c5bdb2c0a4a6ac2",
-    "same-direction-enabled.json": "80ad5bdff73834633956bb1bd3c167a226f363257d89dd0ac8b61122f7cc9648",
+    "python-tests.txt": "b18a08f4dbdd2ad16cca49462085bbf2873a88a4f899b3421c818266567e7b8c",
+    "same-direction-disabled.json": "64292e4a64e2a153d0197bc7c81cb3f619f66d8aa19b3432bc7492d5e5c79eb4",
+    "same-direction-enabled.json": "a1009163cabc151a70d7994f706c8ee3651ca8117b82c87b3ea6521afc5153ef",
     "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "sdk-check.txt": "4f98a9a20daf8a6193596c5e899527a3110306a1444dc9a1226626a027c86adf",
+    "sdk-check.txt": "2b993d35eceb49fb0fb0e4558b6ea3fed2af206ff28a3aad921ebbb49d370f11",
     "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
-    "source-after.json": "b1e800f6de595644229c7bc2f5e6fa97721b2ec8cbe3e30bff1a092eb9352b2e",
-    "source-before.json": "b1e800f6de595644229c7bc2f5e6fa97721b2ec8cbe3e30bff1a092eb9352b2e",
-    "standalone.json": "b16ef2eb1733ab07e8f73b72290f82733146304e53c73bf1be90cee85d99a1e1",
+    "source-after.json": "6b7354a42f82827fc4dd9ef2c979aeaee176b90787fde209a8740c7e280a521a",
+    "source-before.json": "6b7354a42f82827fc4dd9ef2c979aeaee176b90787fde209a8740c7e280a521a",
+    "standalone.json": "373cedae5170554bb359d022546f36e571d361714b18a4beafd44f68c6e9c315",
     "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182",
     "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "web-build.txt": "dae3a550fd562f9022f5dbabb8cb8d0fa3756e0f3ab01044515155d7e7d2c3db",
+    "web-build.txt": "03486b56cfcf4c0dd5912b6b62741ada00c93ff5e06b795c81e4ef104f1321b5",
     "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "web-check.txt": "ac04d0a31bb1b1a2916303d9c9757ac6582824cddec8c422e210aa0dc53cca9b",
+    "web-check.txt": "92989dcd5aae544b7b6c0c3ff91beec4456034d2a2dda42a3ba0bab845bec8d1",
     "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
   },
@@ -59,16 +59,16 @@
         "--version"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:36:48.656+00:00",
+      "finishedAt": "2026-11-28T22:45:10.334+00:00",
       "id": "forge-version",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:36:48.646+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-49xaq6u0"
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:45:10.324+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
     },
     {
       "argv": [
@@ -77,16 +77,16 @@
         "--json"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:36:48.686+00:00",
+      "finishedAt": "2026-11-28T22:45:10.362+00:00",
       "id": "forge-config",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "forge-config.json": "cbdfc8d6e7528e6e5522a0b33329354a191a585c6f495ccc26b822471036dfee"
+        "forge-config.json": "0b732acaff8da637ebadcc8f637dbb9ffa089df127e38f4a9003d40e6067af54"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:36:48.656+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-49xaq6u0"
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:45:10.334+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
     },
     {
       "argv": [
@@ -96,22 +96,22 @@
         "--json"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:37:20.636+00:00",
+      "finishedAt": "2026-11-28T22:45:43.194+00:00",
       "id": "forge-test",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
-        "crossed.json": "2695c249a3d7f547aa318ca3c38964bdd9a539f10023922d942d4a184a7655b0",
-        "crossing-disabled.json": "dca9cdd69b847d53b9595ae64abbe217b547b85217aa1473f32eace8aea5c840",
+        "crossed.json": "f083ff850362edf0320ccbbc1dad91f29692a94c0f083da757cccc4106518d41",
+        "crossing-disabled.json": "f4250b09db5e59daf60687a653bbc8015514fd50a233a76e7c07ddd2865b0a62",
         "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "forge-tests.json": "5b4266e5f8f99bc85d74124f1a7b0f13a51190066faf4104a4071fb065fcc658",
-        "invariant-histories.jsonl": "fb9ee6fe20e2f3485c9e08bc840df15687125ed96e0f02e96d16e468d2055a7f",
-        "same-direction-disabled.json": "1e05d6da9036065c582feda5d27b4930f71dbc779eae7a4f4c5bdb2c0a4a6ac2",
-        "same-direction-enabled.json": "80ad5bdff73834633956bb1bd3c167a226f363257d89dd0ac8b61122f7cc9648",
-        "standalone.json": "b16ef2eb1733ab07e8f73b72290f82733146304e53c73bf1be90cee85d99a1e1"
+        "forge-tests.json": "a5a48dfde2faf0f03525ebf15ff6512f82014f193a1a123ce5021d4d4a8e5404",
+        "invariant-histories.jsonl": "bbe2007d831bef017c50f9673db3263de9738b61d33f0bbaa98f31e1a59db459",
+        "same-direction-disabled.json": "64292e4a64e2a153d0197bc7c81cb3f619f66d8aa19b3432bc7492d5e5c79eb4",
+        "same-direction-enabled.json": "a1009163cabc151a70d7994f706c8ee3651ca8117b82c87b3ea6521afc5153ef",
+        "standalone.json": "373cedae5170554bb359d022546f36e571d361714b18a4beafd44f68c6e9c315"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:36:48.687+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-49xaq6u0"
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:45:10.362+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
     },
     {
       "argv": [
@@ -121,16 +121,16 @@
         "--sizes"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:09.399+00:00",
+      "finishedAt": "2026-11-28T22:47:31.863+00:00",
       "id": "forge-build",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
-        "contract-sizes.txt": "68ed4cb0cd6eee12b9a9f0d758540a8b82f95268b7ea44c2553a2a119b7d5013",
-        "forge-build-stderr.txt": "95412961168f30b8f139fd748f644dc3fd8881b5c602e8a86cb469fb26a7b4bc"
+        "contract-sizes.txt": "077aef3761f2a1797a91e19089543b54a2c6d8125f163b7030cda04f2feaaa2f",
+        "forge-build-stderr.txt": "14af1aa31b6076565331eecc049e6a7578192ae6a32ff205a7a8b7f6830fc37f"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:37:20.640+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-49xaq6u0"
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:45:43.198+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
     },
     {
       "argv": [
@@ -138,16 +138,16 @@
         "scripts/deployment_sizes.py"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:09.429+00:00",
+      "finishedAt": "2026-11-28T22:47:31.898+00:00",
       "id": "deployment-sizes",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "deployment-sizes.json": "ff84a79b2dbf3ed9a1a9f3c375788980a42f041734eb4e17b1419be682fe86a9"
+        "deployment-sizes.json": "aa6b16372ebc0d738f99d6c2b3e6b33e4b1f66f1e0fe5346bc15c3eedfe4e13c"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:09.399+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-49xaq6u0"
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:31.864+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
     },
     {
       "argv": [
@@ -160,15 +160,15 @@
         "-v"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:10.868+00:00",
+      "finishedAt": "2026-11-28T22:47:33.221+00:00",
       "id": "python-tests",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "python-tests.txt": "9382ee468634500e378b002ad64f9385edc5dba4dd46f69343f73763d90dc90c"
+        "python-tests.txt": "b18a08f4dbdd2ad16cca49462085bbf2873a88a4f899b3421c818266567e7b8c"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:09.452+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:31.922+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
     },
     {
@@ -182,15 +182,15 @@
         "-v"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:10.978+00:00",
+      "finishedAt": "2026-11-28T22:47:33.408+00:00",
       "id": "integrity-tests",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
-        "integrity-tests-stdout.txt": "a889cc6883aa19ff07df77a46bf7aef5f39b3a2246491b4587ec32e7adaadc48",
-        "integrity-tests.txt": "a90ff82f91841cb55f5bedacaf37021f8f978d449cc8eca3677769d1e59f84d3"
+        "integrity-tests-stdout.txt": "d6779110049b40e83d11c04949a045cb7593aeee2dd2010f1f4cc38bf3bf16a2",
+        "integrity-tests.txt": "46fb9b983fa4c2f4e92a29151537e183aa33f7170094df2accd74eaeebede051"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:10.868+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:33.222+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
     },
     {
@@ -201,15 +201,15 @@
         "--check"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:11.366+00:00",
+      "finishedAt": "2026-11-28T22:47:33.716+00:00",
       "id": "study-check",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:10.979+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:33.409+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
     },
     {
@@ -219,15 +219,15 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:11.681+00:00",
+      "finishedAt": "2026-11-28T22:47:34.058+00:00",
       "id": "sdk-types",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:11.367+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:33.717+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
     },
     {
@@ -237,15 +237,15 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:11.783+00:00",
+      "finishedAt": "2026-11-28T22:47:34.158+00:00",
       "id": "sdk-check",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "sdk-check.txt": "4f98a9a20daf8a6193596c5e899527a3110306a1444dc9a1226626a027c86adf"
+        "sdk-check.txt": "2b993d35eceb49fb0fb0e4558b6ea3fed2af206ff28a3aad921ebbb49d370f11"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:11.682+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:34.059+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
     },
     {
@@ -255,15 +255,15 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:12.276+00:00",
+      "finishedAt": "2026-11-28T22:47:34.651+00:00",
       "id": "agents-types",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:11.783+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:34.159+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
     },
     {
@@ -273,15 +273,15 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:12.605+00:00",
+      "finishedAt": "2026-11-28T22:47:34.992+00:00",
       "id": "agents-check",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "agents-check.txt": "1907fbce1a890ef6f11e79923c08fb5c8bdcd0905388ecbe6c2ea3eb915ecdae"
+        "agents-check.txt": "b459ae5c6c3d9ec239de35bd48fb4a0c3681dd8693d14c51af9b3063256d6ee6"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:12.277+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:34.652+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
     },
     {
@@ -291,15 +291,15 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:12.835+00:00",
+      "finishedAt": "2026-11-28T22:47:35.274+00:00",
       "id": "web-types",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:12.606+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:34.992+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
     },
     {
@@ -309,15 +309,15 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:12.915+00:00",
+      "finishedAt": "2026-11-28T22:47:35.353+00:00",
       "id": "web-check",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "web-check.txt": "ac04d0a31bb1b1a2916303d9c9757ac6582824cddec8c422e210aa0dc53cca9b"
+        "web-check.txt": "92989dcd5aae544b7b6c0c3ff91beec4456034d2a2dda42a3ba0bab845bec8d1"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:12.836+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:35.275+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
     },
     {
@@ -327,15 +327,15 @@
         "build"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T20:39:14.120+00:00",
+      "finishedAt": "2026-11-28T22:47:36.665+00:00",
       "id": "web-build",
-      "inputDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
       "outputs": {
         "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "web-build.txt": "dae3a550fd562f9022f5dbabb8cb8d0fa3756e0f3ab01044515155d7e7d2c3db"
+        "web-build.txt": "03486b56cfcf4c0dd5912b6b62741ada00c93ff5e06b795c81e4ef104f1321b5"
       },
-      "runId": "vennor-release-e04c9d9",
-      "startedAt": "2026-11-28T20:39:12.916+00:00",
+      "runId": "vennor-basehook-release",
+      "startedAt": "2026-11-28T22:47:35.354+00:00",
       "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
     }
   ],
@@ -365,8 +365,8 @@
     },
     "HookDeployer": {
       "constructorArgsBytes": 32,
-      "initcodeBytes": 6308,
-      "runtimeBytes": 6117
+      "initcodeBytes": 6711,
+      "runtimeBytes": 6520
     },
     "PairClearinghouse": {
       "constructorArgsBytes": 64,
@@ -390,8 +390,8 @@
     },
     "VennorHook": {
       "constructorArgsBytes": 64,
-      "initcodeBytes": 5548,
-      "runtimeBytes": 4825
+      "initcodeBytes": 5951,
+      "runtimeBytes": 5186
     }
   },
   "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
@@ -520,9 +520,10 @@
       "id": "N3",
       "label": "Hook authenticates native callers and exact armed liquidity context",
       "status": "pass",
-      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta(), test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired(), test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke(), test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData(), test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta(), test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired(), test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke(), test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()",
       "tests": [
         "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+        "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()",
         "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()",
         "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()",
         "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()",
@@ -750,7 +751,7 @@
       "test": "study-check, integrity-tests"
     }
   ],
-  "generatedAt": "2026-11-28T20:36:48.592+00:00",
+  "generatedAt": "2026-11-28T22:45:10.271+00:00",
   "invariants": {
     "actions": {
       "activate": {
@@ -763,35 +764,35 @@
       },
       "donate": {
         "attempts": 432,
-        "successes": 137
+        "successes": 174
       },
       "finalExit": {
         "attempts": 398,
-        "successes": 128
+        "successes": 155
       },
       "paired": {
         "attempts": 381,
-        "successes": 37
+        "successes": 72
       },
       "partialExit": {
         "attempts": 408,
-        "successes": 123
+        "successes": 172
       },
       "replay": {
         "attempts": 444,
-        "successes": 417
+        "successes": 431
       },
       "single": {
         "attempts": 417,
-        "successes": 122
+        "successes": 155
       },
       "swap": {
         "attempts": 422,
-        "successes": 237
+        "successes": 273
       },
       "transferShares": {
         "attempts": 396,
-        "successes": 146
+        "successes": 169
       }
     },
     "calls": 4096,
@@ -810,14 +811,14 @@
     "Independent audit, production oracle review and public deployment are separate milestones."
   ],
   "project": "Vennor",
-  "runId": "vennor-release-e04c9d9",
+  "runId": "vennor-basehook-release",
   "scenarios": [
     {
       "afterA0": "18999999999999999998",
       "afterA1": "41998799998",
       "afterB0": "20799999999999999998",
       "afterB1": "38399999998",
-      "batchId": "0x7b0e35c6c78c442c57a45164482f96dce742c08736b76e40e20ce7860f9a3024",
+      "batchId": "0xfa7393c284f811bc2b5e33dce7c9b95ed7f85f35cf53fb43eab9051ee2599f53",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -840,9 +841,9 @@
       "externalSold0": "200000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1721839,
+      "gasUsed": 1721689,
       "grossRequestedBase0": "1800000000000000000",
-      "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
+      "hook": "0xF993D47AA3Cf66cB8929e0704f33e2233Cf36A00",
       "id": "crossed",
       "initialLower": -201540,
       "initialUpper": -199140,
@@ -850,7 +851,7 @@
       "ledgerReconciled": true,
       "liquidityA": "14400841716259710",
       "liquidityB": "14879178829578263",
-      "logDigest": "0xe644b9281e56319e11112b3336aa542627f071ff0fa8bdacfae01a58a97b78f2",
+      "logDigest": "0x7f6270d259aad877e27aee1fe918ba3bf8de6e2a95a7cd74610204a877d5d411",
       "lowerA": -201660,
       "lowerB": -201420,
       "matched0": "800000000000000000",
@@ -860,11 +861,11 @@
       "matchedSellA": "800000000000000000",
       "matchedSellB": "1600000000",
       "objectiveDigests": [
-        "0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9",
-        "0x0a6ce0a43b511b5794032fe97dc0c3cda174c8eff4893f7674b9e9cbb19a3490"
+        "0x279a01612bf78b85d4bc8b6fd3c59af48273bba383661243e2227ae476c5ff94",
+        "0xf4b32134355d796e1d185d6931be5e2df351962a98485e360fa1579f6665fe3a"
       ],
-      "openingStateDigest": "0xe3dc2be61c15b58d7b8c7f58a2101f75160121d0c22889c9270a028bb6a084b5",
-      "poolId": "0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe",
+      "openingStateDigest": "0x9a0d96f90c4bc21480003ed6f260f3517e7f865e7e4a97103e658f2b9d9c71cb",
+      "poolId": "0xf1a70f3e9233a7f66a007d89ba28c9cd54ad7a7c81e9567eeeee04730b01dba7",
       "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
       "positionEpochA": 2,
       "positionEpochB": 2,
@@ -877,7 +878,7 @@
       "residualBuyB": "0",
       "residualSellA": "200000000000000000",
       "residualSellB": "0",
-      "runId": "vennor-release-e04c9d9",
+      "runId": "vennor-basehook-release",
       "sellToken0A": true,
       "sellToken0B": false,
       "settlementLogCount": 3,
@@ -939,7 +940,7 @@
       "afterA1": "41993999998",
       "afterB0": "20797599999999999998",
       "afterB1": "38399999998",
-      "batchId": "0x13b79577faad90de1d637665957a47ac7c9dd5024bb997449d62a486b8d2eec6",
+      "batchId": "0x453d876c94dfb86273786d44b966e5e5572eed788d317b7bb52a01e0b8059d78",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -962,9 +963,9 @@
       "externalSold0": "1000000000000000000",
       "externalSold1": "1600000000",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1716286,
+      "gasUsed": 1716136,
       "grossRequestedBase0": "1800000000000000000",
-      "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
+      "hook": "0xF993D47AA3Cf66cB8929e0704f33e2233Cf36A00",
       "id": "crossing-disabled",
       "initialLower": -201540,
       "initialUpper": -199140,
@@ -972,7 +973,7 @@
       "ledgerReconciled": true,
       "liquidityA": "14399195858753313",
       "liquidityB": "14877462001251773",
-      "logDigest": "0x782b95ad08c3bd58313c7bfc902bd13e2163b577c3ac9f2123744f4ae5ba6324",
+      "logDigest": "0x2209bc26f3003081e82635bbe473816acb78441fba3c899c8086723a559ba309",
       "lowerA": -201660,
       "lowerB": -201420,
       "matched0": "0",
@@ -982,11 +983,11 @@
       "matchedSellA": "0",
       "matchedSellB": "0",
       "objectiveDigests": [
-        "0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9",
-        "0x0a6ce0a43b511b5794032fe97dc0c3cda174c8eff4893f7674b9e9cbb19a3490"
+        "0x279a01612bf78b85d4bc8b6fd3c59af48273bba383661243e2227ae476c5ff94",
+        "0xf4b32134355d796e1d185d6931be5e2df351962a98485e360fa1579f6665fe3a"
       ],
-      "openingStateDigest": "0xe3dc2be61c15b58d7b8c7f58a2101f75160121d0c22889c9270a028bb6a084b5",
-      "poolId": "0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe",
+      "openingStateDigest": "0x9a0d96f90c4bc21480003ed6f260f3517e7f865e7e4a97103e658f2b9d9c71cb",
+      "poolId": "0xf1a70f3e9233a7f66a007d89ba28c9cd54ad7a7c81e9567eeeee04730b01dba7",
       "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
       "positionEpochA": 2,
       "positionEpochB": 2,
@@ -999,7 +1000,7 @@
       "residualBuyB": "797600000000000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "1600000000",
-      "runId": "vennor-release-e04c9d9",
+      "runId": "vennor-basehook-release",
       "sellToken0A": true,
       "sellToken0B": false,
       "settlementLogCount": 3,
@@ -1061,7 +1062,7 @@
       "afterA1": "41993999998",
       "afterB0": "19499999999999999998",
       "afterB1": "40996999998",
-      "batchId": "0x7998f11312ca755ac7fc460217b0019e4ec6855907f464e16540bf38d835112b",
+      "batchId": "0xadc95f103f371eeeee3a831ef41d2b0cee2226a11e9f988e6e85b234c726be1a",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -1084,9 +1085,9 @@
       "externalSold0": "1500000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1661740,
+      "gasUsed": 1661590,
       "grossRequestedBase0": "1500000000000000000",
-      "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
+      "hook": "0xF993D47AA3Cf66cB8929e0704f33e2233Cf36A00",
       "id": "same-direction-enabled",
       "initialLower": -201540,
       "initialUpper": -199140,
@@ -1094,7 +1095,7 @@
       "ledgerReconciled": true,
       "liquidityA": "14399195858753313",
       "liquidityB": "14057337539195306",
-      "logDigest": "0xdf4e2e32eef5df39a34702e0c2bd1349ed77d6fd90a28b7369fe35a8a95cf39c",
+      "logDigest": "0xfa2d055173d7f5a0cd3f275a99e30709507e2dda066e8dce05c52d4fec819b2b",
       "lowerA": -201660,
       "lowerB": -201660,
       "matched0": "0",
@@ -1104,11 +1105,11 @@
       "matchedSellA": "0",
       "matchedSellB": "0",
       "objectiveDigests": [
-        "0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9",
-        "0x8093b3951f04d8e1cd17df25dad66801f29ed11a84783fef110b3414836b7e24"
+        "0x279a01612bf78b85d4bc8b6fd3c59af48273bba383661243e2227ae476c5ff94",
+        "0x8cc2f52e7038c6a73edf32e7c6aa06e0c5c15402c0113236e50adfc05c57855d"
       ],
-      "openingStateDigest": "0xe3dc2be61c15b58d7b8c7f58a2101f75160121d0c22889c9270a028bb6a084b5",
-      "poolId": "0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe",
+      "openingStateDigest": "0x9a0d96f90c4bc21480003ed6f260f3517e7f865e7e4a97103e658f2b9d9c71cb",
+      "poolId": "0xf1a70f3e9233a7f66a007d89ba28c9cd54ad7a7c81e9567eeeee04730b01dba7",
       "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
       "positionEpochA": 2,
       "positionEpochB": 2,
@@ -1121,7 +1122,7 @@
       "residualBuyB": "997000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "500000000000000000",
-      "runId": "vennor-release-e04c9d9",
+      "runId": "vennor-basehook-release",
       "sellToken0A": true,
       "sellToken0B": true,
       "settlementLogCount": 3,
@@ -1183,7 +1184,7 @@
       "afterA1": "41993999998",
       "afterB0": "19499999999999999998",
       "afterB1": "40996999998",
-      "batchId": "0xb0069d4c5905a8abfd5986f91817c3d168842fd92fa821fec59ed045c3ae11bd",
+      "batchId": "0x625f7bf0e615533421c36a90a77f434a02788456092390cad6c91dccce7b1bf9",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeB0": "19999999999999999999",
@@ -1206,9 +1207,9 @@
       "externalSold0": "1500000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 1661666,
+      "gasUsed": 1661516,
       "grossRequestedBase0": "1500000000000000000",
-      "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
+      "hook": "0xF993D47AA3Cf66cB8929e0704f33e2233Cf36A00",
       "id": "same-direction-disabled",
       "initialLower": -201540,
       "initialUpper": -199140,
@@ -1216,7 +1217,7 @@
       "ledgerReconciled": true,
       "liquidityA": "14399195858753313",
       "liquidityB": "14057337539195306",
-      "logDigest": "0xf870dd23106dfd4134bea5ac248737786d8c7704177747d9b7d5d5048be088bd",
+      "logDigest": "0xe172dae4702766b5051d8b14d6afbbc090a894f879c4c6353f87613897e5af7b",
       "lowerA": -201660,
       "lowerB": -201660,
       "matched0": "0",
@@ -1226,11 +1227,11 @@
       "matchedSellA": "0",
       "matchedSellB": "0",
       "objectiveDigests": [
-        "0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9",
-        "0x8093b3951f04d8e1cd17df25dad66801f29ed11a84783fef110b3414836b7e24"
+        "0x279a01612bf78b85d4bc8b6fd3c59af48273bba383661243e2227ae476c5ff94",
+        "0x8cc2f52e7038c6a73edf32e7c6aa06e0c5c15402c0113236e50adfc05c57855d"
       ],
-      "openingStateDigest": "0xe3dc2be61c15b58d7b8c7f58a2101f75160121d0c22889c9270a028bb6a084b5",
-      "poolId": "0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe",
+      "openingStateDigest": "0x9a0d96f90c4bc21480003ed6f260f3517e7f865e7e4a97103e658f2b9d9c71cb",
+      "poolId": "0xf1a70f3e9233a7f66a007d89ba28c9cd54ad7a7c81e9567eeeee04730b01dba7",
       "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
       "positionEpochA": 2,
       "positionEpochB": 2,
@@ -1243,7 +1244,7 @@
       "residualBuyB": "997000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "500000000000000000",
-      "runId": "vennor-release-e04c9d9",
+      "runId": "vennor-basehook-release",
       "sellToken0A": true,
       "sellToken0B": true,
       "settlementLogCount": 3,
@@ -1303,7 +1304,7 @@
     {
       "afterA0": "18999999999999999998",
       "afterA1": "41993999998",
-      "batchId": "0xfa29ebbed15de2755e1a6b637b57e4ababd2dd5f66c3c31282bbb887b65c13a7",
+      "batchId": "0x3f446c02bcb945a39fac07cbd8483f164ea82b04c7ac772dfa93bc52e27ae915",
       "beforeA0": "19999999999999999999",
       "beforeA1": "39999999999",
       "beforeBudgetAQuote": "1000000000",
@@ -1321,26 +1322,26 @@
       "externalSold0": "1000000000000000000",
       "externalSold1": "0",
       "gasScope": "clearinghouse-call-execution-only",
-      "gasUsed": 926541,
+      "gasUsed": 926466,
       "grossRequestedBase0": "1000000000000000000",
-      "hook": "0xbE95629FDAB35C01961005B800D006979C782A00",
+      "hook": "0xF993D47AA3Cf66cB8929e0704f33e2233Cf36A00",
       "id": "standalone",
       "initialLower": -201540,
       "initialUpper": -199140,
       "label": "Independent execution",
       "ledgerReconciled": true,
       "liquidityA": "14399195858753313",
-      "logDigest": "0x4c30bf694077c86811904c99f1bd4fb2e6c978d024d1042975a7c8c06a0a093b",
+      "logDigest": "0x4b6bfc3d3af0f15e6aa6f78189ebdb57e272748728b5ecc8c8ceef8f3f4d1e02",
       "lowerA": -201660,
       "matched0": "0",
       "matched1": "0",
       "matchedBuyA": "0",
       "matchedSellA": "0",
       "objectiveDigests": [
-        "0xf0e598ad72eb1ce048cf1375280aefe428daadbaea34855dcb257868ef24a5e9"
+        "0x279a01612bf78b85d4bc8b6fd3c59af48273bba383661243e2227ae476c5ff94"
       ],
-      "openingStateDigest": "0xe3dc2be61c15b58d7b8c7f58a2101f75160121d0c22889c9270a028bb6a084b5",
-      "poolId": "0xad155ab36ccfc4456a13582b6b828c3ad4454372b6c6c7e2be9cc176a8a42fbe",
+      "openingStateDigest": "0x9a0d96f90c4bc21480003ed6f260f3517e7f865e7e4a97103e658f2b9d9c71cb",
+      "poolId": "0xf1a70f3e9233a7f66a007d89ba28c9cd54ad7a7c81e9567eeeee04730b01dba7",
       "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
       "positionEpochA": 2,
       "priceWad": "2000000000",
@@ -1349,7 +1350,7 @@
       "remainingBudgetAQuote": "993999999",
       "residualBuyA": "1994000000",
       "residualSellA": "1000000000000000000",
-      "runId": "vennor-release-e04c9d9",
+      "runId": "vennor-basehook-release",
       "sellToken0A": true,
       "settlementLogCount": 2,
       "soldA": "1000000000000000000",
@@ -1391,10 +1392,10 @@
   "schemaVersion": 2,
   "sourceDirty": false,
   "sourceInputs": "source-before.json",
-  "sourcePostDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
-  "sourcePreDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
-  "sourceRevision": "e04c9d97e94ecf8d496642175403628e8f445ec7",
-  "sourceTreeDigest": "97b3edfa17667d7ee72c7f6dd487736a3ab709fa810c522c93fe87de5522a935",
+  "sourcePostDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+  "sourcePreDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+  "sourceRevision": "f9f88042aa081b7b5c0fa4b6f31bcff899a40832",
+  "sourceTreeDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
   "summary": {
     "agentsTestsPassed": 54,
     "crossFixtures": 77,
@@ -1406,9 +1407,9 @@
     },
     "pythonTestsPassed": 80,
     "runIntegrityTestsPassed": 10,
-    "sdkTestsPassed": 36,
+    "sdkTestsPassed": 37,
     "solidityFuzzProperties": 3,
-    "solidityTestsPassed": 112,
+    "solidityTestsPassed": 113,
     "totalSolidityFuzzCases": 1536,
     "webTestsPassed": 24
   },
@@ -2006,6 +2007,12 @@
       "status": "Success",
       "suite": "test/VennorHook.t.sol:VennorHookTest",
       "test": "test_armedFlagSessionAndModeAreEachRequired()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()"
     },
     "test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()": {
       "reason": null,
