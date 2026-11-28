@@ -29,6 +29,12 @@ contract ContractCuratorTest is NativeFixture {
         assertTrue(clearing.nonceUsed(address(vault1), 1));
         assertEq(vault1.curator(), address(wallet));
     }
+    function testContractCuratorAuthorizesStandaloneTransition() public {
+        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(1995e6, 0));
+        assertTrue(clearing.nonceUsed(address(vault1), a.nonce));
+    }
+
     function testInvalidContractCuratorSignatureIsRejected() public {
         (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
         bytes memory wrong = sign(a, MANAGER_KEY_2);

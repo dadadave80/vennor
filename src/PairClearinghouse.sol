@@ -44,6 +44,13 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         uint256 feeBQuote;
     }
 
+    struct SingleFillPlan {
+        uint256 residualBuy;
+        uint256 feeQuote;
+    }
+
+    enum ExecutionKind { Pair, Single }
+
     struct Outcome {
         uint256 before0;
         uint256 before1;
@@ -80,6 +87,7 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
 
     event PairRegistered(address indexed vaultA, address indexed vaultB);
     event NonceCancelled(address indexed vault, uint256 indexed nonce);
+    event SingleSettled(bytes32 indexed batchId, address indexed vault, address indexed solver, uint256 priceWad);
     event BatchSettled(bytes32 indexed batchId, address indexed solver, uint256 priceWad,
         uint256 matched0, uint256 matched1, bool crossingEnabled);
     event VaultSettled(bytes32 indexed batchId, address indexed vault, uint256 nonce,
@@ -129,20 +137,36 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         bytes calldata signatureB, FillPlan calldata plan) external nonReentrant returns (bytes32 batchId)
     {
         if (vaultA == address(0) || a.vault != vaultA || b.vault != vaultB) revert InvalidPair();
-        bytes32 digestA = _validate(a, signatureA);
-        bytes32 digestB = _validate(b, signatureB);
-        if (plan.feeAQuote > a.maxExplicitFeeQuote || plan.feeBQuote > b.maxExplicitFeeQuote) revert ExcessFee();
+        _validate(a, signatureA, plan.feeAQuote);
+        _validate(b, signatureB, plan.feeBQuote);
         nonceUsed[a.vault][a.nonce] = true;
         nonceUsed[b.vault][b.nonce] = true;
-        batchId = keccak256(abi.encode(digestA, digestB, msg.sender, plan));
-        activeBatch = batchId;
+        bytes memory data = abi.encode(ExecutionKind.Pair, _domainSeparatorV4(), a, b, plan, msg.sender);
+        batchId = keccak256(data);
         IStrategyVault(a.vault).beginSession(batchId, a.positionEpoch);
         IStrategyVault(b.vault).beginSession(batchId, b.positionEpoch);
-        poolManager.unlock(abi.encode(a, b, plan, msg.sender, batchId));
-        activeBatch = bytes32(0);
+        _unlock(data, batchId);
     }
 
-    function _validate(Intent calldata intent, bytes calldata signature) private view returns (bytes32 digest) {
+    function executeSingle(Intent calldata intent, bytes calldata signature, SingleFillPlan calldata plan)
+        external nonReentrant returns (bytes32 batchId)
+    {
+        if (vaultA == address(0) || (intent.vault != vaultA && intent.vault != vaultB)) revert InvalidPair();
+        _validate(intent, signature, plan.feeQuote);
+        nonceUsed[intent.vault][intent.nonce] = true;
+        bytes memory data = abi.encode(ExecutionKind.Single, _domainSeparatorV4(), intent, plan, msg.sender);
+        batchId = keccak256(data);
+        IStrategyVault(intent.vault).beginSession(batchId, intent.positionEpoch);
+        _unlock(data, batchId);
+    }
+
+    function _unlock(bytes memory data, bytes32 batchId) private {
+        activeBatch = batchId;
+        poolManager.unlock(data);
+        if (activeBatch != bytes32(0)) revert Unauthorized();
+    }
+
+    function _validate(Intent calldata intent, bytes calldata signature, uint256 feeQuote) private view {
         IStrategyVault vault = IStrategyVault(intent.vault);
         if (intent.poolId != vault.poolId() || intent.policyHash != vault.policyHash()
             || intent.lower >= intent.upper || intent.minPriceWad == 0
@@ -150,20 +174,50 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         if (block.timestamp < intent.validAfter || block.timestamp > intent.deadline
             || intent.deadline < intent.validAfter) revert IntentNotLive();
         if (nonceUsed[intent.vault][intent.nonce]) revert NonceAlreadyUsed();
-        digest = hashIntent(intent);
-        if (!SignatureChecker.isValidSignatureNow(vault.curator(), digest, signature)) revert InvalidSignature();
+        if (!SignatureChecker.isValidSignatureNow(vault.curator(), hashIntent(intent), signature)) revert InvalidSignature();
+        if (feeQuote > intent.maxExplicitFeeQuote) revert ExcessFee();
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
-        if (msg.sender != address(poolManager) || activeBatch == bytes32(0)) revert Unauthorized();
-        (Intent memory a, Intent memory b, FillPlan memory plan, address solver, bytes32 batchId) =
-            abi.decode(data, (Intent, Intent, FillPlan, address, bytes32));
-        if (batchId != activeBatch) revert Unauthorized();
+        bytes32 batchId = activeBatch;
+        if (msg.sender != address(poolManager) || batchId == bytes32(0) || keccak256(data) != batchId) {
+            revert Unauthorized();
+        }
+        // Consume the exact, mode-bound callback before any vault or token interaction.
+        activeBatch = bytes32(0);
+        if (abi.decode(data, (ExecutionKind)) == ExecutionKind.Single) {
+            (,, Intent memory intent, SingleFillPlan memory plan, address solver) =
+                abi.decode(data, (ExecutionKind, bytes32, Intent, SingleFillPlan, address));
+            (uint256 price,,) = IStrategyVault(intent.vault).sessionReference();
+            _checkPrice(intent, price);
+            Outcome memory outcome;
+            (outcome.before0, outcome.before1) = IStrategyVault(intent.vault).prepareRebalance();
+            _fill(intent, outcome, plan.residualBuy, plan.feeQuote, price, solver);
+            _addPosition(intent, outcome);
+            _finish(intent, outcome, price, plan.feeQuote, batchId);
+            emit SingleSettled(batchId, intent.vault, solver, price);
+        } else {
+            _settlePair(data, batchId);
+        }
+        return "";
+    }
+
+    function _checkPrice(Intent memory intent, uint256 price) private pure {
+        if (price < intent.minPriceWad || price > intent.maxPriceWad) revert PriceOutsideIntent();
+    }
+
+    function _addPosition(Intent memory intent, Outcome memory outcome) private {
+        outcome.liquidity = IStrategyVault(intent.vault).addPosition(intent.lower, intent.upper, intent.minLiquidity);
+    }
+
+    function _settlePair(bytes calldata data, bytes32 batchId) private {
+        (,, Intent memory a, Intent memory b, FillPlan memory plan, address solver) =
+            abi.decode(data, (ExecutionKind, bytes32, Intent, Intent, FillPlan, address));
         (uint256 price, int24 tick, uint64 updatedAt) = IStrategyVault(a.vault).sessionReference();
         (uint256 otherPrice, int24 otherTick, uint64 otherTime) = IStrategyVault(b.vault).sessionReference();
         if (price != otherPrice || tick != otherTick || updatedAt != otherTime) revert ReferenceMismatch();
-        if (price < a.minPriceWad || price > a.maxPriceWad
-            || price < b.minPriceWad || price > b.maxPriceWad) revert PriceOutsideIntent();
+        _checkPrice(a, price);
+        _checkPrice(b, price);
 
         Outcome memory oa;
         Outcome memory ob;
@@ -184,12 +238,11 @@ contract PairClearinghouse is IUnlockCallback, EIP712, ReentrancyGuard {
         }
         _fill(a, oa, plan.residualBuyA, plan.feeAQuote, price, solver);
         _fill(b, ob, plan.residualBuyB, plan.feeBQuote, price, solver);
-        oa.liquidity = IStrategyVault(a.vault).addPosition(a.lower, a.upper, a.minLiquidity);
-        ob.liquidity = IStrategyVault(b.vault).addPosition(b.lower, b.upper, b.minLiquidity);
+        _addPosition(a, oa);
+        _addPosition(b, ob);
         _finish(a, oa, price, plan.feeAQuote, batchId);
         _finish(b, ob, price, plan.feeBQuote, batchId);
         emit BatchSettled(batchId, solver, price, matched0, matched1, plan.enableCross);
-        return "";
     }
 
     function _fill(Intent memory intent, Outcome memory outcome, uint256 residualBuy,

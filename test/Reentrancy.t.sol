@@ -47,6 +47,18 @@ contract ReentrancyTest is NativeFixture {
         assertEq(vault1.totalSupply(), 0.5 ether);
     }
 
+    function testSingleRejectsTokenCallbackReentry() public {
+        CallbackTestToken token = CallbackTestToken(address(coin0));
+        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        bytes memory sig = sign(a, MANAGER_KEY_1);
+        PairClearinghouse.SingleFillPlan memory plan = PairClearinghouse.SingleFillPlan(1995e6, 0);
+        token.arm(address(clearing), abi.encodeCall(PairClearinghouse.executeSingle, (a, sig, plan)));
+        clearing.executeSingle(a, sig, plan);
+        assertTrue(token.attempted());
+        assertFalse(token.succeeded());
+        assertEq(token.callbackResult(), abi.encodeWithSignature("ReentrancyGuardReentrantCall()"));
+    }
+
     function testBatchRejectsTokenCallbackReentry() public {
         CallbackTestToken token = CallbackTestToken(address(coin0));
         (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
