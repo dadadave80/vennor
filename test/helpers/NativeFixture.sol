@@ -13,7 +13,8 @@ import {TickMath} from "v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {StrategyVault} from "../../src/StrategyVault.sol";
-import {VennorHook} from "../../src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "../../src/VennorHook.sol";
 import {VennorTypes} from "../../src/VennorTypes.sol";
 import {PairClearinghouse} from "../../src/PairClearinghouse.sol";
 import {IReferenceOracle} from "../../src/interfaces/IStrategyVault.sol";
@@ -89,7 +90,7 @@ abstract contract NativeFixture is Test {
         for (uint256 i; ; ++i) {
             salt = bytes32(i);
             address predicted = address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, initHash)))));
-            if (uint160(predicted) & ((1 << 14) - 1) == 0x2a00) break;
+            if (uint160(predicted) & Hooks.ALL_HOOK_MASK == VENNOR_HOOK_FLAGS) break;
         }
         liquidityHook = new VennorHook{salt: salt}(core, address(this));
         pool = PoolKey(Currency.wrap(address(coin0)), Currency.wrap(address(coin1)), 3000, 60, IHooks(address(liquidityHook)));

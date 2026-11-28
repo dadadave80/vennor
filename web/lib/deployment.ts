@@ -11,7 +11,7 @@ export async function workspaceDeployment() {
     throw Error("Invalid deployment manifest");
   }
   return {
-    manifest: { ...parsed.value, hookMask: "0x2a00", eip712Domain: raw.eip712Domain as unknown[] },
+    manifest: { ...parsed.value, hookMask: raw.hookMask as string, eip712Domain: raw.eip712Domain as unknown[] },
     sourceRevision: raw.sourceRevision as string,
     environment: typeof raw.environment === "string" ? raw.environment : "Operator-selected deployment",
   };

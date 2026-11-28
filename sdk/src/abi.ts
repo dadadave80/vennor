@@ -2466,12 +2466,12 @@ export const vennorHookAbi = [
     "name": "afterAddLiquidity",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2503,7 +2503,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "params",
         "type": "tuple",
         "internalType": "struct ModifyLiquidityParams",
         "components": [
@@ -2530,17 +2530,17 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "delta0",
         "type": "int256",
         "internalType": "BalanceDelta"
       },
       {
-        "name": "",
+        "name": "delta1",
         "type": "int256",
         "internalType": "BalanceDelta"
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2557,19 +2557,19 @@ export const vennorHookAbi = [
         "internalType": "BalanceDelta"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "afterDonate",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2601,17 +2601,17 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "amount0",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "amount1",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2623,19 +2623,19 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "afterInitialize",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2667,12 +2667,12 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "sqrtPriceX96",
         "type": "uint160",
         "internalType": "uint160"
       },
       {
-        "name": "",
+        "name": "tick",
         "type": "int24",
         "internalType": "int24"
       }
@@ -2684,19 +2684,19 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "afterRemoveLiquidity",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2728,7 +2728,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "params",
         "type": "tuple",
         "internalType": "struct ModifyLiquidityParams",
         "components": [
@@ -2755,17 +2755,17 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "delta0",
         "type": "int256",
         "internalType": "BalanceDelta"
       },
       {
-        "name": "",
+        "name": "delta1",
         "type": "int256",
         "internalType": "BalanceDelta"
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2782,19 +2782,19 @@ export const vennorHookAbi = [
         "internalType": "BalanceDelta"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "afterSwap",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2826,7 +2826,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "params",
         "type": "tuple",
         "internalType": "struct SwapParams",
         "components": [
@@ -2848,12 +2848,12 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "delta",
         "type": "int256",
         "internalType": "BalanceDelta"
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2870,7 +2870,7 @@ export const vennorHookAbi = [
         "internalType": "int128"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -2941,7 +2941,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2953,19 +2953,19 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "beforeDonate",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -2997,17 +2997,17 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "amount0",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "amount1",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -3019,7 +3019,7 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -3063,7 +3063,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "sqrtPriceX96",
         "type": "uint160",
         "internalType": "uint160"
       }
@@ -3075,7 +3075,7 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -3146,7 +3146,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -3158,19 +3158,19 @@ export const vennorHookAbi = [
         "internalType": "bytes4"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "beforeSwap",
     "inputs": [
       {
-        "name": "",
+        "name": "sender",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "",
+        "name": "key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -3202,7 +3202,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "params",
         "type": "tuple",
         "internalType": "struct SwapParams",
         "components": [
@@ -3224,7 +3224,7 @@ export const vennorHookAbi = [
         ]
       },
       {
-        "name": "",
+        "name": "hookData",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -3246,7 +3246,7 @@ export const vennorHookAbi = [
         "internalType": "uint24"
       }
     ],
-    "stateMutability": "pure"
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -3497,12 +3497,32 @@ export const vennorHookAbi = [
   },
   {
     "type": "error",
+    "name": "HookNotImplemented",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InvalidContext",
     "inputs": []
   },
   {
     "type": "error",
+    "name": "InvalidPool",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InvalidRegistry",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotPoolManager",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotSelf",
     "inputs": []
   },
   {
@@ -3518,11 +3538,6 @@ export const vennorHookAbi = [
   {
     "type": "error",
     "name": "UnauthorizedVault",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "UnexpectedCallback",
     "inputs": []
   },
   {

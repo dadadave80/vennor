@@ -6,7 +6,8 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {FactoryBound} from "src/deploy/FactoryBound.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
-import {VennorHook} from "src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
 
@@ -83,7 +84,7 @@ contract DeployVennor is Script {
             bytes32 hookSalt = keccak256(abi.encode(id, bytes32("hook")));
             address hook =
                 address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", hookHelper, hookSalt, initHash)))));
-            if (uint160(hook) & 0x3fff == 0x2a00) {
+            if (uint160(hook) & Hooks.ALL_HOOK_MASK == VENNOR_HOOK_FLAGS) {
                 require(factory.predictPair(cfg, seeds, payer).hook == hook, "prediction formula");
                 return salt;
             }
@@ -156,7 +157,7 @@ contract DeployVennor is Script {
         VennorFactory factory = VennorFactory(factoryAddress);
         _checkFactory(env, factory);
         VennorFactory.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
-        require(uint160(prediction.hook) & 0x3fff == 0x2a00, "hook permission bits");
+        require(uint160(prediction.hook) & Hooks.ALL_HOOK_MASK == VENNOR_HOOK_FLAGS, "hook permission bits");
         require(prediction.clearinghouse.code.length == 0, "pair already staged");
         uint256 amount0 = seeds[0].amount0 + seeds[1].amount0;
         uint256 amount1 = seeds[0].amount1 + seeds[1].amount1;

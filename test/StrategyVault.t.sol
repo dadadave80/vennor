@@ -17,7 +17,8 @@ import {PoolId} from "v4-core/src/types/PoolId.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
-import {VennorHook} from "../src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "../src/VennorHook.sol";
 import {VennorTypes} from "../src/VennorTypes.sol";
 import {IReferenceOracle, IStrategyVault} from "../src/interfaces/IStrategyVault.sol";
 
@@ -187,7 +188,7 @@ abstract contract StrategyVaultFixture is Test {
             bytes32 salt = bytes32(i);
             address candidate =
                 address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, initHash)))));
-            if (uint160(candidate) & 0x3fff == 0x2a00 && candidate.code.length == 0) {
+            if (uint160(candidate) & Hooks.ALL_HOOK_MASK == VENNOR_HOOK_FLAGS && candidate.code.length == 0) {
                 return new VennorHook{salt: salt}(manager, address(this));
             }
         }

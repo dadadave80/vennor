@@ -10,7 +10,8 @@ import {Currency} from "v4-core/src/types/Currency.sol";
 import {StateLibrary} from "v4-core/src/libraries/StateLibrary.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
-import {VennorHook} from "src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
@@ -111,7 +112,7 @@ contract FactoryTest is Test {
                 abi.encode(bytes32("Vennor-v1"), block.chainid, address(factory), address(this), config, seed, BUILD_ID)
             );
             address hook = Create2.computeAddress(keccak256(abi.encode(id, bytes32("hook"))), creationHash, deployer);
-            if ((uint160(hook) & 0x3fff) == 0x2a00) return config.salt;
+            if ((uint160(hook) & Hooks.ALL_HOOK_MASK) == VENNOR_HOOK_FLAGS) return config.salt;
             // Each probe only produces temporary static encodings. Reuse the scratch space.
             assembly ("memory-safe") { mstore(0x40, start) }
         }
@@ -133,7 +134,7 @@ contract FactoryTest is Test {
             d.deploymentId,
             keccak256(abi.encode(bytes32("Vennor-v1"), block.chainid, factory, address(this), cfg, seeds, BUILD_ID))
         );
-        assertEq(uint160(d.hook) & 0x3fff, 0x2a00);
+        assertEq(uint160(d.hook) & Hooks.ALL_HOOK_MASK, VENNOR_HOOK_FLAGS);
         assertEq(PoolId.unwrap(keyFor(d.hook).toId()), d.poolId);
         (uint160 sqrtPrice,,,) = core.getSlot0(PoolId.wrap(d.poolId));
         assertEq(sqrtPrice, cfg.initialSqrtPriceX96);
@@ -293,7 +294,7 @@ contract FactoryTest is Test {
         vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
         factory.createPair(cfg, invalid);
         cfg.salt = bytes32(uint256(cfg.salt) + 1);
-        while ((uint160(factory.predictPair(cfg, seeds, address(this)).hook) & 0x3fff) == 0x2a00) {
+        while ((uint160(factory.predictPair(cfg, seeds, address(this)).hook) & Hooks.ALL_HOOK_MASK) == VENNOR_HOOK_FLAGS) {
             cfg.salt = bytes32(uint256(cfg.salt) + 1);
         }
         vm.expectRevert(VennorFactory.InvalidHookSalt.selector);

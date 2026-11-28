@@ -12,7 +12,7 @@ import {Currency} from "v4-core/src/types/Currency.sol";
 import {PoolKey} from "v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "v4-core/src/types/PoolId.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
-import {VennorHook} from "src/VennorHook.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
@@ -194,7 +194,7 @@ contract VennorFactory is ReentrancyGuard {
             keccak256(abi.encode(bytes32("Vennor-v1"), block.chainid, address(this), payer, cfg, seeds, buildId));
         d.deploymentId = id;
         d.hook = hookDeployer.predict(_salt(id, "hook"), manager);
-        if (checkFlags && uint160(d.hook) & Hooks.ALL_HOOK_MASK != 0x2a00) revert InvalidHookSalt();
+        if (checkFlags && uint160(d.hook) & Hooks.ALL_HOOK_MASK != VENNOR_HOOK_FLAGS) revert InvalidHookSalt();
         d.clearinghouse = clearinghouseDeployer.predict(_salt(id, "clearinghouse"), manager);
         key = PoolKey(Currency.wrap(currency0), Currency.wrap(currency1), cfg.fee, cfg.tickSpacing, IHooks(d.hook));
         d.poolId = PoolId.unwrap(key.toId());

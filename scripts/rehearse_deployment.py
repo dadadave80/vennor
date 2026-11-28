@@ -308,8 +308,14 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         creation[0]["data"].lower() == expected_event.lower(),
         "deployed and predicted addresses differ",
     )
+    getter = next(item for item in artifact("VennorHook")["abi"] if item.get("name") == "getHookPermissions")
+    fields = getter["outputs"][0]["components"]
+    expected = [field["name"] in {"beforeInitialize", "beforeAddLiquidity", "beforeRemoveLiquidity"} for field in fields]
+    signature = "getHookPermissions()((" + ",".join(field["type"] for field in fields) + "))"
+    check(read(hook, signature) == expected, "reported hook permissions")
+    mask = int("".join("1" if flag else "0" for flag in expected), 2)
     check(
-        int(hook, 16) & 0x3FFF == 0x2A00 and read(hook, "isSealed()(bool)"),
+        int(hook, 16) & ((1 << len(fields)) - 1) == mask and read(hook, "isSealed()(bool)"),
         "hook permissions or seal",
     )
     key = keccak(abi("bytes32,uint256", pool, 6))
@@ -452,7 +458,7 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         componentSalts=component_salts,
         hookInitCodeHash=keccak(init("VennorHook", abi("address,address", manager, factory))),
         hook=hook,
-        hookMask="0x2a00",
+        hookMask=hex(mask),
         clearinghouse=clearing,
         eip712Domain=domain,
         poolId=pool,

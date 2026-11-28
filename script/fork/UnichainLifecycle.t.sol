@@ -12,7 +12,8 @@ import {VennorFactory} from "src/VennorFactory.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
-import {VennorHook} from "src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 
 /// @dev Only the fork runner selects this test directory. All writes live on the simulated branch.
 contract UnichainLifecycleTest is NativeFixture {
@@ -120,7 +121,7 @@ contract UnichainLifecycleTest is NativeFixture {
         vault2 = StrategyVault(d.vaults[1]);
         clearing = PairClearinghouse(d.clearinghouse);
         pool = vault1.poolKey();
-        assertEq(uint160(d.hook) & 0x3fff, 0x2a00);
+        assertEq(uint160(d.hook) & Hooks.ALL_HOOK_MASK, VENNOR_HOOK_FLAGS);
         assertTrue(VennorHook(d.hook).isSealed());
         emit log_named_address("fork oracle", address(refFeed));
         emit log_named_address("fork clearinghouse deployer", ch);
