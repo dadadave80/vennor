@@ -47,7 +47,7 @@ The interface reads generated evidence. It is a review interface, not a connecte
 |---|---|
 | `StrategyVault` | Own one native position, account for proportional shares and fees, enforce an immutable mandate and a non-refilling spending allowance, and allow in-kind exits. |
 | `VennorHook` | Authenticate registered native liquidity mutations at the pool boundary, including activation, rebalance, fee collection and exit. Hook data alone grants no permission. |
-| `PairClearinghouse` | Verify both EIP-712 intents, consume nonces, orchestrate one PoolManager unlock, cross inventory, obtain residual tokens and finalize both independent vault checks. |
+| `PairClearinghouse` | Verify signed intents, consume per-vault nonces and settle one or two positions inside one PoolManager unlock. |
 | `CrossingMath` | Calculate maximal affordable integer crossing with assigned rounding, including uint256 boundary cases. |
 | `IReferenceOracle` | Supply a common atomic-unit quote, reference tick and timestamp. Tests use a controlled fixture; selecting a production adapter remains a release gate. |
 
@@ -59,7 +59,9 @@ The two vaults, their managers and their mandates are immutable for this referen
 
 Each curator signs the vault, pool, mandate hash, expected position epoch, nonce, validity window, replacement ticks, sell asset/quantity, gross minimum output, minimum liquidity, maximum cost, maximum explicit fee, and acceptable reference-price interval. The EIP-712 domain is `VennorClearinghouse`, version `1`, and binds the chain and clearinghouse address. Shares use `Vennor Vault Share` / `vVNR`. A partial exit changes the epoch, invalidating an old signed position state. Curators can cancel individual nonces.
 
-A batch collects fees, removes both old ranges, crosses compatible assets, fills each residual and installs both new ranges. The operation reverts atomically if either vault fails. A successful result consumes both nonces; an unsuccessful result consumes neither.
+One signature permits paired or standalone execution within the same limits. A routing preference is advisory. With `executeSingle`, the solver supplies the entire bought amount, the selected vault installs its new range and the clearinghouse emits `VaultSettled` and `SingleSettled`. The peer can be paused or closed. Either route consumes the same nonce on success.
+
+A paired batch collects fees, removes both old ranges, crosses compatible assets, fills each residual and installs both new ranges. The operation reverts atomically if either vault fails. A successful result consumes both nonces; an unsuccessful result consumes neither.
 
 Shareholders redeem their pro-rata assets in kind. This path does not ask the curator, solver or oracle for permission. Paused or expired management does not close shareholder exits. A last-share exit closes the cohort permanently.
 

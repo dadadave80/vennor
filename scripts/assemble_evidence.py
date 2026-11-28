@@ -28,8 +28,7 @@ def revision_info():
             return command("git", "rev-parse", "HEAD"), bool(command("git", "status", "--porcelain", "--", "src", "test", "model", "scripts", "foundry.toml", "remappings.txt"))
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
-    revision_file = ROOT / "SOURCE_REVISION"
-    return (revision_file.read_text().strip() if revision_file.exists() else "source-archive-see-sourceTreeDigest"), None
+    return "source-archive-see-sourceTreeDigest", None
 
 
 def main():
@@ -48,6 +47,8 @@ def main():
                 fuzz_properties[name] = int(outcome["kind"]["Fuzz"]["runs"])
     if not tests or any(x["status"] != "Success" for x in tests.values()):
         raise SystemExit("Refusing to publish a passing manifest: missing or failing Foundry tests")
+    if tests.get("test_newDomainRejectsLegacyMandateSignature()", {}).get("suite") != "test/VennorDomain.t.sol:VennorDomainTest":
+        raise SystemExit("Fresh Vennor domain test results are required")
     python_log = (ROOT / "evidence/python-tests.txt").read_text()
     match = re.search(r"Ran (\d+) tests", python_log)
     if not match or not re.search(r"\nOK\s*$", python_log):
@@ -77,6 +78,9 @@ def main():
     # Tests here are explicit supporting evidence, not a claim of exhaustive
     # security verification. Unlisted checklist items remain review tasks.
     gate_mapping = [
+        ("S1", "Standalone settlement with an unavailable peer", ["test_singleAfterPeerClosedDoesNotTouchPeer()", "test_singleBWhileAPaused()"]),
+        ("S2", "Shared nonce and authenticated callback mode", ["test_singleThenPairReplayFails()", "test_pairThenSingleReplayFails()", "test_modeSubstitutionRejectedInBothDirections()"]),
+        ("S3", "Standalone rollback and exit invalidation", ["test_lateLiquidityFailureRollsBackSingle()", "test_partialExitInvalidatesSignedSingle()"]),
         ("N1", "Actual native v4 ranges change", ["testCrossedTransitionChangesActualNativePositions()"]),
         ("N2", "Exactly two vaults and one sealed pool", ["test_registrySealsExactlyTwoVaults()", "test_initializerCannotAddThirdVaultAfterSeal()", "test_onlyRegisteredPoolCanUseVaultContext()"]),
         ("N3", "Actual PoolManager rejects copied hook context", ["testActualPoolManagerRejectsHookBypassWithCopiedData()"]),
@@ -123,6 +127,7 @@ def main():
     revision, dirty = revision_info()
     manifest = {
         "schemaVersion": 1,
+        "project": "Vennor",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "sourceRevision": revision,
         "sourceTreeDigest": source_digest,

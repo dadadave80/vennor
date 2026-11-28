@@ -57,6 +57,8 @@ def percent(numerator: int, denominator: int) -> str:
 def validate(data: dict) -> None:
     if not isinstance(data, dict) or data.get("schemaVersion") != 1:
         raise ValueError("A schemaVersion 1 verification manifest is required")
+    if data.get("project") != "Vennor":
+        raise ValueError("A Vennor run manifest is required")
     assets = data.get("assets", [])
     if len(assets) != 2:
         raise ValueError("The report requires the two recorded assets")
@@ -324,7 +326,7 @@ class Report:
 <noscript><p class="method-note">All recorded scenarios are shown below. Native disclosure controls and source links remain available without JavaScript.</p></noscript>
 <div id="scenario-list">{''.join(self.scenario(s, i) for i, s in enumerate(data['scenarios'], 1))}</div></section>
 <section id="checks" class="report-section"><div class="section-heading"><div><div class="section-kicker">03 / Supporting checks</div><h2>{gate_counts['pass']} mapped checks passed</h2></div><span class="section-tag">{len(data['gates'])} mappings recorded</span></div>
-<p class="section-intro">These mappings are the subset explicitly supported by this manifest. Additional acceptance and release tasks remain in {self.path_link('docs/acceptance-gates.md', 'the full checklist')}.</p>
+<p class="section-intro">These mappings are the subset explicitly supported by this manifest.</p>
 <div class="panel table-scroll" tabindex="0" aria-label="Recorded gate evidence"><table class="gate-table"><thead><tr><th scope="col">Check</th><th scope="col">Status</th><th scope="col">Supporting source</th></tr></thead><tbody>{self.gates()}</tbody></table></div>
 <details class="panel all-tests"><summary>All {len(self.tests)} recorded Solidity test outcomes</summary><div class="table-scroll" tabindex="0" aria-label="All executed Solidity tests"><table class="test-table"><thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Source file</th></tr></thead><tbody>{self.test_rows()}</tbody></table></div></details></section>
 <section id="limits" class="report-section"><div class="section-kicker">04 / Evidence boundaries</div><h2>What this run establishes</h2><div class="panel limits"><ul>{limitations}</ul></div></section>
@@ -339,9 +341,9 @@ class Report:
 <div><dt>Canonical v4 core commit</dt><dd><code>{esc(execution['coreCommit'])}</code></dd></div>
 <div><dt>Compiler / EVM</dt><dd>Solidity {esc(execution['solidity'])} · {esc(execution['evm'])}</dd></div>
 <div><dt>Foundry build</dt><dd><pre>{esc(execution['foundry'])}</pre></dd></div></dl>
-<h3>Review files</h3><ul class="artifact-links"><li>{self.path_link('evidence/run.json')}</li>{artifacts}<li>{self.path_link('docs/REVIEW_NOTES.md')}</li><li>{self.path_link('docs/acceptance-gates.md')}</li></ul>
+<h3>Review files</h3><ul class="artifact-links"><li>{self.path_link('evidence/run.json')}</li>{artifacts}<li>{self.path_link('README.md')}</li></ul>
 <p class="table-note">Source-file links are relative to this report inside the repository. The report's evidence, charts, tables and embedded receipt remain available as a standalone offline file.</p></div></section>
-<footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python scripts/export_review.py</code></span></footer>
+<footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python3 scripts/export_review.py</code></span></footer>
 </main><script id="embedded-manifest" type="application/json">{receipt}</script><script>{JAVASCRIPT}</script></body></html>'''
 
 
