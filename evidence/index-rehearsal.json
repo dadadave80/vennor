@@ -1,0 +1,711 @@
+{
+  "environment": "ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle",
+  "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+  "sourceDirty": false,
+  "sourceTreeSha256": "15d5c3709baa19ac016eeee8149fa443464036c807d450b1829d565325485d5a",
+  "anchorHash": "0xc7b923f31ae5dd41793116e75af641e528d2a9e76118004cb42b3395892c66c9",
+  "cursor": {
+    "chainId": "31337",
+    "blockNumber": "34",
+    "blockHash": "0x05f45f15bfcf1e0f21fecb33decd2eee9f04214e4eb1c5dd4a7ab028376f150c",
+    "transactionIndex": null,
+    "logIndex": null
+  },
+  "pair": {
+    "schema": "vennor.receipt.v1",
+    "chainId": "31337",
+    "blockNumber": "25",
+    "blockHash": "0xb11eee529e8058461b4b2357e0222c5565b424fba5b6e0ef25945e70aee25995",
+    "transactionHash": "0xdbefa303b03a6948f08305d1eac037bc7c5285b480d19c94cddaa234978d8981",
+    "transactionIndex": 0,
+    "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+    "buildId": "0xab7b89212b194d5055c191c4b9ae83c350b7de731bc540a42b066611ed5c7dd4",
+    "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+    "kind": "paired",
+    "vaults": [
+      "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+      "0xA63279Ce8852124a2424E01b3774eefCE1ee130e"
+    ],
+    "legs": [
+      {
+        "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+        "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+        "nonce": "0",
+        "sold": "1000000000000000000",
+        "matchedSell": "800000000000000000",
+        "matchedBuy": "1600000000",
+        "residualSell": "200000000000000000",
+        "residualBuy": "399400000",
+        "explicitFeeQuote": "0",
+        "chargedCostQuote": "600001",
+        "before0": "19999999999999999999",
+        "before1": "39999999999",
+        "after0": "18999999999999999998",
+        "after1": "41999399998",
+        "liquidity": "14939710438759009",
+        "lower": -201540,
+        "upper": -199140,
+        "remainingBudgetQuote": "999399999",
+        "positionEpoch": "2",
+        "intentDigest": "0x1694e6edac25c3d589395182b31fc80bc95b47bf09595882e8e2e3ad9f2ad00f"
+      },
+      {
+        "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+        "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+        "nonce": "0",
+        "sold": "1600000000",
+        "matchedSell": "1600000000",
+        "matchedBuy": "800000000000000000",
+        "residualSell": "0",
+        "residualBuy": "0",
+        "explicitFeeQuote": "0",
+        "chargedCostQuote": "1",
+        "before0": "19999999999999999999",
+        "before1": "39999999999",
+        "after0": "20799999999999999998",
+        "after1": "38399999998",
+        "liquidity": "14409861020767259",
+        "lower": -201540,
+        "upper": -199140,
+        "remainingBudgetQuote": "999999999",
+        "positionEpoch": "2",
+        "intentDigest": "0xe6542040b93873f783df83080934691a1d7c688efc5796c60e8d102e8396f1f9"
+      }
+    ],
+    "events": [
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 2,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "19089738533589397491"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 3,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "39999999999"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 6,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "19089738533589397491"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 7,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "39999999999"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 8,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "800000000000000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 9,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "1600000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 10,
+        "args": {
+          "from": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "399400000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 11,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "value": "200000000000000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 13,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "18999999999999999512"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 14,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "39811964877"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 16,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "18326148991768578075"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 17,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "38399999999"
+        }
+      },
+      {
+        "name": "SessionFinished",
+        "address": "0xa2e46df6f2928e6bc7abacba0aa359acd935a5ad",
+        "logIndex": 18,
+        "args": {
+          "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+          "chargedCostQuote": "600001",
+          "remainingBudgetQuote": "999399999",
+          "positionEpoch": "2"
+        }
+      },
+      {
+        "name": "VaultSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 19,
+        "args": {
+          "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+          "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "nonce": "0",
+          "sold": "1000000000000000000",
+          "matchedSell": "800000000000000000",
+          "matchedBuy": "1600000000",
+          "residualSell": "200000000000000000",
+          "residualBuy": "399400000",
+          "explicitFeeQuote": "0",
+          "chargedCostQuote": "600001",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "after0": "18999999999999999998",
+          "after1": "41999399998",
+          "liquidity": "14939710438759009"
+        }
+      },
+      {
+        "name": "SessionFinished",
+        "address": "0xa63279ce8852124a2424e01b3774eefce1ee130e",
+        "logIndex": 20,
+        "args": {
+          "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+          "chargedCostQuote": "1",
+          "remainingBudgetQuote": "999999999",
+          "positionEpoch": "2"
+        }
+      },
+      {
+        "name": "VaultSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 21,
+        "args": {
+          "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+          "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "nonce": "0",
+          "sold": "1600000000",
+          "matchedSell": "1600000000",
+          "matchedBuy": "800000000000000000",
+          "residualSell": "0",
+          "residualBuy": "0",
+          "explicitFeeQuote": "0",
+          "chargedCostQuote": "1",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "after0": "20799999999999999998",
+          "after1": "38399999998",
+          "liquidity": "14409861020767259"
+        }
+      },
+      {
+        "name": "BatchSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 22,
+        "args": {
+          "batchId": "0xe9e43a2b4a8cc9a188deaa9f01d6cb5ba182d44dedcdf89e6bfd131ff8f4ecae",
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "priceWad": "2000000000",
+          "matched0": "800000000000000000",
+          "matched1": "1600000000",
+          "crossingEnabled": true
+        }
+      }
+    ],
+    "reconciliation": {
+      "status": "reconciled",
+      "missing": []
+    },
+    "confirmations": 10,
+    "confirmationStatus": "confirmed"
+  },
+  "fallback": {
+    "schema": "vennor.receipt.v1",
+    "chainId": "31337",
+    "blockNumber": "28",
+    "blockHash": "0xb2e6a4f27dbc3fd34d166124632ccbd06b2e7d6f9b5cbc2d351ea48d6f6979bd",
+    "transactionHash": "0xca6b9ed6152f37d64f6e518d2ca61e059d468bb05f34175921b99dfe4f0f5851",
+    "transactionIndex": 0,
+    "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+    "buildId": "0xab7b89212b194d5055c191c4b9ae83c350b7de731bc540a42b066611ed5c7dd4",
+    "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+    "kind": "single",
+    "vaults": [
+      "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad"
+    ],
+    "legs": [
+      {
+        "batchId": "0x1c3557d718fa483fd1dc74eb86a272e76fee21d934dfbcce05d21e43b7ee8b17",
+        "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+        "nonce": "1",
+        "sold": "1000000000000000000",
+        "matchedSell": "0",
+        "matchedBuy": "0",
+        "residualSell": "1000000000000000000",
+        "residualBuy": "1997000000",
+        "explicitFeeQuote": "0",
+        "chargedCostQuote": "3000001",
+        "before0": "18999999999999999998",
+        "before1": "41999399998",
+        "after0": "17999999999999999997",
+        "after1": "43996399997",
+        "liquidity": "14153409889350640",
+        "lower": -201540,
+        "upper": -199140,
+        "remainingBudgetQuote": "996399998",
+        "positionEpoch": "3",
+        "intentDigest": "0xcfc7e2ad1e968a02484b98ee699f97f9436860c2e49a550f2e4fe4d2a98e63b1"
+      }
+    ],
+    "events": [
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 2,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "18999999999999999511"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 3,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "39811964876"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 4,
+        "args": {
+          "from": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "to": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "value": "1997000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 5,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "value": "1000000000000000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 7,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "17999999999999999404"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 8,
+        "args": {
+          "from": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "37716598305"
+        }
+      },
+      {
+        "name": "SessionFinished",
+        "address": "0xa2e46df6f2928e6bc7abacba0aa359acd935a5ad",
+        "logIndex": 9,
+        "args": {
+          "batchId": "0x1c3557d718fa483fd1dc74eb86a272e76fee21d934dfbcce05d21e43b7ee8b17",
+          "chargedCostQuote": "3000001",
+          "remainingBudgetQuote": "996399998",
+          "positionEpoch": "3"
+        }
+      },
+      {
+        "name": "VaultSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 10,
+        "args": {
+          "batchId": "0x1c3557d718fa483fd1dc74eb86a272e76fee21d934dfbcce05d21e43b7ee8b17",
+          "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "nonce": "1",
+          "sold": "1000000000000000000",
+          "matchedSell": "0",
+          "matchedBuy": "0",
+          "residualSell": "1000000000000000000",
+          "residualBuy": "1997000000",
+          "explicitFeeQuote": "0",
+          "chargedCostQuote": "3000001",
+          "before0": "18999999999999999998",
+          "before1": "41999399998",
+          "after0": "17999999999999999997",
+          "after1": "43996399997",
+          "liquidity": "14153409889350640"
+        }
+      },
+      {
+        "name": "SingleSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 11,
+        "args": {
+          "batchId": "0x1c3557d718fa483fd1dc74eb86a272e76fee21d934dfbcce05d21e43b7ee8b17",
+          "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+          "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+          "priceWad": "2000000000"
+        }
+      }
+    ],
+    "reconciliation": {
+      "status": "reconciled",
+      "missing": []
+    },
+    "confirmations": 7,
+    "confirmationStatus": "confirmed"
+  },
+  "single": {
+    "schema": "vennor.receipt.v1",
+    "chainId": "31337",
+    "blockNumber": "32",
+    "blockHash": "0xa7212f58ab521b8a2676fffba0db3a71f43ae57ce392e6837506dee0393b7063",
+    "transactionHash": "0x863f5ca81739f4248f653d735a4c9eafd299ac82d6cd94d850e2df4b388f9ba9",
+    "transactionIndex": 0,
+    "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+    "buildId": "0xab7b89212b194d5055c191c4b9ae83c350b7de731bc540a42b066611ed5c7dd4",
+    "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+    "kind": "single",
+    "vaults": [
+      "0xA63279Ce8852124a2424E01b3774eefCE1ee130e"
+    ],
+    "legs": [
+      {
+        "batchId": "0x80d07c478ce4f4c76e7eceda0365a7c45ad33c9cbbeabd45d914fe9189ec886c",
+        "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+        "nonce": "2",
+        "sold": "1600000000",
+        "matchedSell": "0",
+        "matchedBuy": "0",
+        "residualSell": "1600000000",
+        "residualBuy": "798400000000000000",
+        "explicitFeeQuote": "0",
+        "chargedCostQuote": "3200001",
+        "before0": "20799999999999999998",
+        "before1": "38399999998",
+        "after0": "21598399999999999997",
+        "after1": "36799999997",
+        "liquidity": "13809450144511064",
+        "lower": -201540,
+        "upper": -199140,
+        "remainingBudgetQuote": "996799998",
+        "positionEpoch": "3",
+        "intentDigest": "0x17685b3a499284f5840eeb1ed141a9409f7c38689ab81974fa2acb322954232c"
+      }
+    ],
+    "events": [
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 2,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "18326148991768578074"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 3,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "38399999998"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 4,
+        "args": {
+          "from": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "798400000000000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 5,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+          "value": "1600000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 7,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "17562559449947758658"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 8,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "value": "36799999998"
+        }
+      },
+      {
+        "name": "SessionFinished",
+        "address": "0xa63279ce8852124a2424e01b3774eefce1ee130e",
+        "logIndex": 9,
+        "args": {
+          "batchId": "0x80d07c478ce4f4c76e7eceda0365a7c45ad33c9cbbeabd45d914fe9189ec886c",
+          "chargedCostQuote": "3200001",
+          "remainingBudgetQuote": "996799998",
+          "positionEpoch": "3"
+        }
+      },
+      {
+        "name": "VaultSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 10,
+        "args": {
+          "batchId": "0x80d07c478ce4f4c76e7eceda0365a7c45ad33c9cbbeabd45d914fe9189ec886c",
+          "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "nonce": "2",
+          "sold": "1600000000",
+          "matchedSell": "0",
+          "matchedBuy": "0",
+          "residualSell": "1600000000",
+          "residualBuy": "798400000000000000",
+          "explicitFeeQuote": "0",
+          "chargedCostQuote": "3200001",
+          "before0": "20799999999999999998",
+          "before1": "38399999998",
+          "after0": "21598399999999999997",
+          "after1": "36799999997",
+          "liquidity": "13809450144511064"
+        }
+      },
+      {
+        "name": "SingleSettled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 11,
+        "args": {
+          "batchId": "0x80d07c478ce4f4c76e7eceda0365a7c45ad33c9cbbeabd45d914fe9189ec886c",
+          "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "solver": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+          "priceWad": "2000000000"
+        }
+      }
+    ],
+    "reconciliation": {
+      "status": "reconciled",
+      "missing": []
+    },
+    "confirmations": 3,
+    "confirmationStatus": "confirmed"
+  },
+  "exit": {
+    "schema": "vennor.receipt.v1",
+    "chainId": "31337",
+    "blockNumber": "32",
+    "blockHash": "0xa7212f58ab521b8a2676fffba0db3a71f43ae57ce392e6837506dee0393b7063",
+    "transactionHash": "0xe7961e739f91e51df0da6c1967bd06b5ef60d78402a0174eed86f4228551bd65",
+    "transactionIndex": 1,
+    "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+    "buildId": "0xab7b89212b194d5055c191c4b9ae83c350b7de731bc540a42b066611ed5c7dd4",
+    "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+    "kind": "lifecycle",
+    "vaults": [
+      "0xA63279Ce8852124a2424E01b3774eefCE1ee130e"
+    ],
+    "legs": [],
+    "events": [
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 14,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "8781279724973879328"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 15,
+        "args": {
+          "from": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "to": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "value": "18399999998"
+        }
+      },
+      {
+        "name": "Transfer",
+        "address": "0xa63279ce8852124a2424e01b3774eefce1ee130e",
+        "logIndex": 16,
+        "args": {
+          "from": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "to": "0x0000000000000000000000000000000000000000",
+          "value": "500000000000000000"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+        "logIndex": 17,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "value": "10799199999999999998"
+        }
+      },
+      {
+        "name": "TokenTransfer",
+        "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+        "logIndex": 18,
+        "args": {
+          "from": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "to": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "value": "18399999998"
+        }
+      },
+      {
+        "name": "Redeemed",
+        "address": "0xa63279ce8852124a2424e01b3774eefce1ee130e",
+        "logIndex": 19,
+        "args": {
+          "account": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "receiver": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "shares": "500000000000000000",
+          "amount0": "10799199999999999998",
+          "amount1": "18399999998"
+        }
+      }
+    ],
+    "reconciliation": {
+      "status": "partial",
+      "missing": [
+        "redemption-post-assets-budget-range-liquidity-and-phase"
+      ]
+    },
+    "confirmations": 3,
+    "confirmationStatus": "confirmed"
+  },
+  "cancellation": {
+    "schema": "vennor.receipt.v1",
+    "chainId": "31337",
+    "blockNumber": "29",
+    "blockHash": "0x4bb4f96fc8c082522fe04cec5794eef27c73067d283a666b7bde02ec5085b086",
+    "transactionHash": "0x7b7c6128d854d8e39d7bed6e25b8e1e164e9c71896da783f23d5ca9b0fb54240",
+    "transactionIndex": 0,
+    "sourceRevision": "b7a1a62a71062fc53fdb72c90c44f7954650b59e",
+    "buildId": "0xab7b89212b194d5055c191c4b9ae83c350b7de731bc540a42b066611ed5c7dd4",
+    "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
+    "kind": "cancellation",
+    "vaults": [
+      "0xA63279Ce8852124a2424E01b3774eefCE1ee130e"
+    ],
+    "legs": [],
+    "events": [
+      {
+        "name": "NonceCancelled",
+        "address": "0xf38057bacc03a4158ab10bc2c0a7ebfca0320544",
+        "logIndex": 0,
+        "args": {
+          "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+          "nonce": "1"
+        }
+      }
+    ],
+    "reconciliation": {
+      "status": "reconciled",
+      "missing": []
+    },
+    "confirmations": 6,
+    "confirmationStatus": "confirmed"
+  },
+  "endOfBlockAssets": {
+    "vault": "0xA63279Ce8852124a2424E01b3774eefCE1ee130e",
+    "token0": "10799199999999999998",
+    "token1": "18399999998"
+  }
+}
