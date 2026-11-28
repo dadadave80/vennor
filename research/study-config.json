@@ -37,6 +37,9 @@
     },
     "unknown-network": {
       "pairedNetwork": null
+    },
+    "sponsored-network": {
+      "networkPayer": "sponsor"
     }
   },
   "model": {
@@ -58,7 +61,25 @@
           "token0": "4000000000000000000",
           "token1": "8000000000"
         },
-        "remainingBudgetQuote": "1000000000"
+        "remainingBudgetQuote": "1000000000",
+        "policy": {
+          "initialLower": -201540,
+          "initialUpper": -199140,
+          "minWidth": 120,
+          "maxWidth": 3600,
+          "maxCenterDeviation": 1200,
+          "maxSpotDeviation": 600,
+          "minRebalanceInterval": 60,
+          "oracleMaxAge": 3600,
+          "depositClose": 1800000608,
+          "expiry": 1800604808,
+          "maxIdleBps": 2000,
+          "minBaseValueBps": 1500,
+          "maxBaseValueBps": 8500,
+          "maxActionCostBps": 100,
+          "sessionBudgetQuote": "1000000000",
+          "roundingToleranceQuote": "10"
+        }
       },
       "0xa63279ce8852124a2424e01b3774eefce1ee130e": {
         "positionEpoch": "1",
@@ -71,7 +92,25 @@
           "token0": "4000000000000000000",
           "token1": "8000000000"
         },
-        "remainingBudgetQuote": "1000000000"
+        "remainingBudgetQuote": "1000000000",
+        "policy": {
+          "initialLower": -201540,
+          "initialUpper": -199140,
+          "minWidth": 120,
+          "maxWidth": 3600,
+          "maxCenterDeviation": 1200,
+          "maxSpotDeviation": 600,
+          "minRebalanceInterval": 60,
+          "oracleMaxAge": 3600,
+          "depositClose": 1800000608,
+          "expiry": 1800604808,
+          "maxIdleBps": 2000,
+          "minBaseValueBps": 1500,
+          "maxBaseValueBps": 8500,
+          "maxActionCostBps": 100,
+          "sessionBudgetQuote": "1000000000",
+          "roundingToleranceQuote": "10"
+        }
       }
     },
     "solver": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
@@ -108,6 +147,7 @@
         "delay": "0",
         "other": "0"
       }
-    }
+    },
+    "networkPayer": "operator"
   }
 }
