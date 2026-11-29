@@ -1,44 +1,44 @@
 {
   "artifacts": {
     "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "agents-check.txt": "b459ae5c6c3d9ec239de35bd48fb4a0c3681dd8693d14c51af9b3063256d6ee6",
+    "agents-check.txt": "7b34458b709c55a74f6842c2b68f9d33dfa45658eaf3782d039e94c1426523b4",
     "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
-    "commands.json": "eefa620ea690862410607204d63da6fc28430e4633a3da097fbe4f4869aa2a2d",
-    "contract-sizes.txt": "077aef3761f2a1797a91e19089543b54a2c6d8125f163b7030cda04f2feaaa2f",
-    "crossed.json": "f083ff850362edf0320ccbbc1dad91f29692a94c0f083da757cccc4106518d41",
-    "crossing-disabled.json": "f4250b09db5e59daf60687a653bbc8015514fd50a233a76e7c07ddd2865b0a62",
+    "commands.json": "d6eca3ec49ffa8b2324932031c8d0c4d1013dfa7d9ffefa9e1cc187e667d8294",
+    "contract-sizes.txt": "e699e773590b071d425fe89fb9df97b976affda0bac77d89dcd3070455a8795a",
+    "crossed.json": "c600dde0f493463aea5b0eb3dfe1abf805ee29978f1d9c7cb134fa5aa67803c9",
+    "crossing-disabled.json": "9d1a9aefbfc5fdc2896cc6b26a3eeae807dc30fd4907fd921cc74c3d291ad478",
     "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "deployment-sizes.json": "aa6b16372ebc0d738f99d6c2b3e6b33e4b1f66f1e0fe5346bc15c3eedfe4e13c",
-    "forge-build-stderr.txt": "14af1aa31b6076565331eecc049e6a7578192ae6a32ff205a7a8b7f6830fc37f",
+    "forge-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "forge-config.json": "0b732acaff8da637ebadcc8f637dbb9ffa089df127e38f4a9003d40e6067af54",
+    "forge-config.json": "e647585eb0d497cb27fbc0d5b2e708832feffc09acbf87543a4c8711876de703",
     "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "forge-tests.json": "a5a48dfde2faf0f03525ebf15ff6512f82014f193a1a123ce5021d4d4a8e5404",
+    "forge-tests.json": "1141456f39b3fac16072c2dcebc274ab266399f2686ad53bdc167aab8f3dd4b9",
     "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06",
     "inputs/fixtures.json": "9ad02356e1c6558675ad6a975fc1b9b87c69b13cdaa5fd9dae3f54ea63b5c611",
-    "integrity-tests-stdout.txt": "d6779110049b40e83d11c04949a045cb7593aeee2dd2010f1f4cc38bf3bf16a2",
-    "integrity-tests.txt": "46fb9b983fa4c2f4e92a29151537e183aa33f7170094df2accd74eaeebede051",
-    "invariant-histories.jsonl": "bbe2007d831bef017c50f9673db3263de9738b61d33f0bbaa98f31e1a59db459",
-    "metadata.json": "edee1bcb779b7f3db38f879425f8eb0383d73dec3694f76c69d838550203ad71",
+    "integrity-tests-stdout.txt": "7b82b2d3c1b59e234473ef65413408ad77ba6ce02f579427fc8c99e26cb9f970",
+    "integrity-tests.txt": "90087f5789b3c7962d8d287aef1698fd2a881c71a27b3c1836638f03193786e7",
+    "invariant-histories.jsonl": "32873e87bda18ff1f1c312d4405a8058e95c2a2a54893d3fbb5183d21e447d95",
+    "metadata.json": "3ad19a523a7f20f8b5a4921e78fac05180f4f48bc317d2bf7fbaedc1a50a9267",
     "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "python-tests.txt": "b18a08f4dbdd2ad16cca49462085bbf2873a88a4f899b3421c818266567e7b8c",
-    "same-direction-disabled.json": "64292e4a64e2a153d0197bc7c81cb3f619f66d8aa19b3432bc7492d5e5c79eb4",
-    "same-direction-enabled.json": "a1009163cabc151a70d7994f706c8ee3651ca8117b82c87b3ea6521afc5153ef",
+    "python-tests.txt": "d7642bd5e7e136fd78cb80061e8aad3eb9626a2ce905705599532212486ee323",
+    "same-direction-disabled.json": "0d3e92186261331d066daf364ae7cde4b1a3a4729f7303b222868f9c66665364",
+    "same-direction-enabled.json": "76c706df9de459fccde35d8593d41da7efc6f5b15c7d40ed3f69592cf867060b",
     "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "sdk-check.txt": "2b993d35eceb49fb0fb0e4558b6ea3fed2af206ff28a3aad921ebbb49d370f11",
+    "sdk-check.txt": "6ef600bcafc5a2f446aaab08def5dfef848f7a85600e09d2896d5727a86ad272",
     "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
-    "source-after.json": "6b7354a42f82827fc4dd9ef2c979aeaee176b90787fde209a8740c7e280a521a",
-    "source-before.json": "6b7354a42f82827fc4dd9ef2c979aeaee176b90787fde209a8740c7e280a521a",
-    "standalone.json": "373cedae5170554bb359d022546f36e571d361714b18a4beafd44f68c6e9c315",
+    "source-after.json": "54a0e2ac38f93769a4f9ada1eed9deb60291c882309f2e9b756cff07246cbd55",
+    "source-before.json": "54a0e2ac38f93769a4f9ada1eed9deb60291c882309f2e9b756cff07246cbd55",
+    "standalone.json": "78d0f3574c2e28fde5e6f0f1671ceb292753e203d820f18452244452b5f0e8fc",
     "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182",
     "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "web-build.txt": "03486b56cfcf4c0dd5912b6b62741ada00c93ff5e06b795c81e4ef104f1321b5",
+    "web-build.txt": "7c78d0a31aa72238bfbc8eda15465ab013bc06ee819d050dbfba8d3ed4a0c4d3",
     "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "web-check.txt": "92989dcd5aae544b7b6c0c3ff91beec4456034d2a2dda42a3ba0bab845bec8d1",
+    "web-check.txt": "d215403910751b3360c458795a518b1cece7b7f9f0487663b67303809e77a85e",
     "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
   },
@@ -55,82 +55,82 @@
   "commands": [
     {
       "argv": [
-        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "/private/tmp/vennor-foundry-1.10.1/forge",
         "--version"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:45:10.334+00:00",
+      "finishedAt": "2026-11-28T23:57:18.891+00:00",
       "id": "forge-version",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:45:10.324+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:57:18.880+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-vr1g7whx"
     },
     {
       "argv": [
-        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "/private/tmp/vennor-foundry-1.10.1/forge",
         "config",
         "--json"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:45:10.362+00:00",
+      "finishedAt": "2026-11-28T23:57:18.905+00:00",
       "id": "forge-config",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "forge-config.json": "0b732acaff8da637ebadcc8f637dbb9ffa089df127e38f4a9003d40e6067af54"
+        "forge-config.json": "e647585eb0d497cb27fbc0d5b2e708832feffc09acbf87543a4c8711876de703"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:45:10.334+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:57:18.892+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-vr1g7whx"
     },
     {
       "argv": [
-        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "/private/tmp/vennor-foundry-1.10.1/forge",
         "test",
         "--offline",
         "--json"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:45:43.194+00:00",
+      "finishedAt": "2026-11-28T23:58:02.001+00:00",
       "id": "forge-test",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
-        "crossed.json": "f083ff850362edf0320ccbbc1dad91f29692a94c0f083da757cccc4106518d41",
-        "crossing-disabled.json": "f4250b09db5e59daf60687a653bbc8015514fd50a233a76e7c07ddd2865b0a62",
+        "crossed.json": "c600dde0f493463aea5b0eb3dfe1abf805ee29978f1d9c7cb134fa5aa67803c9",
+        "crossing-disabled.json": "9d1a9aefbfc5fdc2896cc6b26a3eeae807dc30fd4907fd921cc74c3d291ad478",
         "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "forge-tests.json": "a5a48dfde2faf0f03525ebf15ff6512f82014f193a1a123ce5021d4d4a8e5404",
-        "invariant-histories.jsonl": "bbe2007d831bef017c50f9673db3263de9738b61d33f0bbaa98f31e1a59db459",
-        "same-direction-disabled.json": "64292e4a64e2a153d0197bc7c81cb3f619f66d8aa19b3432bc7492d5e5c79eb4",
-        "same-direction-enabled.json": "a1009163cabc151a70d7994f706c8ee3651ca8117b82c87b3ea6521afc5153ef",
-        "standalone.json": "373cedae5170554bb359d022546f36e571d361714b18a4beafd44f68c6e9c315"
+        "forge-tests.json": "1141456f39b3fac16072c2dcebc274ab266399f2686ad53bdc167aab8f3dd4b9",
+        "invariant-histories.jsonl": "32873e87bda18ff1f1c312d4405a8058e95c2a2a54893d3fbb5183d21e447d95",
+        "same-direction-disabled.json": "0d3e92186261331d066daf364ae7cde4b1a3a4729f7303b222868f9c66665364",
+        "same-direction-enabled.json": "76c706df9de459fccde35d8593d41da7efc6f5b15c7d40ed3f69592cf867060b",
+        "standalone.json": "78d0f3574c2e28fde5e6f0f1671ceb292753e203d820f18452244452b5f0e8fc"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:45:10.362+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:57:18.906+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-vr1g7whx"
     },
     {
       "argv": [
-        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "/private/tmp/vennor-foundry-1.10.1/forge",
         "build",
         "--offline",
         "--sizes"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:31.863+00:00",
+      "finishedAt": "2026-11-28T23:59:35.573+00:00",
       "id": "forge-build",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
-        "contract-sizes.txt": "077aef3761f2a1797a91e19089543b54a2c6d8125f163b7030cda04f2feaaa2f",
-        "forge-build-stderr.txt": "14af1aa31b6076565331eecc049e6a7578192ae6a32ff205a7a8b7f6830fc37f"
+        "contract-sizes.txt": "e699e773590b071d425fe89fb9df97b976affda0bac77d89dcd3070455a8795a",
+        "forge-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:45:43.198+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:58:02.006+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-vr1g7whx"
     },
     {
       "argv": [
@@ -138,16 +138,16 @@
         "scripts/deployment_sizes.py"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:31.898+00:00",
+      "finishedAt": "2026-11-28T23:59:35.604+00:00",
       "id": "deployment-sizes",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "deployment-sizes.json": "aa6b16372ebc0d738f99d6c2b3e6b33e4b1f66f1e0fe5346bc15c3eedfe4e13c"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:31.864+00:00",
-      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-9_bhd17i"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:35.573+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-vr1g7whx"
     },
     {
       "argv": [
@@ -160,16 +160,16 @@
         "-v"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:33.221+00:00",
+      "finishedAt": "2026-11-28T23:59:37.020+00:00",
       "id": "python-tests",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "python-tests.txt": "b18a08f4dbdd2ad16cca49462085bbf2873a88a4f899b3421c818266567e7b8c"
+        "python-tests.txt": "d7642bd5e7e136fd78cb80061e8aad3eb9626a2ce905705599532212486ee323"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:31.922+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:35.633+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer"
     },
     {
       "argv": [
@@ -182,16 +182,16 @@
         "-v"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:33.408+00:00",
+      "finishedAt": "2026-11-28T23:59:37.135+00:00",
       "id": "integrity-tests",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
-        "integrity-tests-stdout.txt": "d6779110049b40e83d11c04949a045cb7593aeee2dd2010f1f4cc38bf3bf16a2",
-        "integrity-tests.txt": "46fb9b983fa4c2f4e92a29151537e183aa33f7170094df2accd74eaeebede051"
+        "integrity-tests-stdout.txt": "7b82b2d3c1b59e234473ef65413408ad77ba6ce02f579427fc8c99e26cb9f970",
+        "integrity-tests.txt": "90087f5789b3c7962d8d287aef1698fd2a881c71a27b3c1836638f03193786e7"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:33.222+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:37.020+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer"
     },
     {
       "argv": [
@@ -201,16 +201,16 @@
         "--check"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:33.716+00:00",
+      "finishedAt": "2026-11-28T23:59:37.430+00:00",
       "id": "study-check",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:33.409+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:37.135+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer"
     },
     {
       "argv": [
@@ -219,16 +219,16 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:34.058+00:00",
+      "finishedAt": "2026-11-28T23:59:40.128+00:00",
       "id": "sdk-types",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:33.717+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:37.430+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/sdk"
     },
     {
       "argv": [
@@ -237,16 +237,16 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:34.158+00:00",
+      "finishedAt": "2026-11-28T23:59:40.231+00:00",
       "id": "sdk-check",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "sdk-check.txt": "2b993d35eceb49fb0fb0e4558b6ea3fed2af206ff28a3aad921ebbb49d370f11"
+        "sdk-check.txt": "6ef600bcafc5a2f446aaab08def5dfef848f7a85600e09d2896d5727a86ad272"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:34.059+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:40.128+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/sdk"
     },
     {
       "argv": [
@@ -255,16 +255,16 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:34.651+00:00",
+      "finishedAt": "2026-11-28T23:59:40.633+00:00",
       "id": "agents-types",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:34.159+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:40.231+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/agents"
     },
     {
       "argv": [
@@ -273,16 +273,16 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:34.992+00:00",
+      "finishedAt": "2026-11-28T23:59:40.945+00:00",
       "id": "agents-check",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "agents-check.txt": "b459ae5c6c3d9ec239de35bd48fb4a0c3681dd8693d14c51af9b3063256d6ee6"
+        "agents-check.txt": "7b34458b709c55a74f6842c2b68f9d33dfa45658eaf3782d039e94c1426523b4"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:34.652+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:40.633+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/agents"
     },
     {
       "argv": [
@@ -291,16 +291,16 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:35.274+00:00",
+      "finishedAt": "2026-11-28T23:59:41.525+00:00",
       "id": "web-types",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:34.992+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:40.946+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/web"
     },
     {
       "argv": [
@@ -309,16 +309,16 @@
         "test"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:35.353+00:00",
+      "finishedAt": "2026-11-28T23:59:41.603+00:00",
       "id": "web-check",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "web-check.txt": "92989dcd5aae544b7b6c0c3ff91beec4456034d2a2dda42a3ba0bab845bec8d1"
+        "web-check.txt": "d215403910751b3360c458795a518b1cece7b7f9f0487663b67303809e77a85e"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:35.275+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:41.526+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/web"
     },
     {
       "argv": [
@@ -327,35 +327,41 @@
         "build"
       ],
       "exitCode": 0,
-      "finishedAt": "2026-11-28T22:47:36.665+00:00",
+      "finishedAt": "2026-11-28T23:59:45.633+00:00",
       "id": "web-build",
-      "inputDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+      "inputDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
       "outputs": {
         "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "web-build.txt": "03486b56cfcf4c0dd5912b6b62741ada00c93ff5e06b795c81e4ef104f1321b5"
+        "web-build.txt": "7c78d0a31aa72238bfbc8eda15465ab013bc06ee819d050dbfba8d3ed4a0c4d3"
       },
-      "runId": "vennor-basehook-release",
-      "startedAt": "2026-11-28T22:47:35.354+00:00",
-      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+      "runId": "vennor-scaffold-release",
+      "startedAt": "2026-11-28T23:59:41.604+00:00",
+      "workingDirectory": "/private/tmp/vennor-scaffold-release/producer/web"
     }
   ],
   "dependencies": {
     "bunSha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f",
     "bunVersion": "1.4.5",
-    "coreCommit": "d153b048868a60c2403a3ef5b2301bb247884d46",
+    "coreCommit": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
     "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
     "pythonVersion": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "scaffoldDependencies": {
+      "lib/forge-std": "8bbcf6e3f8f62f419e5429a0bd89331c85c37824",
+      "lib/hookmate": "33408fbc15e083eb0bc4205fa37cb6ba0a926f44",
+      "lib/uniswap-hooks": "e59fe72c110c3862eec9b332530dce49ca506bbb",
+      "lib/uniswap-hooks/lib/v4-core": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
+      "lib/uniswap-hooks/lib/v4-core/lib/forge-std": "1de6eecf821de7fe2c908cc48d3ab3dced20717f",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts": "dbb6104ce834628e473d2173bbc9d47f81a9eec3",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/erc4626-tests": "8b1d7c2ac248c33c3506b1bff8321758943c5e11",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/forge-std": "eb980e1d4f0e8173ec27da77297ae411840c8ccb",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/forge-std/lib/ds-test": "cd98eff28324bfac652e63a239a60632a761790b",
+      "lib/uniswap-hooks/lib/v4-core/lib/solmate": "4b47a19038b798b4a33d9749d25e570443520647",
+      "lib/uniswap-hooks/lib/v4-core/lib/solmate/lib/ds-test": "cd98eff28324bfac652e63a239a60632a761790b",
+      "lib/uniswap-hooks/lib/v4-periphery": "eeb3eff28dd5f5f17aa94180fa3610ff59b0e1c8",
+      "lib/uniswap-hooks/lib/v4-periphery/lib/permit2": "cc56ad0f3439c502c246fc5cfcc3db92bb8b7219"
+    },
     "solcSha256": "0ff016aef2396b12d1fc65429d8ea6cf53c2ee4b041bb8925644615ee1c30ab9",
-    "solcVersion": "solc, the solidity compiler commandline interface\nVersion: 0.8.26+commit.8a97fa7a.Darwin.appleclang",
-    "submodules": [
-      "1de6eecf821de7fe2c908cc48d3ab3dced20717f lib/forge-std (v1.9.3-24-g1de6eec)",
-      " dbb6104ce834628e473d2173bbc9d47f81a9eec3 lib/openzeppelin-contracts (v5.0.0-12-gdbb6104c)",
-      " 8b1d7c2ac248c33c3506b1bff8321758943c5e11 lib/openzeppelin-contracts/lib/erc4626-tests (v0.1.0)",
-      " eb980e1d4f0e8173ec27da77297ae411840c8ccb lib/openzeppelin-contracts/lib/forge-std (v1.2.0)",
-      " cd98eff28324bfac652e63a239a60632a761790b lib/openzeppelin-contracts/lib/forge-std/lib/ds-test (remotes/origin/windows-compat-17-gcd98eff)",
-      " 4b47a19038b798b4a33d9749d25e570443520647 lib/solmate (v6-200-g4b47a19)",
-      " cd98eff28324bfac652e63a239a60632a761790b lib/solmate/lib/ds-test (remotes/origin/windows-compat-17-gcd98eff)"
-    ]
+    "solcVersion": "solc, the solidity compiler commandline interface\nVersion: 0.8.26+commit.8a97fa7a.Darwin.appleclang"
   },
   "deploymentSizes": {
     "ClearinghouseDeployer": {
@@ -398,10 +404,10 @@
   "evidenceLevel": "local-canonical-core",
   "execution": {
     "command": "bash scripts/verify.sh",
-    "coreCommit": "d153b048868a60c2403a3ef5b2301bb247884d46",
+    "coreCommit": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
     "evm": "cancun",
     "exitStatus": 0,
-    "forgeExecutable": "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+    "forgeExecutable": "/private/tmp/vennor-foundry-1.10.1/forge",
     "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
     "fork": false,
     "foundry": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:03:37.081103000Z (1795719817)\nBuild Profile: build",
@@ -721,6 +727,23 @@
     },
     {
       "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "T1",
+      "label": "Official scaffold hook and position manager fixtures",
+      "status": "pass",
+      "test": "test/Counter.t.sol:CounterTest::testCounterHooks(), test/Counter.t.sol:CounterTest::testLiquidityHooks(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()",
+      "tests": [
+        "test/Counter.t.sol:CounterTest::testCounterHooks()",
+        "test/Counter.t.sol:CounterTest::testLiquidityHooks()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
       "id": "D1",
       "label": "Vennor typed signing domain",
       "status": "pass",
@@ -751,12 +774,12 @@
       "test": "study-check, integrity-tests"
     }
   ],
-  "generatedAt": "2026-11-28T22:45:10.271+00:00",
+  "generatedAt": "2026-11-28T23:57:18.822+00:00",
   "invariants": {
     "actions": {
       "activate": {
         "attempts": 404,
-        "successes": 20
+        "successes": 29
       },
       "cancel": {
         "attempts": 394,
@@ -764,35 +787,35 @@
       },
       "donate": {
         "attempts": 432,
-        "successes": 174
+        "successes": 163
       },
       "finalExit": {
         "attempts": 398,
-        "successes": 155
+        "successes": 146
       },
       "paired": {
         "attempts": 381,
-        "successes": 72
+        "successes": 46
       },
       "partialExit": {
         "attempts": 408,
-        "successes": 172
+        "successes": 159
       },
       "replay": {
         "attempts": 444,
-        "successes": 431
+        "successes": 426
       },
       "single": {
         "attempts": 417,
-        "successes": 155
+        "successes": 136
       },
       "swap": {
         "attempts": 422,
-        "successes": 273
+        "successes": 249
       },
       "transferShares": {
         "attempts": 396,
-        "successes": 169
+        "successes": 156
       }
     },
     "calls": 4096,
@@ -811,7 +834,7 @@
     "Independent audit, production oracle review and public deployment are separate milestones."
   ],
   "project": "Vennor",
-  "runId": "vennor-basehook-release",
+  "runId": "vennor-scaffold-release",
   "scenarios": [
     {
       "afterA0": "18999999999999999998",
@@ -878,7 +901,7 @@
       "residualBuyB": "0",
       "residualSellA": "200000000000000000",
       "residualSellB": "0",
-      "runId": "vennor-basehook-release",
+      "runId": "vennor-scaffold-release",
       "sellToken0A": true,
       "sellToken0B": false,
       "settlementLogCount": 3,
@@ -1000,7 +1023,7 @@
       "residualBuyB": "797600000000000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "1600000000",
-      "runId": "vennor-basehook-release",
+      "runId": "vennor-scaffold-release",
       "sellToken0A": true,
       "sellToken0B": false,
       "settlementLogCount": 3,
@@ -1122,7 +1145,7 @@
       "residualBuyB": "997000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "500000000000000000",
-      "runId": "vennor-basehook-release",
+      "runId": "vennor-scaffold-release",
       "sellToken0A": true,
       "sellToken0B": true,
       "settlementLogCount": 3,
@@ -1244,7 +1267,7 @@
       "residualBuyB": "997000000",
       "residualSellA": "1000000000000000000",
       "residualSellB": "500000000000000000",
-      "runId": "vennor-basehook-release",
+      "runId": "vennor-scaffold-release",
       "sellToken0A": true,
       "sellToken0B": true,
       "settlementLogCount": 3,
@@ -1350,7 +1373,7 @@
       "remainingBudgetAQuote": "993999999",
       "residualBuyA": "1994000000",
       "residualSellA": "1000000000000000000",
-      "runId": "vennor-basehook-release",
+      "runId": "vennor-scaffold-release",
       "sellToken0A": true,
       "settlementLogCount": 2,
       "soldA": "1000000000000000000",
@@ -1392,10 +1415,10 @@
   "schemaVersion": 2,
   "sourceDirty": false,
   "sourceInputs": "source-before.json",
-  "sourcePostDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
-  "sourcePreDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
-  "sourceRevision": "f9f88042aa081b7b5c0fa4b6f31bcff899a40832",
-  "sourceTreeDigest": "23286ea37862cc41bc1de363e7885d9adb8dbc774655c96f5d62fe008915f113",
+  "sourcePostDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
+  "sourcePreDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
+  "sourceRevision": "4030503a8e2cdac37d9c056cdba9f023dced0982",
+  "sourceTreeDigest": "1d34ffe86c71dbf62973a10f017e499f7ce9d2b8f956491bda213069e3e6afbb",
   "summary": {
     "agentsTestsPassed": 54,
     "crossFixtures": 77,
@@ -1409,7 +1432,7 @@
     "runIntegrityTestsPassed": 10,
     "sdkTestsPassed": 37,
     "solidityFuzzProperties": 3,
-    "solidityTestsPassed": 113,
+    "solidityTestsPassed": 121,
     "totalSolidityFuzzCases": 1536,
     "webTestsPassed": 24
   },
@@ -1461,6 +1484,18 @@
       "status": "Success",
       "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
       "test": "testInvalidContractCuratorSignatureIsRejected()"
+    },
+    "test/Counter.t.sol:CounterTest::testCounterHooks()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Counter.t.sol:CounterTest",
+      "test": "testCounterHooks()"
+    },
+    "test/Counter.t.sol:CounterTest::testLiquidityHooks()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Counter.t.sol:CounterTest",
+      "test": "testLiquidityHooks()"
     },
     "test/CrossingMath.t.sol:CrossingMathTest::testFuzzBoundedAndMaximal(uint256,uint256,uint256)": {
       "reason": null,
@@ -2091,6 +2126,42 @@
       "status": "Success",
       "suite": "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest",
       "test": "test_nativeHistoryMatchesIndependentRationalModel()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_burn()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_decreaseLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_increaseLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_increaseLiquidityNative()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_mintLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_mintLiquidityNative()"
     }
   },
   "tokenScope": "total-vault-entitlement"
