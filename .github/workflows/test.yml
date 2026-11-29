@@ -2,34 +2,46 @@ name: Test Suite
 
 on:
   workflow_dispatch:
-  # push:
-  # pull_request:
+  pull_request:
+    branches: [main]
 
-env:
-  FOUNDRY_PROFILE: ci
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Foundry Project
+  verify:
+    name: Verify Vennor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.10.1
 
-      - name: Initialize pinned scaffold dependencies
-        run: bash scripts/bootstrap.sh
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
 
-      - name: Build
+      - name: Install pinned dependencies
         run: |
-          forge --version
-          forge build --sizes
-        id: build
+          bash scripts/bootstrap.sh
+          bun install --frozen-lockfile
 
-      - name: Test
+      - name: Compile contracts and check SDK ABI
         run: |
-          forge test -vvv
-        id: test
+          forge build
+          python3 scripts/export_sdk_abi.py --check
+
+      - name: Run tests, settlement benchmarks and web build
+        run: bash scripts/verify.sh --run-id ci
+
+      - name: Retain verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: evidence/runs/ci/
+          if-no-files-found: ignore
