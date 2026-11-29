@@ -52,6 +52,7 @@ def artifact(name):
 def source_files(lifecycle=False):
     files = {
         *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
+        ROOT / "script/00_DeployHook.s.sol", ROOT / "script/base/BaseScript.sol",
         ROOT / "test/helpers/NativeFixture.sol", ROOT / "foundry.lock", ROOT / ".gitmodules",
         ROOT / "remappings.txt", ROOT / "scripts/scaffold_dependencies.py", Path(__file__).resolve(),
     }
@@ -162,11 +163,11 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         )
         return receipt
 
-    def forge_script(sig, *args, broadcast=False):
+    def forge_script(sig, *args, broadcast=False, deployment_packet=None):
         command = [
             forge,
             "script",
-            "script/DeployVennor.s.sol:DeployVennor",
+            "script/00_DeployHook.s.sol:DeployHookScript",
             "--offline",
             "--rpc-url",
             url,
@@ -182,7 +183,10 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
             command += ["--broadcast", "--unlocked", "--slow", "--non-interactive"]
         else:
             command += ["--disable-block-gas-limit"]
-        return run(command, env={**os.environ, "FOUNDRY_BROADCAST": str(broadcast_dir)})
+        settings = {**os.environ, "FOUNDRY_BROADCAST": str(broadcast_dir)}
+        if deployment_packet is not None:
+            settings["VENNOR_DEPLOYMENT_PACKET"] = deployment_packet
+        return run(command, env=settings)
 
     manager = send(init("PoolManager", abi("address", payer)))["contractAddress"]
     t0, t1 = sorted(send(init("NativeTestToken"))["contractAddress"] for _ in range(2))
@@ -281,7 +285,7 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
             actual_runtime[start : start + length] = bytes(length)
     check("0x" + actual_runtime.hex() == runtime["object"], "factory artifact")
     forge_script(
-        "seed(bytes,bytes32,address,bytes)", env, staged_hash, payer, packet(salt), broadcast=True
+        "run()", broadcast=True, deployment_packet=abi("bytes,bytes32,bytes", env, staged_hash, packet(salt))
     )
     deployment_id, clearing, hook, vaults, pool, policy_hashes = prediction
     last = int(rpc("eth_blockNumber"), 16)
@@ -515,7 +519,7 @@ def main():
         binaries = dict(forge=forge, cast=cast, anvil=anvil, solc=compiler, bun=shutil.which("bun"))
         check(binaries["bun"], "Bun is required for the lifecycle")
         lifecycle = {"sources": source_files(True), "provenance": lifecycle_provenance(binaries)}
-    run([forge, "build", "--offline", *compiler_args, "script/DeployVennor.s.sol", "test/helpers/NativeFixture.sol"])
+    run([forge, "build", "--offline", *compiler_args, "script/00_DeployHook.s.sol", "test/helpers/NativeFixture.sol"])
     with tempfile.TemporaryDirectory(prefix="vennor-anvil-") as tmp:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))

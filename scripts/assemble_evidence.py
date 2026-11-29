@@ -479,6 +479,7 @@ GATES = [
         "F3",
         "Factory environment, helper binding and EVM size limits",
         (
+            "test/DeployVennor.t.sol:DeployVennorTest::test_templateRunRejectsWrongChainBeforePayerApproval()",
             "test/Factory.t.sol:FactoryTest::test_environmentIsImmutable()",
             "test/Factory.t.sol:FactoryTest::test_rejectsWrongHelperBindingAndDirectHelperDeployment()",
             "test/Factory.t.sol:FactoryTest::test_deployedCodeAndFullInitcodeFitOrdinaryEVM()",

@@ -59,6 +59,17 @@ contract DeployVennorTest is Test {
         script.seed(abi.encode(env), expectedFactory.codehash, address(this), abi.encode(cfg, seeds));
     }
 
+    function test_templateRunRejectsWrongChainBeforePayerApproval() public {
+        env.chainId++;
+        VennorFactory.PairConfig memory config;
+        VennorFactory.Seed[2] memory seeds;
+        bytes memory packet = abi.encode(abi.encode(env), bytes32(0), abi.encode(config, seeds));
+        vm.setEnv("VENNOR_DEPLOYMENT_PACKET", vm.toString(packet));
+        vm.expectRevert("chain changed");
+        script.run();
+        assertEq(NativeTestToken(env.contracts[1]).allowance(address(this), expectedFactory), 0);
+    }
+
     function test_stageRejectsUnboundBuildBeforeDeploying() public {
         env.buildId = keccak256("a different artifact set");
         vm.expectRevert("creation build mismatch");

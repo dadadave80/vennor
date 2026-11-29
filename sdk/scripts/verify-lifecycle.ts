@@ -1,6 +1,7 @@
 // Independently replay the recorded local Anvil receipts and compare their events to block-pinned reads.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { posix } from "node:path";
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -299,11 +300,18 @@ export function verifySources(seed: Seed) {
   const expected = git("ls-tree", "-r", "--name-only", seed.sourceRevision, "src").toString().trim().split(
     "\n",
   ).filter((s) => s.endsWith(".sol"));
+  const scripts = new Set(["script/DeployVennor.s.sol"]);
+  for (const path of scripts) {
+    const source = git("show", seed.sourceRevision + ":" + path).toString();
+    for (const match of source.matchAll(/^import [^;]*?["'](\.[^"']+\.sol)["'];/gm)) {
+      scripts.add(posix.join(posix.dirname(path), match[1]));
+    }
+  }
   for (
     const name of [
       ...expected,
       "foundry.toml",
-      "script/DeployVennor.s.sol",
+      ...scripts,
       "test/helpers/NativeFixture.sol",
       "scripts/rehearse_deployment.py",
     ]

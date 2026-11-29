@@ -3,9 +3,9 @@ pragma solidity ^0.8.26;
 
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 
-import {BaseScript} from "./base/BaseScript.sol";
+import {ExampleBaseScript} from "./base/ExampleBaseScript.sol";
 
-contract SwapScript is BaseScript {
+contract SwapScript is ExampleBaseScript {
     function run() external {
         PoolKey memory poolKey = PoolKey({
             currency0: currency0,

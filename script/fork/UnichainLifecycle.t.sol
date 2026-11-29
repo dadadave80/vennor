@@ -3,7 +3,7 @@ pragma solidity 0.8.26;
 
 import {Vm} from "forge-std/Vm.sol";
 import {NativeFixture, NativeTestToken, NativeTestOracle} from "test/helpers/NativeFixture.sol";
-import {DeployVennor} from "script/DeployVennor.s.sol";
+import {DeployHookScript} from "script/00_DeployHook.s.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {PoolManager} from "v4-core/src/PoolManager.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
@@ -70,7 +70,7 @@ contract UnichainLifecycleTest is NativeFixture {
     }
 
     function test_fixedBlockSeedActivatePairSingleExit() public {
-        DeployVennor script = new DeployVennor();
+        DeployHookScript script = new DeployHookScript();
         address predicted = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 3);
         bytes memory bind = abi.encode(predicted);
         address ch = deployCode("ClearinghouseDeployer.sol:ClearinghouseDeployer", bind);

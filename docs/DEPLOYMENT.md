@@ -6,11 +6,15 @@ The selected environment is an isolated Anvil chain, ID 31337, with Cancun rules
 
 Run `bash scripts/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [Counter example](../src/Counter.sol) and [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
 
-The [numbered scripts](../script/) demonstrate the generic Counter, liquidity and swap flow. Configure their token and hook addresses in [BaseScript.sol](../script/base/BaseScript.sol) for that example. Vennor’s own [DeployVennor script](../script/DeployVennor.s.sol) creates both vaults, seals their hook registry and seeds the pair atomically. The commands below exercise that deployment.
+Vennor uses the template’s [00_DeployHook entry point](../script/00_DeployHook.s.sol). The rehearsal calls `stage(bytes)` to deploy the three helpers and factory, then `mine(address,address,bytes)` to select a configuration salt. The script uses the template’s HookMiner to compute the CREATE2 address from the factory-bound hook helper and Vennor’s derived component salt. It checks the factory’s prediction and verifies the deployed pair after seeding.
+
+The final Forge call uses `run()`. Its input, `VENNOR_DEPLOYMENT_PACKET`, is hex-encoded `abi.encode(bytes encodedEnvironment, bytes32 stagedFactoryRuntimeHash, bytes encodedConfigAndSeeds)`. The template selects the signing wallet or explicit sender as payer. The [rehearsal](../scripts/rehearse_deployment.py) prepares this packet and runs the complete sequence on a fresh local node. The payer approves exact token amounts and the factory creates the hook and seeds both vaults in one transaction.
+
+The [Counter deployer](../script/00_DeployCounter.s.sol) and numbered liquidity and swap tutorials use [ExampleBaseScript](../script/base/ExampleBaseScript.sol) for their fixture addresses. The [previous Vennor Forge target](../script/DeployVennor.s.sol) still exposes its staged interface.
 
 ## Mined local deployment
 
-[Seed manifest and deployment receipts](../deployments/31337/scaffold/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/scaffold/lifecycle.json) · [Deployment source](../script/DeployVennor.s.sol)
+[Seed manifest and deployment receipts](../deployments/31337/scaffold/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/scaffold/lifecycle.json) · [Deployment source](../script/00_DeployHook.s.sol)
 
 The manifest identifies the payer, factory, three factory-bound helper deployers, hook, clearinghouse, two vaults, curators, share receivers, EIP-712 domain, pool key, creation and runtime hashes. Its source revision and per-file hashes identify the build in this repository. The deployer checks build identity before spending seed allowances. The SDK checks deployed bytecode hashes over the local RPC. The independent replay checks compiled creation code and reconciles the saved events and balances. Local transactions have receipt hashes in the files and no public explorer.
 

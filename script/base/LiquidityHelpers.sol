@@ -5,9 +5,9 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {CurrencyLibrary, Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {Actions} from "@uniswap/v4-periphery/src/libraries/Actions.sol";
 
-import {BaseScript} from "./BaseScript.sol";
+import {ExampleBaseScript} from "./ExampleBaseScript.sol";
 
-contract LiquidityHelpers is BaseScript {
+contract LiquidityHelpers is ExampleBaseScript {
     using CurrencyLibrary for Currency;
 
     function _mintLiquidityParams(
