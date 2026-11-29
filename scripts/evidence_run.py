@@ -100,19 +100,14 @@ def source_input(name):
     }
 
 
-def solc_path():
-    version = "0.8.26"
-    # Resolve the installed Foundry compiler once and pass that exact file to Forge.
-    homes = [
-        Path.home() / ".svm",
-        Path.home() / "Library/Application Support/svm",
-        Path.home() / ".local/share/svm",
-    ]
-    for home in homes:
-        binary = home / version / ("solc-" + version)
-        if binary.is_file():
-            return binary.resolve()
-    raise ValueError("Install the project's pinned solc 0.8.26 with Foundry before this offline verification")
+def solar_path():
+    binary = shutil.which("solar")
+    if not binary:
+        raise ValueError("Install Solar 0.3.1 from the pinned Foundry release on PATH")
+    path = Path(binary).resolve(strict=True)
+    if "Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" not in capture([path, "--version"]).splitlines():
+        raise ValueError("Expected Solar 0.3.1 from the pinned Foundry release on PATH")
+    return path
 
 
 def snapshot(forge, solc, bun):
@@ -196,9 +191,6 @@ def run_verification(run, forge, solc, bun, profile="default"):
         NEXT_TELEMETRY_DISABLED="1",
         NO_COLOR="1",
     )
-
-    if profile == "default":
-        env["FOUNDRY_SOLC"] = str(solc)
 
     def execute(key, args, cwd, output, produced=(), combined=False, result_on_stderr=False):
         args = list(map(str, args))
@@ -331,13 +323,7 @@ def main():
     parser.add_argument("--profile", choices=("default", "ci"), default="default")
     args = parser.parse_args()
     forge = Path(capture(["bash", "scripts/resolve-forge.sh"])).resolve(strict=True)
-    if args.profile == "ci":
-        solar = shutil.which("solar")
-        if not solar:
-            raise ValueError("Install the Solar executable bundled with the pinned Foundry release")
-        solc = Path(solar).resolve(strict=True)
-    else:
-        solc = solc_path()
+    solc = solar_path()
     bun = Path(shutil.which("bun") or "bun").resolve(strict=True)
     run_id = (
         args.run_id

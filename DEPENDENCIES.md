@@ -1,6 +1,6 @@
 # Reproducible dependencies
 
-Release bytecode and its deployment receipts use solc 0.8.26 and Cancun. PR verification uses the `ci` profile in `foundry.toml` with Solar 0.3.1 (commit `a849fe3d14dd46c133efeba197b4838f07c107b5`), bundled with Foundry v1.10.1. With that toolchain on PATH, run `bash scripts/verify.sh --profile ci`. The runner builds once for sizes, SDK ABI verification and tests. Each compiler has its own SDK signing fixture because the hook bytecode determines its CREATE2 address and pool ID. Gas and bytecode measurements are specific to the compiler.
+Current builds, deployments and CI use Solar 0.3.1 targeting Cancun. Install the Solar binary bundled with Foundry v1.10.1 on PATH. The archived submission at `2341e4b` uses solc 0.8.26 and its original receipts. Each compiler has its own SDK signing fixture because bytecode determines the hook address and pool ID.
 
 | Component | Pin |
 |---|---|
@@ -13,12 +13,13 @@ Release bytecode and its deployment receipts use solc 0.8.26 and Cancun. PR veri
 | forge-std (v4 submodule) | `1de6eecf821de7fe2c908cc48d3ab3dced20717f` |
 | OpenZeppelin contracts (v4 submodule) | `dbb6104ce834628e473d2173bbc9d47f81a9eec3` |
 | Solmate (v4 submodule) | `4b47a19038b798b4a33d9749d25e570443520647` |
+| Solar | `0.3.1`, commit `a849fe3d14dd46c133efeba197b4838f07c107b5` |
 | Foundry | `v1.10.1`, commit `7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378` |
 | Bun | `1.4.5` |
 | SDK Ethereum client (viem) | `2.58.8` |
 | Workspace TypeScript | `7.0.2` |
 
-The root Foundry project uses the official scaffold's three gitlinks, lockfile, remappings, Counter example, test utilities and operation scripts. Both v4-core import aliases resolve to the same checkout under Uniswap Hooks. The previous release's core pin (`d153b048`) and this scaffold pin have identical Solidity sources and nested dependency pins. Vennor uses its pinned Solidity 0.8.26, optimizer, IR compilation and existing filesystem permissions for evidence. The default profile also permits the template snapshot directory. The imported scripts and tests run with Foundry FFI disabled. [Uniswap template revision](https://github.com/Uniswap/v4-template/tree/1fbf95547791f0821a170b88c750cb2e04e6818b)
+The root Foundry project uses the official scaffold's three gitlinks, lockfile, remappings, Counter example, test utilities and operation scripts. Both v4-core import aliases resolve to the same checkout under Uniswap Hooks. The previous release's core pin (`d153b048`) and this scaffold pin have identical Solidity sources and nested dependency pins. Vennor uses the pinned Solar compiler, optimizer and existing filesystem permissions for evidence. The default profile also permits the template snapshot directory. The imported scripts and tests run with Foundry FFI disabled. [Uniswap template revision](https://github.com/Uniswap/v4-template/tree/1fbf95547791f0821a170b88c750cb2e04e6818b)
 
 The SDK pins viem for its bigint-aware ABI codec, EIP-712 hashing and typed RPC reads. Its output is checked against Foundry-generated Vennor vectors. The root Bun lockfile fixes the transitive dependency versions for both SDK and web.
 

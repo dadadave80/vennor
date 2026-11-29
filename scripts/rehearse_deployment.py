@@ -88,8 +88,8 @@ def lifecycle_provenance(binaries):
                   f"{name} does not match the Foundry release pin")
         if name == "bun":
             check(f"| Bun | `{version}` |" in pins, "Bun does not match dependency pin")
-        if name == "solc":
-            check("Version: 0.8.26+commit.8a97fa7a" in version, "unexpected Solidity compiler")
+        if name == "solar":
+            check("Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" in version.splitlines(), "unexpected Solar compiler")
         with Path(binary).resolve().open("rb") as f:
             checksum = hashlib.sha256()
             for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -505,12 +505,12 @@ def main():
     compiler_args = []
     if args.lifecycle_check:
         if __package__:
-            from .evidence_run import solc_path
+            from .evidence_run import solar_path
         else:
-            from evidence_run import solc_path
-        compiler = solc_path()
+            from evidence_run import solar_path
+        compiler = solar_path()
         compiler_args = ["--use", str(compiler)]
-        binaries = dict(forge=forge, cast=cast, anvil=anvil, solc=compiler, bun=shutil.which("bun"))
+        binaries = dict(forge=forge, cast=cast, anvil=anvil, solar=compiler, bun=shutil.which("bun"))
         check(binaries["bun"], "Bun is required for the lifecycle")
         lifecycle = {"sources": source_files(True), "provenance": lifecycle_provenance(binaries)}
     run([forge, "build", "--offline", *compiler_args, "script/DeployVennor.s.sol", "test/helpers/NativeFixture.sol"])

@@ -29,7 +29,8 @@ type LifecycleProvenance = {
   coreCommit: string;
   submodules?: string[];
   scaffoldDependencies?: Record<string, string>;
-  tools: Record<"forge" | "cast" | "anvil" | "solc" | "bun", { version: string; sha256: string }>;
+  tools: Record<"forge" | "cast" | "anvil" | "bun", { version: string; sha256: string }> &
+    Partial<Record<"solar" | "solc", { version: string; sha256: string }>>;
   pythonVersion: string;
 };
 type Seed = typeof historicalSeed & { lifecycleProvenance?: LifecycleProvenance };
@@ -243,10 +244,15 @@ export function verifyLifecycleProvenance(seed: Seed) {
     );
   }
   const [foundry, commit] = pinned("Foundry");
-  for (const tool of ["forge", "cast", "anvil", "solc", "bun"] as const) {
+  const compiler = pins.includes("| Solar |") ? "solar" : "solc";
+  for (const tool of ["forge", "cast", "anvil", compiler, "bun"] as const) {
     const entry = provenance.tools[tool];
     check(entry && /^[a-f0-9]{64}$/.test(entry.sha256), "tool binary digest " + tool);
-    if (tool === "solc") {
+    if (tool === "solar") {
+      const [version, commit] = pinned("Solar");
+      check(entry.version.split("\n")[0] === "solar " + version + "+commit." + commit.slice(0, 8) &&
+        entry.version.split("\n").includes("Commit SHA: " + commit), "Solar compiler identity");
+    } else if (tool === "solc") {
       const version = /targets Solidity (\d+\.\d+\.\d+)/.exec(pins)?.[1];
       check(
         version && entry.version.includes("Version: " + version + "+commit."),

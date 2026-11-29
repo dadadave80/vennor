@@ -42,8 +42,7 @@ contract SDKParityTest is NativeFixture {
         vm.serializeBytes(id, "eoaIntent", abi.encode(b));
         string memory json = vm.serializeBytes32(id, "eoaDigest", digestB);
         // CREATE2 hook addresses, and therefore signed pool IDs, depend on the compiler bytecode.
-        bool solar = keccak256(bytes(vm.envOr("FOUNDRY_PROFILE", string("default")))) == keccak256("ci");
-        string memory vector = solar ? "evidence/sdk-parity-solar.json" : "evidence/sdk-parity.json";
+        string memory vector = "evidence/sdk-parity-solar.json";
         if (vm.envOr("VENNOR_EXPORT_SDK_VECTORS", false)) {
             vm.writeJson(json, vector);
         } else {
