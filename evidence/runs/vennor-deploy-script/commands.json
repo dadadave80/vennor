@@ -1,0 +1,287 @@
+[
+  {
+    "argv": [
+      "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+      "--version"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:00:47.238+00:00",
+    "id": "forge-version",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:00:47.227+00:00",
+    "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-5__cfjfq"
+  },
+  {
+    "argv": [
+      "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+      "config",
+      "--json"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:00:47.251+00:00",
+    "id": "forge-config",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "forge-config.json": "e647585eb0d497cb27fbc0d5b2e708832feffc09acbf87543a4c8711876de703"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:00:47.238+00:00",
+    "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-5__cfjfq"
+  },
+  {
+    "argv": [
+      "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+      "test",
+      "--offline",
+      "--json"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:01:27.697+00:00",
+    "id": "forge-test",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "crossed.json": "034edab54ce8e2ef598d8884d35f30cd8c2fcb7b317bae5db2c61b9678a1ccfc",
+      "crossing-disabled.json": "7388f56dd3c962272ec6ba6d647dfdd1a48b0340c69202f39f1260fd1ad6617a",
+      "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "forge-tests.json": "70de5d9c18f10cb5c5a90497e3d71594019ab08b067995521b46c43bc3ea471e",
+      "invariant-histories.jsonl": "77d4d0fa8bc19dcebabf83c4b68d2edeb2e3e615f842b4373552e03ff248f036",
+      "same-direction-disabled.json": "583fe93470bd0f1168969a7f2ae3ec2e8cc96d55aef0b433153d27d87090f85e",
+      "same-direction-enabled.json": "b7dc6a9c0f6c8cfca97bf740669f1b0aaf2e6b179f7d9dc83b251d52e7bb0b32",
+      "standalone.json": "6e67d3ee2ff9bf2822be907db1c511cea3b5b0d7519fbb21c30596e94ca05050"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:00:47.251+00:00",
+    "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-5__cfjfq"
+  },
+  {
+    "argv": [
+      "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+      "build",
+      "--offline",
+      "--sizes"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:11.959+00:00",
+    "id": "forge-build",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "contract-sizes.txt": "0dd529f87683304cee0affc266954b9cf4e9a2eb65cfe91a42b227caae8b75f5",
+      "forge-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:01:27.701+00:00",
+    "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-5__cfjfq"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "scripts/deployment_sizes.py"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:12.016+00:00",
+    "id": "deployment-sizes",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "deployment-sizes.json": "aa6b16372ebc0d738f99d6c2b3e6b33e4b1f66f1e0fe5346bc15c3eedfe4e13c"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:11.960+00:00",
+    "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-5__cfjfq"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "model/tests",
+      "-v"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:13.366+00:00",
+    "id": "python-tests",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "python-tests.txt": "2d1709c7df5efda12dbecd8cf792622ede59086ddc21fd2d0cb0380467e1548f"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:12.051+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "scripts/tests",
+      "-v"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:13.477+00:00",
+    "id": "integrity-tests",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "integrity-tests-stdout.txt": "6460c90456690fd3cd20059e3b4070a2a71754381889ab48dd6a491f42324592",
+      "integrity-tests.txt": "bd918cd9e3bcb9c6bc94522dd65fb9bc038ea86bd5d208d7968a9429d9d88a1e"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:13.367+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/opt/python@3.15/bin/python3.15",
+      "-m",
+      "model.study",
+      "--check"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:13.763+00:00",
+    "id": "study-check",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:13.478+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "typecheck"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:14.051+00:00",
+    "id": "sdk-types",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:13.763+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "test"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:14.156+00:00",
+    "id": "sdk-check",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sdk-check.txt": "b33052c5e6c84945f8b2210d44bc881cf97fbc8e8b31c65bab39584a9c282d16"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:14.052+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "typecheck"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:14.548+00:00",
+    "id": "agents-types",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:14.157+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "test"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:14.845+00:00",
+    "id": "agents-check",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "agents-check.txt": "50506aa9ab1950cc08c97c0eaf1010d5d6700c98f47397e95c1dcccc0e06ede2"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:14.549+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "typecheck"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:15.388+00:00",
+    "id": "web-types",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:14.845+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "test"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:15.466+00:00",
+    "id": "web-check",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "web-check.txt": "39704ceb5d278d3854b10b24c6c57517349b8e0cfd2e2e20f6ad5554b52e8255"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:15.389+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+  },
+  {
+    "argv": [
+      "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+      "run",
+      "build"
+    ],
+    "exitCode": 0,
+    "finishedAt": "2026-11-29T01:03:17.302+00:00",
+    "id": "web-build",
+    "inputDigest": "1d89f2d2b97184090ba77d44dd95c9b7d63a07e027ae335fd5bc4c578ccbff8a",
+    "outputs": {
+      "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "web-build.txt": "37bcc02d8b24d493859c71fcd09549983452d2bfbbe4ea2b4ac64045f904c88f"
+    },
+    "runId": "vennor-deploy-script",
+    "startedAt": "2026-11-29T01:03:15.466+00:00",
+    "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+  }
+]

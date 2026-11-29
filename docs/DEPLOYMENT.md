@@ -14,7 +14,7 @@ The [Counter deployer](../script/00_DeployCounter.s.sol) and numbered liquidity 
 
 ## Mined local deployment
 
-[Seed manifest and deployment receipts](../deployments/31337/scaffold/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/scaffold/lifecycle.json) · [Deployment source](../script/00_DeployHook.s.sol)
+[Seed manifest and deployment receipts](../deployments/31337/template-deploy/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/template-deploy/lifecycle.json) · [Deployment source](../script/00_DeployHook.s.sol)
 
 The manifest identifies the payer, factory, three factory-bound helper deployers, hook, clearinghouse, two vaults, curators, share receivers, EIP-712 domain, pool key, creation and runtime hashes. Its source revision and per-file hashes identify the build in this repository. The deployer checks build identity before spending seed allowances. The SDK checks deployed bytecode hashes over the local RPC. The independent replay checks compiled creation code and reconciles the saved events and balances. Local transactions have receipt hashes in the files and no public explorer.
 
@@ -25,7 +25,7 @@ From the implementation root, use the versions in [DEPENDENCIES.md](../DEPENDENC
 ```sh
 bun install --frozen-lockfile
 forge build --offline
-bun sdk/scripts/verify-lifecycle.ts deployments/31337/scaffold/seeded-pair.json deployments/31337/scaffold/lifecycle.json
+bun sdk/scripts/verify-lifecycle.ts deployments/31337/template-deploy/seeded-pair.json deployments/31337/template-deploy/lifecycle.json
 python3 scripts/rehearse_deployment.py --sdk-check --lifecycle-check --output /tmp/vennor-replay/seeded-pair.json
 bun sdk/scripts/verify-lifecycle.ts /tmp/vennor-replay/seeded-pair.json /tmp/vennor-replay/lifecycle.json
 ```
@@ -34,7 +34,7 @@ The second replay starts its own node and terminates it after the two full in-ki
 
 ## Public upstream fork
 
-[Fork input](../deployments/1301/fork-input.json) · [Recorded Forge result](../deployments/1301/scaffold/fork-result.json) · [Fork lifecycle source](../script/fork/UnichainLifecycle.t.sol)
+[Fork input](../deployments/1301/fork-input.json) · [Recorded Forge result](../deployments/1301/template-deploy/fork-result.json) · [Fork lifecycle source](../script/fork/UnichainLifecycle.t.sol)
 
 The fixed upstream block hash is `0x48f75e0856e38a488519da02765b1bd630d8af11ef8c05c7588a68c312012523`. The runner checks the RPC header before and after simulation. The harness checks chain ID, block height, deployed code hashes, USDC implementation, decimals and address ordering, then uses the pinned v4 ABI to initialize and operate a fresh pool. This demonstrates compatibility for the exercised calls. [Official network information](https://developers.uniswap.org/docs/unichain/technical-information/network-information) · [Official deployment addresses](https://developers.uniswap.org/docs/unichain/technical-information/contract-addresses) · [Upstream block](https://sepolia.uniscan.xyz/block/69041742) · [Pinned v4 source](https://github.com/Uniswap/v4-core/tree/a7cf038cd568801a79a9b4cf92cd5b52c95c8585)
 

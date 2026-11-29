@@ -1,0 +1,11 @@
+{
+  "appManifestPath": "web/public/evidence.json",
+  "appManifestSha256": "4027a48a6fdb2cf35943db794cbca914814570ab61f1caab3b8a898a9d46829e",
+  "runId": "vennor-deploy-script",
+  "sha256": {
+    "app-check.json": "094afc6db6dfe099df8e4f002dfe9b57310cf1180b4f38bbf02a3746cb69393a",
+    "release.md": "0796f4b4c9fb1cf8905aac73c9576bd009466b9c852c9eb4398bc1df0861734c",
+    "review.html": "3096df874fc26730fd7389c4bd3d25ae96d78451ebcc28b11a44ec6846b9e097",
+    "run.json": "4027a48a6fdb2cf35943db794cbca914814570ab61f1caab3b8a898a9d46829e"
+  }
+}
