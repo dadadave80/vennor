@@ -113,7 +113,7 @@ contract UnichainLifecycleTest is NativeFixture {
         cfg.mandates = [policy, policy];
         VennorFactory.Seed[2] memory seeds =
             [VennorFactory.Seed(investor1, 40_000e6, 20 ether), VennorFactory.Seed(investor2, 40_000e6, 20 ether)];
-        cfg.salt = bytes32(script.mine(address(factory), address(this), abi.encode(cfg, seeds)));
+        (cfg.salt,) = script.mine(factory, address(this), cfg, seeds);
         coin0.approve(address(factory), 80_000e6);
         coin1.approve(address(factory), 40 ether);
         VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);

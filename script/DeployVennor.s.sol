@@ -34,7 +34,7 @@ contract DeployVennor is BaseScript {
         VennorFactory factory = _checkedFactory(env, stagedFactoryHash, cfg);
         address payer = getDeployer();
         address expectedHook;
-        (cfg.salt, expectedHook) = _mine(factory, payer, cfg, seeds);
+        (cfg.salt, expectedHook) = mine(factory, payer, cfg, seeds);
         VennorFactory.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
         require(prediction.hook == expectedHook, "hook address mismatch");
         require(prediction.clearinghouse.code.length == 0, "pair already staged");
@@ -92,12 +92,12 @@ contract DeployVennor is BaseScript {
         _checkFactory(env, VennorFactory(actual));
     }
 
-    function _mine(
+    function mine(
         VennorFactory factory,
         address payer,
         VennorFactory.PairConfig memory cfg,
         VennorFactory.Seed[2] memory seeds
-    ) private view returns (bytes32, address) {
+    ) public view returns (bytes32, address) {
         factory.predictPair(cfg, seeds, payer); // Validate addresses and seed terms before the salt search.
         bytes32 build = factory.buildId();
         address hookHelper = address(factory.hookDeployer());
