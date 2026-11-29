@@ -6,7 +6,7 @@ Each vault received 100 VDA and 100 VDB. These are fixed-supply demo tokens with
 
 ## Source verification
 
-Sourcify reports `match` for every instance with compiler `0.8.39+commit.a849fe3d.solar.0.3.1`. The compiler settings use `bytecode_hash = "none"`. Independent checks also reproduced the creation code and compared deployed runtime bytes after accounting for immutable constructor values. Etherscan V2 rejected the Solar compiler version. The Blockscout address pages show public chain activity. The Sourcify links provide verified source.
+Sourcify reports `match` for every instance with compiler `0.8.39+commit.a849fe3d.solar.0.3.1`. The compiler settings use `bytecode_hash = "none"`. Independent checks also reproduced the creation code and compared deployed runtime bytes after accounting for immutable constructor values. Etherscan V2 rejected the Solar compiler version. Blockscout publishes source and ABI for seven instances and labels each a partial match via Sourcify. The factory, hook and both vaults still show unverified on Blockscout. Sourcify provides source for all eleven.
 
 | Contract | Blockscout address | Sourcify |
 |---|---|---|

@@ -28,6 +28,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0x2be520b9845189e4d20dc29cc973ef038d0e0f8d?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x2be520b9845189e4d20dc29cc973ef038d0e0f8d"
       }
     },
     {
@@ -48,6 +56,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0x7cc56307197124244afe5fc5463ba93fd7a55c67?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x7cc56307197124244afe5fc5463ba93fd7a55c67"
       }
     },
     {
@@ -68,6 +84,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0xc53714c8b8676b484ce9be36ba854714a5609c2a?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0xc53714c8b8676b484ce9be36ba854714a5609c2a"
       }
     },
     {
@@ -88,6 +112,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0x886017b8e512c66c85465ff050d1e5691c370cc8?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x886017b8e512c66c85465ff050d1e5691c370cc8"
       }
     },
     {
@@ -108,6 +140,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0x9ece0da21b39e0da76573f05af32ed455b262d28?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x9ece0da21b39e0da76573f05af32ed455b262d28"
       }
     },
     {
@@ -128,6 +168,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0xeb1636759ab2255577014fccf6e5b60060dbfa98?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0xeb1636759ab2255577014fccf6e5b60060dbfa98"
       }
     },
     {
@@ -148,6 +196,12 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": false,
+        "url": "https://unichain-sepolia.blockscout.com/address/0x856d2a47ed2b4016d997a3fd311b729051fce72a?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x856d2a47ed2b4016d997a3fd311b729051fce72a",
+        "authenticatedStandardInputResult": "Fail - Unable to verify"
       }
     },
     {
@@ -168,6 +222,14 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": true,
+        "partiallyVerified": true,
+        "viaSourcify": true,
+        "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+        "url": "https://unichain-sepolia.blockscout.com/address/0x6879d599418cf3010f01381f8ad9c9737af5221e?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x6879d599418cf3010f01381f8ad9c9737af5221e"
       }
     },
     {
@@ -188,6 +250,12 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": false,
+        "url": "https://unichain-sepolia.blockscout.com/address/0xb298efd7e34550440cec9f69463f979d98642a00?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0xb298efd7e34550440cec9f69463f979d98642a00",
+        "authenticatedStandardInputResult": "Fail - Unable to verify"
       }
     },
     {
@@ -208,6 +276,12 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": false,
+        "url": "https://unichain-sepolia.blockscout.com/address/0x83e1143399bab6f15c5470f64877e22b1619671b?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x83e1143399bab6f15c5470f64877e22b1619671b",
+        "authenticatedStandardInputResult": "Fail - Unable to verify"
       }
     },
     {
@@ -228,6 +302,12 @@
         "verified": false,
         "compilerVersion": "",
         "response": "{'status': '0', 'message': 'NOTOK', 'result': 'Fail - Unable to verify. Invalid Or Not supported solc version, see https//etherscan.io/solcversions for list'}"
+      },
+      "blockscout": {
+        "verified": false,
+        "url": "https://unichain-sepolia.blockscout.com/address/0x1a109e161862b45bdbdb6af4316355565e08f658?tab=contract",
+        "api": "https://unichain-sepolia.blockscout.com/api/v2/smart-contracts/0x1a109e161862b45bdbdb6af4316355565e08f658",
+        "authenticatedStandardInputResult": "Fail - Unable to verify"
       }
     }
   ],
