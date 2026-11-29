@@ -52,6 +52,7 @@ def artifact(name):
 def source_files(lifecycle=False):
     files = {
         *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
+        ROOT / "script/base/BaseScript.sol", ROOT / "test/utils/Deployers.sol",
         ROOT / "test/helpers/NativeFixture.sol", ROOT / "foundry.lock", ROOT / ".gitmodules",
         ROOT / "remappings.txt", ROOT / "scripts/scaffold_dependencies.py", Path(__file__).resolve(),
     }
@@ -219,7 +220,8 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     }
     build = keccak("0x" + "".join(value[2:] for value in artifacts.values()))
     env_type = "(uint256,address,uint64,address[4],bytes32[4],bytes32[3],bytes32)"
-    env = abi(env_type, (chain, payer, nonce, addresses, expected, helper_hashes, build))
+    environment = (chain, payer, nonce, addresses, expected, helper_hashes, build)
+    env = abi(env_type, environment)
     forge_script("stage(bytes)", env, broadcast=True)
     factory = predicted_factory
     helper_addresses = [read(factory, name[0].lower() + name[1:] + "()(address)") for name in HELPERS]
@@ -256,20 +258,6 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     seeds = [(accounts[i], 20 * 10**18, 40_000 * 10**6) for i in (3, 4)]
     config = (*addresses, 3000, 60, sqrt_price, accounts[1:3], policies)
 
-    def packet(salt):
-        return abi(CONFIG + "," + SEEDS, (*config, word(salt)), seeds)
-
-    mining = forge_script("mine(address,address,bytes)", factory, payer, packet(0))
-    match = re.search(r"salt: uint256\s+(\d+)", mining)
-    check(match, f"missing identified salt: {mining}")
-    salt = int(match[1])
-    prediction = read(
-        factory,
-        f"predictPair({CONFIG},{SEEDS},address)({DEPLOYMENT})",
-        (*config, word(salt)),
-        seeds,
-        payer,
-    )
     factory_before = [read(token, "balanceOf(address)(uint256)", factory) for token in (t0, t1)]
     runtime = artifact("VennorFactory")["deployedBytecode"]
     actual_runtime = bytearray.fromhex(code(factory)[2:])
@@ -280,8 +268,18 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
             start, length = loc["start"], loc["length"]
             actual_runtime[start : start + length] = bytes(length)
     check("0x" + actual_runtime.hex() == runtime["object"], "factory artifact")
-    forge_script(
-        "seed(bytes,bytes32,address,bytes)", env, staged_hash, payer, packet(salt), broadcast=True
+    deployment = forge_script(
+        f"run({env_type},bytes32,{CONFIG},{SEEDS})", environment, staged_hash, (*config, word(0)), seeds, broadcast=True
+    )
+    match = re.search(r"salt: uint256\s+(\d+)", deployment)
+    check(match, f"missing deployed salt: {deployment}")
+    salt = int(match[1])
+    prediction = read(
+        factory,
+        f"predictPair({CONFIG},{SEEDS},address)({DEPLOYMENT})",
+        (*config, word(salt)),
+        seeds,
+        payer,
     )
     deployment_id, clearing, hook, vaults, pool, policy_hashes = prediction
     last = int(rpc("eth_blockNumber"), 16)

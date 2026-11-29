@@ -310,6 +310,12 @@ export function verifySources(seed: Seed) {
   ) {
     check(names.has(name), "missing source " + name);
   }
+  const deployScript = git("show", seed.sourceRevision + ":script/DeployVennor.s.sol").toString();
+  if (deployScript.includes("contract DeployVennor is BaseScript")) {
+    for (const path of ["script/base/BaseScript.sol", "test/utils/Deployers.sol"]) {
+      check(names.has(path), "missing deployment base source " + path);
+    }
+  }
   for (const [path, digest] of entries) {
     check(
       /^[a-zA-Z0-9_./-]+$/.test(path) && !path.split("/").includes("..") &&

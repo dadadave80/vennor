@@ -32,7 +32,7 @@ contract BaseScript is Script, Deployers {
 
     constructor() {
         // Make sure artifacts are available, either deploy or configure.
-        deployArtifacts();
+        if (usesTemplateArtifacts()) deployArtifacts();
 
         deployerAddress = getDeployer();
 
@@ -47,6 +47,11 @@ contract BaseScript is Script, Deployers {
         vm.label(address(token1), "Currency1");
 
         vm.label(address(hookContract), "HookContract");
+    }
+
+    /// @dev Scripts with a reviewed, existing environment supply their own manager and assets.
+    function usesTemplateArtifacts() internal pure virtual returns (bool) {
+        return true;
     }
 
     function _etch(address target, bytes memory bytecode) internal override {
