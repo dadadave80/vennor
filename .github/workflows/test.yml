@@ -1,0 +1,42 @@
+name: Test Suite
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Vennor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install pinned dependencies
+        run: |
+          bash scripts/bootstrap.sh
+          bun install --frozen-lockfile
+
+      - name: Build with Solar and verify contracts, SDK ABI and workspaces
+        run: bash scripts/verify.sh --profile ci --run-id ci
+
+      - name: Retain verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification
+          path: evidence/runs/ci/
+          if-no-files-found: ignore

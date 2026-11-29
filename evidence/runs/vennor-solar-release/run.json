@@ -1,0 +1,2194 @@
+{
+  "artifacts": {
+    "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agents-check.txt": "b7926d5ffa4375627bc60f85eb7b0e250dd1f2c73f92ad9af845c24027486d75",
+    "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "commands.json": "338e3e1ecbb6bc42ae2b1823eaf831ecc2496c0dce059368bd9066c678656f1a",
+    "contract-sizes.txt": "ffcd4f374cc119f7c1a591575aebdf1ee4e4b0bb2e5899b1038a7bad61c4fc4e",
+    "crossed.json": "2f9428a834cc1af46e15eeda31cf594773454bd2a2d5007c2942c6af7274ce79",
+    "crossing-disabled.json": "4043246a53c2e30462073af32745008d38b86216a3c73f2df09716c1176f50c3",
+    "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "deployment-sizes.json": "d2007e3ace81cda70a4a5437b2dcec80079686aef006a79c7e99217c2665132c",
+    "forge-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "forge-config.json": "df293769fa9558de412cc6e8acce710425b2e01911c63dd4aa6c67f33c1e182d",
+    "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "forge-tests.json": "68af67af0ced35b66afd393eda3ce3cd8b61df46a7984ca6c603a9bd11b11803",
+    "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06",
+    "inputs/fixtures.json": "9ad02356e1c6558675ad6a975fc1b9b87c69b13cdaa5fd9dae3f54ea63b5c611",
+    "integrity-tests-stdout.txt": "4ea58d7366280dfc04d7f0eb13861fd3dcc28d37fd365f437ce35742fb03c490",
+    "integrity-tests.txt": "fa0a13a728acb535f5ba93d50e6e93b60d42667fb15e98de340e5fc5ab5cb927",
+    "invariant-histories.jsonl": "fddf0069b90fc38bb92818fa409b813a0c0c06e88e236021b1bd5a494573aee9",
+    "metadata.json": "6c4ffc79b156a2ae60a0f158a78ffcb7ca49cbd291a8d5bb5759af0a0b96a623",
+    "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "python-tests.txt": "8062907f0cacc0d2939037f2afd1d544b470274ebb37e74433777f7f9c3b57ca",
+    "same-direction-disabled.json": "37a6acc4cb723df19ff59473831ad3c25a8ad5fe522f2a982ca20e1cfed4bc63",
+    "same-direction-enabled.json": "1f7e6556009d264c8693c06a436a98494a1031ee7cb52920e10a83fe79251473",
+    "sdk-abi-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sdk-abi.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sdk-check.txt": "0e9dd045a784994ca4e14734805b45eb55d9871030ae50204b3a4c60a496b180",
+    "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92",
+    "source-after.json": "359ad30eae09bfae6adf62c2ea13f4b8db604339715fdb72ddefd2606c785691",
+    "source-before.json": "359ad30eae09bfae6adf62c2ea13f4b8db604339715fdb72ddefd2606c785691",
+    "standalone.json": "a1d10af49b252ebc7a0a88e0dacfe00c85dc49e85e807dcd69324faad34bfe93",
+    "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182",
+    "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "web-build.txt": "24e95e92d907a6faf9aae7e1e8f9f87250d5ee26e728da3d3ca6ecba099830b4",
+    "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "web-check.txt": "72e448a6bbdeecaa3cd1fe3e1645adc2eccb808bd4d280aed0231e565c86b1fe",
+    "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+  },
+  "assets": [
+    {
+      "decimals": 18,
+      "symbol": "WETH fixture"
+    },
+    {
+      "decimals": 6,
+      "symbol": "USDC fixture"
+    }
+  ],
+  "commands": [
+    {
+      "argv": [
+        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "--version"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:33.789+00:00",
+      "id": "forge-version",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "forge-version-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "forge-version.txt": "e72e4efd3296a8230c58ce2a80f348ef0b1d8f220f91a5c358ed41e5ecf9bb06"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:33.778+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "config",
+        "--json"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:33.802+00:00",
+      "id": "forge-config",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "forge-config-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "forge-config.json": "df293769fa9558de412cc6e8acce710425b2e01911c63dd4aa6c67f33c1e182d"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:33.790+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "build",
+        "--offline",
+        "--sizes"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:34.291+00:00",
+      "id": "forge-build",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "contract-sizes.txt": "ffcd4f374cc119f7c1a591575aebdf1ee4e4b0bb2e5899b1038a7bad61c4fc4e",
+        "forge-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:33.803+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "scripts/export_sdk_abi.py",
+        "--check"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:34.323+00:00",
+      "id": "sdk-abi",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "sdk-abi-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sdk-abi.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:34.292+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+        "test",
+        "--offline",
+        "--json"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:34.938+00:00",
+      "id": "forge-test",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "crossed.json": "2f9428a834cc1af46e15eeda31cf594773454bd2a2d5007c2942c6af7274ce79",
+        "crossing-disabled.json": "4043246a53c2e30462073af32745008d38b86216a3c73f2df09716c1176f50c3",
+        "forge-test-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "forge-tests.json": "68af67af0ced35b66afd393eda3ce3cd8b61df46a7984ca6c603a9bd11b11803",
+        "invariant-histories.jsonl": "fddf0069b90fc38bb92818fa409b813a0c0c06e88e236021b1bd5a494573aee9",
+        "same-direction-disabled.json": "37a6acc4cb723df19ff59473831ad3c25a8ad5fe522f2a982ca20e1cfed4bc63",
+        "same-direction-enabled.json": "1f7e6556009d264c8693c06a436a98494a1031ee7cb52920e10a83fe79251473",
+        "standalone.json": "a1d10af49b252ebc7a0a88e0dacfe00c85dc49e85e807dcd69324faad34bfe93"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:34.324+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "scripts/deployment_sizes.py"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:34.967+00:00",
+      "id": "deployment-sizes",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "deployment-sizes-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "deployment-sizes.json": "d2007e3ace81cda70a4a5437b2dcec80079686aef006a79c7e99217c2665132c"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:34.941+00:00",
+      "workingDirectory": "/var/folders/25/bmz0bth90ln16n8k5w_d7hph0000gn/T/vennor-forge-47gat3u4"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "model/tests",
+        "-v"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:36.223+00:00",
+      "id": "python-tests",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "python-tests-stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "python-tests.txt": "8062907f0cacc0d2939037f2afd1d544b470274ebb37e74433777f7f9c3b57ca"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:34.995+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/tests",
+        "-v"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:36.336+00:00",
+      "id": "integrity-tests",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "integrity-tests-stdout.txt": "4ea58d7366280dfc04d7f0eb13861fd3dcc28d37fd365f437ce35742fb03c490",
+        "integrity-tests.txt": "fa0a13a728acb535f5ba93d50e6e93b60d42667fb15e98de340e5fc5ab5cb927"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:36.224+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.15/bin/python3.15",
+        "-m",
+        "model.study",
+        "--check"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:36.622+00:00",
+      "id": "study-check",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "study-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "study-check.txt": "326baa7a90fbe9b1833a5c6836b6758b3f4ccc4b0edca1a67e0512a98c669182"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:36.336+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:36.925+00:00",
+      "id": "sdk-types",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "sdk-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sdk-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:36.622+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "test"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:37.022+00:00",
+      "id": "sdk-check",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "sdk-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sdk-check.txt": "0e9dd045a784994ca4e14734805b45eb55d9871030ae50204b3a4c60a496b180"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:36.925+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/sdk"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:37.438+00:00",
+      "id": "agents-types",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "agents-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "agents-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:37.023+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "test"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:37.722+00:00",
+      "id": "agents-check",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "agents-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "agents-check.txt": "b7926d5ffa4375627bc60f85eb7b0e250dd1f2c73f92ad9af845c24027486d75"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:37.439+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/agents"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:38.275+00:00",
+      "id": "web-types",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "web-types-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "web-types.txt": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:37.723+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "test"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:38.355+00:00",
+      "id": "web-check",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "web-check-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "web-check.txt": "72e448a6bbdeecaa3cd1fe3e1645adc2eccb808bd4d280aed0231e565c86b1fe"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:38.276+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/bun/1.4.5/bin/bun",
+        "run",
+        "build"
+      ],
+      "exitCode": 0,
+      "finishedAt": "2026-11-29T07:13:40.092+00:00",
+      "id": "web-build",
+      "inputDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+      "outputs": {
+        "web-build-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "web-build.txt": "24e95e92d907a6faf9aae7e1e8f9f87250d5ee26e728da3d3ca6ecba099830b4"
+      },
+      "runId": "vennor-solar-release",
+      "startedAt": "2026-11-29T07:13:38.356+00:00",
+      "workingDirectory": "/Users/dadadave/Dev/projects/vennor/implementation/web"
+    }
+  ],
+  "dependencies": {
+    "bunSha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f",
+    "bunVersion": "1.4.5",
+    "coreCommit": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
+    "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
+    "pythonVersion": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "scaffoldDependencies": {
+      "lib/forge-std": "8bbcf6e3f8f62f419e5429a0bd89331c85c37824",
+      "lib/hookmate": "33408fbc15e083eb0bc4205fa37cb6ba0a926f44",
+      "lib/uniswap-hooks": "e59fe72c110c3862eec9b332530dce49ca506bbb",
+      "lib/uniswap-hooks/lib/v4-core": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
+      "lib/uniswap-hooks/lib/v4-core/lib/forge-std": "1de6eecf821de7fe2c908cc48d3ab3dced20717f",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts": "dbb6104ce834628e473d2173bbc9d47f81a9eec3",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/erc4626-tests": "8b1d7c2ac248c33c3506b1bff8321758943c5e11",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/forge-std": "eb980e1d4f0e8173ec27da77297ae411840c8ccb",
+      "lib/uniswap-hooks/lib/v4-core/lib/openzeppelin-contracts/lib/forge-std/lib/ds-test": "cd98eff28324bfac652e63a239a60632a761790b",
+      "lib/uniswap-hooks/lib/v4-core/lib/solmate": "4b47a19038b798b4a33d9749d25e570443520647",
+      "lib/uniswap-hooks/lib/v4-core/lib/solmate/lib/ds-test": "cd98eff28324bfac652e63a239a60632a761790b",
+      "lib/uniswap-hooks/lib/v4-periphery": "eeb3eff28dd5f5f17aa94180fa3610ff59b0e1c8",
+      "lib/uniswap-hooks/lib/v4-periphery/lib/permit2": "cc56ad0f3439c502c246fc5cfcc3db92bb8b7219"
+    },
+    "solcSha256": "141a61ade7bfe002f4903d4f4d8a7da072d9ba4bad18590f64a188dfffe4456c",
+    "solcVersion": "solar 0.3.1+commit.a849fe3d\nSolidity Version: 0.8.39\nSolc-Compatible Version: 0.8.39+commit.a849fe3d.solar.0.3.1\nCommit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5\nBuild Timestamp: 2026-11-26T18:59:15.054021000Z\nBuild Features: asm,jemalloc\nBuild Profile: dist"
+  },
+  "deploymentSizes": {
+    "ClearinghouseDeployer": {
+      "constructorArgsBytes": 32,
+      "initcodeBytes": 10518,
+      "runtimeBytes": 10335
+    },
+    "HookDeployer": {
+      "constructorArgsBytes": 32,
+      "initcodeBytes": 3670,
+      "runtimeBytes": 3487
+    },
+    "PairClearinghouse": {
+      "constructorArgsBytes": 64,
+      "initcodeBytes": 9976,
+      "runtimeBytes": 9349
+    },
+    "StrategyVault": {
+      "constructorArgsBytes": 832,
+      "initcodeBytes": 14590,
+      "runtimeBytes": 10967
+    },
+    "VaultDeployer": {
+      "constructorArgsBytes": 32,
+      "initcodeBytes": 14980,
+      "runtimeBytes": 14797
+    },
+    "VennorFactory": {
+      "constructorArgsBytes": 256,
+      "initcodeBytes": 8079,
+      "runtimeBytes": 6933
+    },
+    "VennorHook": {
+      "constructorArgsBytes": 64,
+      "initcodeBytes": 3128,
+      "runtimeBytes": 2490
+    }
+  },
+  "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
+  "evidenceLevel": "local-canonical-core",
+  "execution": {
+    "command": "bash scripts/verify.sh",
+    "coreCommit": "a7cf038cd568801a79a9b4cf92cd5b52c95c8585",
+    "evm": "cancun",
+    "exitStatus": 0,
+    "forgeExecutable": "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+    "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
+    "fork": false,
+    "foundry": "forge Version: 1.10.1\nCommit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378\nBuild Timestamp: 2026-11-26T19:03:37.081103000Z (1795719817)\nBuild Profile: build",
+    "independentAudit": false,
+    "publicDeployment": false,
+    "solidity": "Solar 0.3.1 (Solidity 0.8.39)"
+  },
+  "gasScope": "clearinghouse-call-execution-only",
+  "gates": [
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "I1",
+      "label": "Stateful vault accounting, authorization and exits",
+      "status": "pass",
+      "test": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::invariant_separateEntitlementsBudgetNoncesPositionsAndSessions(), test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_feesManagementAndExitsWithIndependentPeer(), test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_repeatedSmallCostsResistRefillThenScaleWithShares(), test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest::test_nativeHistoryMatchesIndependentRationalModel()",
+      "tests": [
+        "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()",
+        "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_feesManagementAndExitsWithIndependentPeer()",
+        "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_repeatedSmallCostsResistRefillThenScaleWithShares()",
+        "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest::test_nativeHistoryMatchesIndependentRationalModel()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "F1",
+      "label": "Factory predictions, registration and seed ownership",
+      "status": "pass",
+      "test": "test/Factory.t.sol:FactoryTest::test_predictionMatchesComponentsRegistryPoolAndReceivers(), test/Factory.t.sol:FactoryTest::test_firstDepositRequiresBoundFactory()",
+      "tests": [
+        "test/Factory.t.sol:FactoryTest::test_predictionMatchesComponentsRegistryPoolAndReceivers()",
+        "test/Factory.t.sol:FactoryTest::test_firstDepositRequiresBoundFactory()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "F2",
+      "label": "Seed rollback and donation accounting",
+      "status": "pass",
+      "test": "test/Factory.t.sol:FactoryTest::test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations(), test/Factory.t.sol:FactoryTest::test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation(), test/Factory.t.sol:FactoryTest::test_predictedVaultDonationBelongsToSeedReceiver()",
+      "tests": [
+        "test/Factory.t.sol:FactoryTest::test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()",
+        "test/Factory.t.sol:FactoryTest::test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()",
+        "test/Factory.t.sol:FactoryTest::test_predictedVaultDonationBelongsToSeedReceiver()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "F3",
+      "label": "Factory environment, helper binding and EVM size limits",
+      "status": "pass",
+      "test": "test/Factory.t.sol:FactoryTest::test_environmentIsImmutable(), test/Factory.t.sol:FactoryTest::test_rejectsWrongHelperBindingAndDirectHelperDeployment(), test/Factory.t.sol:FactoryTest::test_deployedCodeAndFullInitcodeFitOrdinaryEVM()",
+      "tests": [
+        "test/Factory.t.sol:FactoryTest::test_environmentIsImmutable()",
+        "test/Factory.t.sol:FactoryTest::test_rejectsWrongHelperBindingAndDirectHelperDeployment()",
+        "test/Factory.t.sol:FactoryTest::test_deployedCodeAndFullInitcodeFitOrdinaryEVM()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "S1",
+      "label": "Standalone settlement with an unavailable peer",
+      "status": "pass",
+      "test": "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleAfterPeerClosedDoesNotTouchPeer(), test/SingleSettlement.t.sol:SingleSettlementTest::test_singleBWhileAPaused()",
+      "tests": [
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleAfterPeerClosedDoesNotTouchPeer()",
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleBWhileAPaused()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "S2",
+      "label": "Shared nonce and authenticated callback mode",
+      "status": "pass",
+      "test": "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleThenPairReplayFails(), test/SingleSettlement.t.sol:SingleSettlementTest::test_pairThenSingleReplayFails(), test/SingleSettlement.t.sol:SingleSettlementTest::test_modeSubstitutionRejectedInBothDirections()",
+      "tests": [
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleThenPairReplayFails()",
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_pairThenSingleReplayFails()",
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_modeSubstitutionRejectedInBothDirections()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "S3",
+      "label": "Standalone rollback and exit invalidation",
+      "status": "pass",
+      "test": "test/SingleSettlement.t.sol:SingleSettlementTest::test_lateLiquidityFailureRollsBackSingle(), test/SingleSettlement.t.sol:SingleSettlementTest::test_partialExitInvalidatesSignedSingle()",
+      "tests": [
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_lateLiquidityFailureRollsBackSingle()",
+        "test/SingleSettlement.t.sol:SingleSettlementTest::test_partialExitInvalidatesSignedSingle()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "N1",
+      "label": "Actual native v4 ranges change",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossedTransitionChangesActualNativePositions()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossedTransitionChangesActualNativePositions()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "N2",
+      "label": "Exactly two vaults and one sealed pool",
+      "status": "pass",
+      "test": "test/VennorHook.t.sol:VennorHookTest::test_registrySealsExactlyTwoVaults(), test/VennorHook.t.sol:VennorHookTest::test_initializerCannotAddThirdVaultAfterSeal(), test/VennorHook.t.sol:VennorHookTest::test_onlyRegisteredPoolCanUseVaultContext()",
+      "tests": [
+        "test/VennorHook.t.sol:VennorHookTest::test_registrySealsExactlyTwoVaults()",
+        "test/VennorHook.t.sol:VennorHookTest::test_initializerCannotAddThirdVaultAfterSeal()",
+        "test/VennorHook.t.sol:VennorHookTest::test_onlyRegisteredPoolCanUseVaultContext()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "N3",
+      "label": "Hook authenticates native callers and exact armed liquidity context",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData(), test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually(), test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta(), test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired(), test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke(), test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+        "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()",
+        "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()",
+        "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()",
+        "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()",
+        "test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke()",
+        "test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "N4",
+      "label": "Clearinghouse callback caller authenticated",
+      "status": "pass",
+      "test": "test/PairClearinghouse.t.sol:PairClearinghouseTest::testUnlockCallbackAuthenticatesPoolManager()",
+      "tests": [
+        "test/PairClearinghouse.t.sol:PairClearinghouseTest::testUnlockCallbackAuthenticatesPoolManager()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "A1",
+      "label": "Signed authority, nonce, expiry, chain and contract wallets",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testReplayRejected(), test/NativeSettlement.t.sol:NativeSettlementTest::testExpiredIntentRejected(), test/NativeSettlement.t.sol:NativeSettlementTest::testWrongSignerRejected(), test/NativeSettlement.t.sol:NativeSettlementTest::testSignedFieldCannotBeChanged(), test/NativeSettlement.t.sol:NativeSettlementTest::testCrossChainReplayRejected(), test/ContractCurator.t.sol:ContractCuratorTest::testContractCuratorAuthorizesNativeTransition(), test/ContractCurator.t.sol:ContractCuratorTest::testInvalidContractCuratorSignatureIsRejected()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testReplayRejected()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testExpiredIntentRejected()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testWrongSignerRejected()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testSignedFieldCannotBeChanged()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossChainReplayRejected()",
+        "test/ContractCurator.t.sol:ContractCuratorTest::testContractCuratorAuthorizesNativeTransition()",
+        "test/ContractCurator.t.sol:ContractCuratorTest::testInvalidContractCuratorSignatureIsRejected()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "A2",
+      "label": "Exit invalidates stale intent",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "A3",
+      "label": "Range, reference and cooldown constraints",
+      "status": "pass",
+      "test": "test/StrategyVault.t.sol:StrategyVaultTest::test_invalidRangeCannotReplacePosition(), test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution(), test/StrategyVault.t.sol:StrategyVaultTest::test_incoherentReferencePriceAndTickRejectManagement(), test/StrategyVault.t.sol:StrategyVaultTest::test_referenceBelowAtomicPricePrecisionIsRejected()",
+      "tests": [
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_invalidRangeCannotReplacePosition()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_incoherentReferencePriceAndTickRejectManagement()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_referenceBelowAtomicPricePrecisionIsRejected()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "C1",
+      "label": "Opposing, same-direction and zero trades",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory(), test/NativeSettlement.t.sol:NativeSettlementTest::testSameDirectionNeedsNoMatch(), test/NativeSettlement.t.sol:NativeSettlementTest::testZeroTradeRangeChangeExecutesWithoutInventoryFill()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testSameDirectionNeedsNoMatch()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testZeroTradeRangeChangeExecutesWithoutInventoryFill()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "C2",
+      "label": "Independent decimal and uint256 fixtures",
+      "status": "pass",
+      "test": "test/CrossingMath.t.sol:CrossingMathTest::testIndependentPythonFixtures(), test/CrossingMath.t.sol:CrossingMathTest::testSaturatesAffordableAmountWithoutOverflow()",
+      "tests": [
+        "test/CrossingMath.t.sol:CrossingMathTest::testIndependentPythonFixtures()",
+        "test/CrossingMath.t.sol:CrossingMathTest::testSaturatesAffordableAmountWithoutOverflow()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "C3",
+      "label": "Solver inventory required only for residual",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testInsufficientSolverAllowanceRevertsEntireBatch(), test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testInsufficientSolverAllowanceRevertsEntireBatch()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "V1",
+      "label": "Separate token-by-token reconciliation",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testEachVaultReconcilesBothTokensIndependently()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testEachVaultReconcilesBothTokensIndependently()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "V2",
+      "label": "Each vault's output, idle inventory and loss caps",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testAggregateProfitCannotSubsidizeOneVaultsExcessLoss(), test/NativeSettlement.t.sol:NativeSettlementTest::testMinOutputEnforcedIndependently(), test/NativeSettlement.t.sol:NativeSettlementTest::testIdleLimitRejectsOtherwiseAuthorizedRange()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testAggregateProfitCannotSubsidizeOneVaultsExcessLoss()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testMinOutputEnforcedIndependently()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testIdleLimitRejectsOtherwiseAuthorizedRange()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "V3",
+      "label": "Costs charged without budget replenishment",
+      "status": "pass",
+      "test": "test/StrategyVault.t.sol:StrategyVaultTest::test_rebalanceChargesActualLossIncludingNativeRounding(), test/StrategyVault.t.sol:StrategyVaultTest::test_unexplainedLossAboveRoundingAllowanceReverts(), test/StrategyVault.t.sol:StrategyVaultTest::test_budgetDoesNotRefillWhenAssetsAreDonated(), test/StrategyVault.t.sol:StrategyVaultTest::test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()",
+      "tests": [
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_rebalanceChargesActualLossIncludingNativeRounding()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_unexplainedLossAboveRoundingAllowanceReverts()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_budgetDoesNotRefillWhenAssetsAreDonated()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "V4",
+      "label": "Exit reduces remaining cost allowance",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "R1",
+      "label": "Late failure rolls back both vaults",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testLateFailureRollsBackBothPositionsAndTransfers(), test/NativeSettlement.t.sol:NativeSettlementTest::testLateCostFailureRollsBackFinishedPeerAndBothAllowances()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testLateFailureRollsBackBothPositionsAndTransfers()",
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testLateCostFailureRollsBackFinishedPeerAndBothAllowances()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "R2",
+      "label": "Restricted entry, token behavior and callback reentry",
+      "status": "pass",
+      "test": "test/StrategyVault.t.sol:StrategyVaultTest::test_feeOnTransferAssetCannotMintShares(), test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution(), test/Reentrancy.t.sol:ReentrancyTest::testExitRejectsTokenCallbackReentry(), test/Reentrancy.t.sol:ReentrancyTest::testBatchRejectsTokenCallbackReentry()",
+      "tests": [
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_feeOnTransferAssetCannotMintShares()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()",
+        "test/Reentrancy.t.sol:ReentrancyTest::testExitRejectsTokenCallbackReentry()",
+        "test/Reentrancy.t.sol:ReentrancyTest::testBatchRejectsTokenCallbackReentry()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "E1",
+      "label": "Exit during pause, stale reference and expiry",
+      "status": "pass",
+      "test": "test/NativeSettlement.t.sol:NativeSettlementTest::testInKindExitWorksWithPausedManagementAndStaleOracle()",
+      "tests": [
+        "test/NativeSettlement.t.sol:NativeSettlementTest::testInKindExitWorksWithPausedManagementAndStaleOracle()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "E2",
+      "label": "Proportional shares and fee-inclusive exits",
+      "status": "pass",
+      "test": "test/StrategyVault.t.sol:StrategyVaultTest::test_secondSubscriptionIsProportionalAndDoesNotTakeExcess(), test/StrategyVault.t.sol:StrategyVaultTest::test_setupExitClosesForeverWithoutOracle(), test/StrategyVault.t.sol:StrategyVaultTest::test_swapFeesAreIncludedInFullInKindExit(), test/StrategyVault.t.sol:StrategyVaultTest::testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)",
+      "tests": [
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_secondSubscriptionIsProportionalAndDoesNotTakeExcess()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_setupExitClosesForeverWithoutOracle()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::test_swapFeesAreIncludedInFullInKindExit()",
+        "test/StrategyVault.t.sol:StrategyVaultTest::testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "B1",
+      "label": "Same-batch and same-direction counterfactuals",
+      "status": "pass",
+      "test": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed(), test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled(), test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled(), test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()",
+      "tests": [
+        "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed()",
+        "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()",
+        "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()",
+        "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "T1",
+      "label": "Official scaffold hook and position manager fixtures",
+      "status": "pass",
+      "test": "test/Counter.t.sol:CounterTest::testCounterHooks(), test/Counter.t.sol:CounterTest::testLiquidityHooks(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity(), test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()",
+      "tests": [
+        "test/Counter.t.sol:CounterTest::testCounterHooks()",
+        "test/Counter.t.sol:CounterTest::testLiquidityHooks()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity()",
+        "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()"
+      ]
+    },
+    {
+      "detail": "Passing suite-qualified local contract tests in this run.",
+      "id": "D1",
+      "label": "Vennor typed signing domain",
+      "status": "pass",
+      "test": "test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()",
+      "tests": [
+        "test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()"
+      ]
+    },
+    {
+      "detail": "The web commands completed against the captured source tree.",
+      "id": "B2",
+      "label": "Evidence interface unit checks and production build",
+      "status": "pass",
+      "test": "web-check, web-types, web-build"
+    },
+    {
+      "detail": "Measured independent execution in the local canonical-core fixture.",
+      "id": "B3",
+      "label": "Standalone measurement and solver inventory reconciliation",
+      "status": "pass",
+      "test": "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()"
+    },
+    {
+      "detail": "Frozen study reproduction and evidence-integrity regressions completed.",
+      "id": "B4",
+      "label": "Study reproduction and run integrity",
+      "status": "pass",
+      "test": "study-check, integrity-tests"
+    }
+  ],
+  "generatedAt": "2026-11-29T07:13:33.723+00:00",
+  "invariants": {
+    "actions": {
+      "activate": {
+        "attempts": 404,
+        "successes": 22
+      },
+      "cancel": {
+        "attempts": 394,
+        "successes": 394
+      },
+      "donate": {
+        "attempts": 432,
+        "successes": 182
+      },
+      "finalExit": {
+        "attempts": 398,
+        "successes": 157
+      },
+      "paired": {
+        "attempts": 381,
+        "successes": 64
+      },
+      "partialExit": {
+        "attempts": 408,
+        "successes": 160
+      },
+      "replay": {
+        "attempts": 444,
+        "successes": 428
+      },
+      "single": {
+        "attempts": 417,
+        "successes": 159
+      },
+      "swap": {
+        "attempts": 422,
+        "successes": 255
+      },
+      "transferShares": {
+        "attempts": 396,
+        "successes": 169
+      }
+    },
+    "calls": 4096,
+    "depth": 32,
+    "property": "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()",
+    "reverts": 0,
+    "runs": 128,
+    "seed": "0x4d414e44415445",
+    "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+    "workers": 1
+  },
+  "limitations": [
+    "Local canonical v4 core with controlled tokens and oracle.",
+    "Solver spread is synthetic. Organic volume and realized operator savings remain unmeasured.",
+    "Call gas excludes intrinsic transaction gas, calldata and deployment. Network fees and all-in gains remain unknown.",
+    "Independent audit, production oracle review and public deployment are separate milestones."
+  ],
+  "project": "Vennor",
+  "runId": "vennor-solar-release",
+  "scenarios": [
+    {
+      "afterA0": "18999999999999999998",
+      "afterA1": "41998799998",
+      "afterB0": "20799999999999999998",
+      "afterB1": "38399999998",
+      "batchId": "0x21bfc94b6040e058159d3d8456eedfbafca520a9571332fe79cbaf47fe646dab",
+      "beforeA0": "19999999999999999999",
+      "beforeA1": "39999999999",
+      "beforeB0": "19999999999999999999",
+      "beforeB1": "39999999999",
+      "beforeBudgetAQuote": "1000000000",
+      "beforeBudgetBQuote": "1000000000",
+      "blockHash": null,
+      "blockTimestamp": "1800000072",
+      "chainId": "31337",
+      "chargedCostAQuote": "1200001",
+      "chargedCostBQuote": "1",
+      "clearinghouse": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+      "comparisonGroup": "weth-usdc-1-vs-0.8-v1",
+      "crossingEnabled": true,
+      "evidenceLevel": "local-canonical-core-synthetic-quotes",
+      "executionMode": "paired",
+      "explicitFeeAQuote": "0",
+      "explicitFeeBQuote": "0",
+      "externalBaseEquivalent0": "200000000000000000",
+      "externalSold0": "200000000000000000",
+      "externalSold1": "0",
+      "gasScope": "clearinghouse-call-execution-only",
+      "gasUsed": 1592272,
+      "grossRequestedBase0": "1800000000000000000",
+      "hook": "0x4290308c82C69Be21ef80d07Df94fcF24d72eA00",
+      "id": "crossed",
+      "initialLower": -201540,
+      "initialUpper": -199140,
+      "label": "Internal crossing",
+      "ledgerReconciled": true,
+      "liquidityA": "14400841716259710",
+      "liquidityB": "14879178829578263",
+      "logDigest": "0xad8820dae8e16d755b7fd45b6756aa4af5fcd792c891403fc768f2b9bf2ff12b",
+      "lowerA": -201660,
+      "lowerB": -201420,
+      "matched0": "800000000000000000",
+      "matched1": "1600000000",
+      "matchedBuyA": "1600000000",
+      "matchedBuyB": "800000000000000000",
+      "matchedSellA": "800000000000000000",
+      "matchedSellB": "1600000000",
+      "objectiveDigests": [
+        "0x73303ffc3ad31b62ed94b1bb24192c9379d0c728c0e0327db5beb69bdb5e950d",
+        "0xe9e88670acad2d6315a4e6d3b5caa9e35932165d04a11f265b700f4c80d7c1f8"
+      ],
+      "openingStateDigest": "0x8d2c7edca280a5e71130a777fcadc9042ec32a172e0a4539399e84bfb844d2d9",
+      "poolId": "0x4c1d08a727366031b21efd9c769195209fc9a9bcdcfde70a632d2386ec62050b",
+      "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "positionEpochA": 2,
+      "positionEpochB": 2,
+      "priceWad": "2000000000",
+      "producer": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed()",
+      "rawArtifact": "crossed.json",
+      "remainingBudgetAQuote": "998799999",
+      "remainingBudgetBQuote": "999999999",
+      "residualBuyA": "398800000",
+      "residualBuyB": "0",
+      "residualSellA": "200000000000000000",
+      "residualSellB": "0",
+      "runId": "vennor-solar-release",
+      "sellToken0A": true,
+      "sellToken0B": false,
+      "settlementLogCount": 3,
+      "soldA": "1000000000000000000",
+      "soldB": "1600000000",
+      "solver": "0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496",
+      "solverAfter0": "960200000000000000000",
+      "solverAfter1": "1919601200000",
+      "solverBefore0": "960000000000000000000",
+      "solverBefore1": "1920000000000",
+      "success": true,
+      "test": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed()",
+      "token0": "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9",
+      "token1": "0xF62849F9A0B5Bf2913b396098F7c7019b51A820a",
+      "tokenScope": "total-vault-entitlement",
+      "transactionHash": null,
+      "transfersReconciled": true,
+      "upperA": -199260,
+      "upperB": -199020,
+      "vaultA": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+      "vaultB": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+      "vaults": [
+        {
+          "address": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+          "after0": "18999999999999999998",
+          "after1": "41998799998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "1200001",
+          "liquidity": "14400841716259710",
+          "lower": -201660,
+          "name": "Vault A",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "998799999",
+          "upper": -199260
+        },
+        {
+          "address": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+          "after0": "20799999999999999998",
+          "after1": "38399999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "1",
+          "liquidity": "14879178829578263",
+          "lower": -201420,
+          "name": "Vault B",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "999999999",
+          "upper": -199020
+        }
+      ]
+    },
+    {
+      "afterA0": "18999999999999999998",
+      "afterA1": "41993999998",
+      "afterB0": "20797599999999999998",
+      "afterB1": "38399999998",
+      "batchId": "0x0a69a5323eb7d0a9e2d926cf8b8bfb40e60c0aa3ca523f3d2b8f630b3e5a4e9a",
+      "beforeA0": "19999999999999999999",
+      "beforeA1": "39999999999",
+      "beforeB0": "19999999999999999999",
+      "beforeB1": "39999999999",
+      "beforeBudgetAQuote": "1000000000",
+      "beforeBudgetBQuote": "1000000000",
+      "blockHash": null,
+      "blockTimestamp": "1800000072",
+      "chainId": "31337",
+      "chargedCostAQuote": "6000001",
+      "chargedCostBQuote": "4800001",
+      "clearinghouse": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+      "comparisonGroup": "weth-usdc-1-vs-0.8-v1",
+      "crossingEnabled": false,
+      "evidenceLevel": "local-canonical-core-synthetic-quotes",
+      "executionMode": "paired",
+      "explicitFeeAQuote": "0",
+      "explicitFeeBQuote": "0",
+      "externalBaseEquivalent0": "1800000000000000000",
+      "externalSold0": "1000000000000000000",
+      "externalSold1": "1600000000",
+      "gasScope": "clearinghouse-call-execution-only",
+      "gasUsed": 1588631,
+      "grossRequestedBase0": "1800000000000000000",
+      "hook": "0x4290308c82C69Be21ef80d07Df94fcF24d72eA00",
+      "id": "crossing-disabled",
+      "initialLower": -201540,
+      "initialUpper": -199140,
+      "label": "Crossing disabled, same batch",
+      "ledgerReconciled": true,
+      "liquidityA": "14399195858753313",
+      "liquidityB": "14877462001251773",
+      "logDigest": "0x775e6ca0e48d25e6752114fd8210d5b405fc6bd2ebebf9706a1ebf86b1b195e0",
+      "lowerA": -201660,
+      "lowerB": -201420,
+      "matched0": "0",
+      "matched1": "0",
+      "matchedBuyA": "0",
+      "matchedBuyB": "0",
+      "matchedSellA": "0",
+      "matchedSellB": "0",
+      "objectiveDigests": [
+        "0x73303ffc3ad31b62ed94b1bb24192c9379d0c728c0e0327db5beb69bdb5e950d",
+        "0xe9e88670acad2d6315a4e6d3b5caa9e35932165d04a11f265b700f4c80d7c1f8"
+      ],
+      "openingStateDigest": "0x8d2c7edca280a5e71130a777fcadc9042ec32a172e0a4539399e84bfb844d2d9",
+      "poolId": "0x4c1d08a727366031b21efd9c769195209fc9a9bcdcfde70a632d2386ec62050b",
+      "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "positionEpochA": 2,
+      "positionEpochB": 2,
+      "priceWad": "2000000000",
+      "producer": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()",
+      "rawArtifact": "crossing-disabled.json",
+      "remainingBudgetAQuote": "993999999",
+      "remainingBudgetBQuote": "995199999",
+      "residualBuyA": "1994000000",
+      "residualBuyB": "797600000000000000",
+      "residualSellA": "1000000000000000000",
+      "residualSellB": "1600000000",
+      "runId": "vennor-solar-release",
+      "sellToken0A": true,
+      "sellToken0B": false,
+      "settlementLogCount": 3,
+      "soldA": "1000000000000000000",
+      "soldB": "1600000000",
+      "solver": "0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496",
+      "solverAfter0": "960202400000000000000",
+      "solverAfter1": "1919606000000",
+      "solverBefore0": "960000000000000000000",
+      "solverBefore1": "1920000000000",
+      "success": true,
+      "test": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()",
+      "token0": "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9",
+      "token1": "0xF62849F9A0B5Bf2913b396098F7c7019b51A820a",
+      "tokenScope": "total-vault-entitlement",
+      "transactionHash": null,
+      "transfersReconciled": true,
+      "upperA": -199260,
+      "upperB": -199020,
+      "vaultA": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+      "vaultB": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+      "vaults": [
+        {
+          "address": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+          "after0": "18999999999999999998",
+          "after1": "41993999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "6000001",
+          "liquidity": "14399195858753313",
+          "lower": -201660,
+          "name": "Vault A",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "993999999",
+          "upper": -199260
+        },
+        {
+          "address": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+          "after0": "20797599999999999998",
+          "after1": "38399999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "4800001",
+          "liquidity": "14877462001251773",
+          "lower": -201420,
+          "name": "Vault B",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "995199999",
+          "upper": -199020
+        }
+      ]
+    },
+    {
+      "afterA0": "18999999999999999998",
+      "afterA1": "41993999998",
+      "afterB0": "19499999999999999998",
+      "afterB1": "40996999998",
+      "batchId": "0xa0682bd9cd9d4564c8f738ae8756102d8c3e7351055536548374f921cf9bba96",
+      "beforeA0": "19999999999999999999",
+      "beforeA1": "39999999999",
+      "beforeB0": "19999999999999999999",
+      "beforeB1": "39999999999",
+      "beforeBudgetAQuote": "1000000000",
+      "beforeBudgetBQuote": "1000000000",
+      "blockHash": null,
+      "blockTimestamp": "1800000072",
+      "chainId": "31337",
+      "chargedCostAQuote": "6000001",
+      "chargedCostBQuote": "3000001",
+      "clearinghouse": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+      "comparisonGroup": "same-direction-1-plus-0.5-v1",
+      "crossingEnabled": true,
+      "evidenceLevel": "local-canonical-core-synthetic-quotes",
+      "executionMode": "paired",
+      "explicitFeeAQuote": "0",
+      "explicitFeeBQuote": "0",
+      "externalBaseEquivalent0": "1500000000000000000",
+      "externalSold0": "1500000000000000000",
+      "externalSold1": "0",
+      "gasScope": "clearinghouse-call-execution-only",
+      "gasUsed": 1533624,
+      "grossRequestedBase0": "1500000000000000000",
+      "hook": "0x4290308c82C69Be21ef80d07Df94fcF24d72eA00",
+      "id": "same-direction-enabled",
+      "initialLower": -201540,
+      "initialUpper": -199140,
+      "label": "Same direction, matcher enabled",
+      "ledgerReconciled": true,
+      "liquidityA": "14399195858753313",
+      "liquidityB": "14057337539195306",
+      "logDigest": "0x48af262cf1fc05069b7d6dcd5a07cd158637dd0aec38327717f6b994f8663356",
+      "lowerA": -201660,
+      "lowerB": -201660,
+      "matched0": "0",
+      "matched1": "0",
+      "matchedBuyA": "0",
+      "matchedBuyB": "0",
+      "matchedSellA": "0",
+      "matchedSellB": "0",
+      "objectiveDigests": [
+        "0x73303ffc3ad31b62ed94b1bb24192c9379d0c728c0e0327db5beb69bdb5e950d",
+        "0x77a0b1ff8409d9e9d5deec76d98ba8b65af08ff6b1eefbf5b6cdd173b39e0737"
+      ],
+      "openingStateDigest": "0x8d2c7edca280a5e71130a777fcadc9042ec32a172e0a4539399e84bfb844d2d9",
+      "poolId": "0x4c1d08a727366031b21efd9c769195209fc9a9bcdcfde70a632d2386ec62050b",
+      "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "positionEpochA": 2,
+      "positionEpochB": 2,
+      "priceWad": "2000000000",
+      "producer": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()",
+      "rawArtifact": "same-direction-enabled.json",
+      "remainingBudgetAQuote": "993999999",
+      "remainingBudgetBQuote": "996999999",
+      "residualBuyA": "1994000000",
+      "residualBuyB": "997000000",
+      "residualSellA": "1000000000000000000",
+      "residualSellB": "500000000000000000",
+      "runId": "vennor-solar-release",
+      "sellToken0A": true,
+      "sellToken0B": true,
+      "settlementLogCount": 3,
+      "soldA": "1000000000000000000",
+      "soldB": "500000000000000000",
+      "solver": "0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496",
+      "solverAfter0": "961500000000000000000",
+      "solverAfter1": "1917009000000",
+      "solverBefore0": "960000000000000000000",
+      "solverBefore1": "1920000000000",
+      "success": true,
+      "test": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()",
+      "token0": "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9",
+      "token1": "0xF62849F9A0B5Bf2913b396098F7c7019b51A820a",
+      "tokenScope": "total-vault-entitlement",
+      "transactionHash": null,
+      "transfersReconciled": true,
+      "upperA": -199260,
+      "upperB": -199260,
+      "vaultA": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+      "vaultB": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+      "vaults": [
+        {
+          "address": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+          "after0": "18999999999999999998",
+          "after1": "41993999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "6000001",
+          "liquidity": "14399195858753313",
+          "lower": -201660,
+          "name": "Vault A",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "993999999",
+          "upper": -199260
+        },
+        {
+          "address": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+          "after0": "19499999999999999998",
+          "after1": "40996999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "3000001",
+          "liquidity": "14057337539195306",
+          "lower": -201660,
+          "name": "Vault B",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "996999999",
+          "upper": -199260
+        }
+      ]
+    },
+    {
+      "afterA0": "18999999999999999998",
+      "afterA1": "41993999998",
+      "afterB0": "19499999999999999998",
+      "afterB1": "40996999998",
+      "batchId": "0xe50d12dfc40d29ee06e861f93615dae25edb0dd8b8130d836624888ede18980d",
+      "beforeA0": "19999999999999999999",
+      "beforeA1": "39999999999",
+      "beforeB0": "19999999999999999999",
+      "beforeB1": "39999999999",
+      "beforeBudgetAQuote": "1000000000",
+      "beforeBudgetBQuote": "1000000000",
+      "blockHash": null,
+      "blockTimestamp": "1800000072",
+      "chainId": "31337",
+      "chargedCostAQuote": "6000001",
+      "chargedCostBQuote": "3000001",
+      "clearinghouse": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+      "comparisonGroup": "same-direction-1-plus-0.5-v1",
+      "crossingEnabled": false,
+      "evidenceLevel": "local-canonical-core-synthetic-quotes",
+      "executionMode": "paired",
+      "explicitFeeAQuote": "0",
+      "explicitFeeBQuote": "0",
+      "externalBaseEquivalent0": "1500000000000000000",
+      "externalSold0": "1500000000000000000",
+      "externalSold1": "0",
+      "gasScope": "clearinghouse-call-execution-only",
+      "gasUsed": 1533556,
+      "grossRequestedBase0": "1500000000000000000",
+      "hook": "0x4290308c82C69Be21ef80d07Df94fcF24d72eA00",
+      "id": "same-direction-disabled",
+      "initialLower": -201540,
+      "initialUpper": -199140,
+      "label": "Same direction, matcher disabled",
+      "ledgerReconciled": true,
+      "liquidityA": "14399195858753313",
+      "liquidityB": "14057337539195306",
+      "logDigest": "0xfb990a4153dfe10e971d06113f88e067108030dfef09bc927ae47d996cc2f9ea",
+      "lowerA": -201660,
+      "lowerB": -201660,
+      "matched0": "0",
+      "matched1": "0",
+      "matchedBuyA": "0",
+      "matchedBuyB": "0",
+      "matchedSellA": "0",
+      "matchedSellB": "0",
+      "objectiveDigests": [
+        "0x73303ffc3ad31b62ed94b1bb24192c9379d0c728c0e0327db5beb69bdb5e950d",
+        "0x77a0b1ff8409d9e9d5deec76d98ba8b65af08ff6b1eefbf5b6cdd173b39e0737"
+      ],
+      "openingStateDigest": "0x8d2c7edca280a5e71130a777fcadc9042ec32a172e0a4539399e84bfb844d2d9",
+      "poolId": "0x4c1d08a727366031b21efd9c769195209fc9a9bcdcfde70a632d2386ec62050b",
+      "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "positionEpochA": 2,
+      "positionEpochB": 2,
+      "priceWad": "2000000000",
+      "producer": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()",
+      "rawArtifact": "same-direction-disabled.json",
+      "remainingBudgetAQuote": "993999999",
+      "remainingBudgetBQuote": "996999999",
+      "residualBuyA": "1994000000",
+      "residualBuyB": "997000000",
+      "residualSellA": "1000000000000000000",
+      "residualSellB": "500000000000000000",
+      "runId": "vennor-solar-release",
+      "sellToken0A": true,
+      "sellToken0B": true,
+      "settlementLogCount": 3,
+      "soldA": "1000000000000000000",
+      "soldB": "500000000000000000",
+      "solver": "0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496",
+      "solverAfter0": "961500000000000000000",
+      "solverAfter1": "1917009000000",
+      "solverBefore0": "960000000000000000000",
+      "solverBefore1": "1920000000000",
+      "success": true,
+      "test": "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()",
+      "token0": "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9",
+      "token1": "0xF62849F9A0B5Bf2913b396098F7c7019b51A820a",
+      "tokenScope": "total-vault-entitlement",
+      "transactionHash": null,
+      "transfersReconciled": true,
+      "upperA": -199260,
+      "upperB": -199260,
+      "vaultA": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+      "vaultB": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+      "vaults": [
+        {
+          "address": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+          "after0": "18999999999999999998",
+          "after1": "41993999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "6000001",
+          "liquidity": "14399195858753313",
+          "lower": -201660,
+          "name": "Vault A",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "993999999",
+          "upper": -199260
+        },
+        {
+          "address": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+          "after0": "19499999999999999998",
+          "after1": "40996999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "3000001",
+          "liquidity": "14057337539195306",
+          "lower": -201660,
+          "name": "Vault B",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "996999999",
+          "upper": -199260
+        }
+      ]
+    },
+    {
+      "afterA0": "18999999999999999998",
+      "afterA1": "41993999998",
+      "batchId": "0xc42a59624d69c89592063c48d353a3f7e695716f8afe496643859bdf0aa1f1d6",
+      "beforeA0": "19999999999999999999",
+      "beforeA1": "39999999999",
+      "beforeBudgetAQuote": "1000000000",
+      "blockHash": null,
+      "blockTimestamp": "1800000072",
+      "chainId": "31337",
+      "chargedCostAQuote": "6000001",
+      "clearinghouse": "0x2e234DAe75C793f67A35089C9d99245E1C58470b",
+      "comparisonGroup": "standalone-weth-usdc-v1",
+      "crossingEnabled": false,
+      "evidenceLevel": "local-canonical-core-synthetic-quotes",
+      "executionMode": "single",
+      "explicitFeeAQuote": "0",
+      "externalBaseEquivalent0": "1000000000000000000",
+      "externalSold0": "1000000000000000000",
+      "externalSold1": "0",
+      "gasScope": "clearinghouse-call-execution-only",
+      "gasUsed": 861256,
+      "grossRequestedBase0": "1000000000000000000",
+      "hook": "0x4290308c82C69Be21ef80d07Df94fcF24d72eA00",
+      "id": "standalone",
+      "initialLower": -201540,
+      "initialUpper": -199140,
+      "label": "Independent execution",
+      "ledgerReconciled": true,
+      "liquidityA": "14399195858753313",
+      "logDigest": "0x45dc01c74f8825a996b7dd46d7fe26f63eaeb67751f8a81595307b7e8bf5c454",
+      "lowerA": -201660,
+      "matched0": "0",
+      "matched1": "0",
+      "matchedBuyA": "0",
+      "matchedSellA": "0",
+      "objectiveDigests": [
+        "0x73303ffc3ad31b62ed94b1bb24192c9379d0c728c0e0327db5beb69bdb5e950d"
+      ],
+      "openingStateDigest": "0x8d2c7edca280a5e71130a777fcadc9042ec32a172e0a4539399e84bfb844d2d9",
+      "poolId": "0x4c1d08a727366031b21efd9c769195209fc9a9bcdcfde70a632d2386ec62050b",
+      "poolManager": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "positionEpochA": 2,
+      "priceWad": "2000000000",
+      "producer": "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()",
+      "rawArtifact": "standalone.json",
+      "remainingBudgetAQuote": "993999999",
+      "residualBuyA": "1994000000",
+      "residualSellA": "1000000000000000000",
+      "runId": "vennor-solar-release",
+      "sellToken0A": true,
+      "settlementLogCount": 2,
+      "soldA": "1000000000000000000",
+      "solver": "0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496",
+      "solverAfter0": "961000000000000000000",
+      "solverAfter1": "1918006000000",
+      "solverBefore0": "960000000000000000000",
+      "solverBefore1": "1920000000000",
+      "success": true,
+      "test": "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()",
+      "token0": "0x5991A2dF15A8F6A256D3Ec51E99254Cd3fb576A9",
+      "token1": "0xF62849F9A0B5Bf2913b396098F7c7019b51A820a",
+      "tokenScope": "total-vault-entitlement",
+      "transactionHash": null,
+      "transfersReconciled": true,
+      "upperA": -199260,
+      "vaultA": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+      "vaultB": "0x15cF58144EF33af1e14b5208015d11F9143E27b9",
+      "vaults": [
+        {
+          "address": "0xD6BbDE9174b1CdAa358d2Cf4D57D1a9F7178FBfF",
+          "after0": "18999999999999999998",
+          "after1": "41993999998",
+          "before0": "19999999999999999999",
+          "before1": "39999999999",
+          "beforeLower": -201540,
+          "beforeUpper": -199140,
+          "chargedCostQuote": "6000001",
+          "liquidity": "14399195858753313",
+          "lower": -201660,
+          "name": "Vault A",
+          "positionEpoch": 2,
+          "remainingBudgetQuote": "993999999",
+          "upper": -199260
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 2,
+  "sourceDirty": false,
+  "sourceInputs": "source-before.json",
+  "sourcePostDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+  "sourcePreDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+  "sourceRevision": "0d63496e7356f6840dcf01a5e1202b49acef09f3",
+  "sourceTreeDigest": "93f90eabc327583ecb4ee326d2c73377ccdb4c024b38afd7307e66fbbfbbd8d2",
+  "summary": {
+    "agentsTestsPassed": 54,
+    "crossFixtures": 77,
+    "fuzzRuns": 512,
+    "fuzzRunsByProperty": {
+      "test/AgentPreflight.t.sol:AgentPreflightTest::testFuzz_previewMatchesNativeSingleSettlement(bool,uint32)": 512,
+      "test/CrossingMath.t.sol:CrossingMathTest::testFuzzBoundedAndMaximal(uint256,uint256,uint256)": 512,
+      "test/StrategyVault.t.sol:StrategyVaultTest::testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)": 512
+    },
+    "pythonTestsPassed": 80,
+    "runIntegrityTestsPassed": 10,
+    "sdkTestsPassed": 39,
+    "solidityFuzzProperties": 3,
+    "solidityTestsPassed": 122,
+    "totalSolidityFuzzCases": 1536,
+    "webTestsPassed": 24
+  },
+  "testResults": {
+    "test/AgentPreflight.t.sol:AgentPreflightTest::testFuzz_previewMatchesNativeSingleSettlement(bool,uint32)": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/AgentPreflight.t.sol:AgentPreflightTest",
+      "test": "testFuzz_previewMatchesNativeSingleSettlement(bool,uint32)"
+    },
+    "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossed()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Benchmark.t.sol:BenchmarkTest",
+      "test": "testBenchmarkCrossed()"
+    },
+    "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Benchmark.t.sol:BenchmarkTest",
+      "test": "testBenchmarkCrossingDisabled()"
+    },
+    "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Benchmark.t.sol:BenchmarkTest",
+      "test": "testBenchmarkSameDirectionDisabled()"
+    },
+    "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Benchmark.t.sol:BenchmarkTest",
+      "test": "testBenchmarkSameDirectionEnabled()"
+    },
+    "test/ContractCurator.t.sol:ContractCuratorTest::testContractCuratorAuthorizesNativeTransition()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
+      "test": "testContractCuratorAuthorizesNativeTransition()"
+    },
+    "test/ContractCurator.t.sol:ContractCuratorTest::testContractCuratorAuthorizesStandaloneTransition()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
+      "test": "testContractCuratorAuthorizesStandaloneTransition()"
+    },
+    "test/ContractCurator.t.sol:ContractCuratorTest::testInvalidContractCuratorSignatureIsRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/ContractCurator.t.sol:ContractCuratorTest",
+      "test": "testInvalidContractCuratorSignatureIsRejected()"
+    },
+    "test/Counter.t.sol:CounterTest::testCounterHooks()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Counter.t.sol:CounterTest",
+      "test": "testCounterHooks()"
+    },
+    "test/Counter.t.sol:CounterTest::testLiquidityHooks()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Counter.t.sol:CounterTest",
+      "test": "testLiquidityHooks()"
+    },
+    "test/CrossingMath.t.sol:CrossingMathTest::testFuzzBoundedAndMaximal(uint256,uint256,uint256)": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "test": "testFuzzBoundedAndMaximal(uint256,uint256,uint256)"
+    },
+    "test/CrossingMath.t.sol:CrossingMathTest::testIndependentPythonFixtures()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "test": "testIndependentPythonFixtures()"
+    },
+    "test/CrossingMath.t.sol:CrossingMathTest::testMixedDecimals()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "test": "testMixedDecimals()"
+    },
+    "test/CrossingMath.t.sol:CrossingMathTest::testSaturatesAffordableAmountWithoutOverflow()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "test": "testSaturatesAffordableAmountWithoutOverflow()"
+    },
+    "test/CrossingMath.t.sol:CrossingMathTest::testZeroPriceRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/CrossingMath.t.sol:CrossingMathTest",
+      "test": "testZeroPriceRejected()"
+    },
+    "test/DeployVennor.t.sol:DeployVennorTest::test_runMinesFromRequestedSaltAndRejectsRepeatBeforeApprovals()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/DeployVennor.t.sol:DeployVennorTest",
+      "test": "test_runMinesFromRequestedSaltAndRejectsRepeatBeforeApprovals()"
+    },
+    "test/DeployVennor.t.sol:DeployVennorTest::test_seedRechecksBoundHelperBeforeApprovals()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/DeployVennor.t.sol:DeployVennorTest",
+      "test": "test_seedRechecksBoundHelperBeforeApprovals()"
+    },
+    "test/DeployVennor.t.sol:DeployVennorTest::test_seedRejectsDifferentTrustedOracleDespiteCorrectFactoryCodeHash()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/DeployVennor.t.sol:DeployVennorTest",
+      "test": "test_seedRejectsDifferentTrustedOracleDespiteCorrectFactoryCodeHash()"
+    },
+    "test/DeployVennor.t.sol:DeployVennorTest::test_stageRejectsUnboundBuildBeforeDeploying()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/DeployVennor.t.sol:DeployVennorTest",
+      "test": "test_stageRejectsUnboundBuildBeforeDeploying()"
+    },
+    "test/DeployVennor.t.sol:DeployVennorTest::test_stageRejectsWrongChainAndExternalRuntime()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/DeployVennor.t.sol:DeployVennorTest",
+      "test": "test_stageRejectsWrongChainAndExternalRuntime()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_deployedCodeAndFullInitcodeFitOrdinaryEVM()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_deployedCodeAndFullInitcodeFitOrdinaryEVM()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_environmentIsImmutable()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_environmentIsImmutable()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_firstDepositRequiresBoundFactory()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_firstDepositRequiresBoundFactory()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_invalidSeedAndHookBits()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_invalidSeedAndHookBits()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_lateFundingFailureRollsBackAllCreatesTransfersAndPool()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_lateFundingFailureRollsBackAllCreatesTransfersAndPool()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_predictedVaultDonationBelongsToSeedReceiver()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_predictedVaultDonationBelongsToSeedReceiver()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_predictionBindsConfigurationPayerAndBothSeeds()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_predictionBindsConfigurationPayerAndBothSeeds()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_predictionMatchesComponentsRegistryPoolAndReceivers()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_predictionMatchesComponentsRegistryPoolAndReceivers()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_preexistingFactoryDonationCannotBlockOrSubsidizeCreation()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_rejectsWrongHelperBindingAndDirectHelperDeployment()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_rejectsWrongHelperBindingAndDirectHelperDeployment()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_secondSeedFailureRollsBackFirstSeedAndPreservesDonations()"
+    },
+    "test/Factory.t.sol:FactoryTest::test_zeroBootstrapperConstructorsReject()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Factory.t.sol:FactoryTest",
+      "test": "test_zeroBootstrapperConstructorsReject()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testActualPoolManagerRejectsHookBypassWithCopiedData()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testAggregateProfitCannotSubsidizeOneVaultsExcessLoss()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testAggregateProfitCannotSubsidizeOneVaultsExcessLoss()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossChainReplayRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testCrossChainReplayRejected()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testCrossedTransitionChangesActualNativePositions()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testCrossedTransitionChangesActualNativePositions()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testCuratorCanCancelIntent()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testCuratorCanCancelIntent()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testEachVaultReconcilesBothTokensIndependently()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testEachVaultReconcilesBothTokensIndependently()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testExpiredIntentRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testExpiredIntentRejected()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossChargesExplicitFeesToTheirOwners()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testFullCrossChargesExplicitFeesToTheirOwners()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testFullCrossRequiresNoSolverInventory()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testFullCrossRequiresNoSolverInventory()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testIdleLimitRejectsOtherwiseAuthorizedRange()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testIdleLimitRejectsOtherwiseAuthorizedRange()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testInKindExitWorksWithPausedManagementAndStaleOracle()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testInKindExitWorksWithPausedManagementAndStaleOracle()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testInsufficientSolverAllowanceRevertsEntireBatch()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testInsufficientSolverAllowanceRevertsEntireBatch()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testLateCostFailureRollsBackFinishedPeerAndBothAllowances()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testLateCostFailureRollsBackFinishedPeerAndBothAllowances()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testLateFailureRollsBackBothPositionsAndTransfers()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testLateFailureRollsBackBothPositionsAndTransfers()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testMinOutputEnforcedIndependently()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testMinOutputEnforcedIndependently()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testPartialExitInvalidatesSignedStateAndScalesBudget()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testPartialExitInvalidatesSignedStateAndScalesBudget()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testReplayRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testReplayRejected()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testReverseDirectionAssignsResidualToCorrectVault()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testReverseDirectionAssignsResidualToCorrectVault()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testSameDirectionNeedsNoMatch()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testSameDirectionNeedsNoMatch()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testSignedFieldCannotBeChanged()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testSignedFieldCannotBeChanged()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testSolverFeeMustBeSignedAndCharged()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testSolverFeeMustBeSignedAndCharged()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testWrongSignerRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testWrongSignerRejected()"
+    },
+    "test/NativeSettlement.t.sol:NativeSettlementTest::testZeroTradeRangeChangeExecutesWithoutInventoryFill()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/NativeSettlement.t.sol:NativeSettlementTest",
+      "test": "testZeroTradeRangeChangeExecutesWithoutInventoryFill()"
+    },
+    "test/PairClearinghouse.t.sol:PairClearinghouseTest::testPairCannotBeConfiguredByStranger()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/PairClearinghouse.t.sol:PairClearinghouseTest",
+      "test": "testPairCannotBeConfiguredByStranger()"
+    },
+    "test/PairClearinghouse.t.sol:PairClearinghouseTest::testUnlockCallbackAuthenticatesPoolManager()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/PairClearinghouse.t.sol:PairClearinghouseTest",
+      "test": "testUnlockCallbackAuthenticatesPoolManager()"
+    },
+    "test/Reentrancy.t.sol:ReentrancyTest::testBatchRejectsTokenCallbackReentry()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Reentrancy.t.sol:ReentrancyTest",
+      "test": "testBatchRejectsTokenCallbackReentry()"
+    },
+    "test/Reentrancy.t.sol:ReentrancyTest::testExitRejectsTokenCallbackReentry()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Reentrancy.t.sol:ReentrancyTest",
+      "test": "testExitRejectsTokenCallbackReentry()"
+    },
+    "test/Reentrancy.t.sol:ReentrancyTest::testSingleRejectsTokenCallbackReentry()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/Reentrancy.t.sol:ReentrancyTest",
+      "test": "testSingleRejectsTokenCallbackReentry()"
+    },
+    "test/SDKParity.t.sol:SDKParityTest::test_sdkVectorsVerifyEoaAndContractWalletInOneSettlement()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SDKParity.t.sol:SDKParityTest",
+      "test": "test_sdkVectorsVerifyEoaAndContractWalletInOneSettlement()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_fillAndCostLimits()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_fillAndCostLimits()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_fullInputSingleCanSettleAtAnotherReferenceInsideSignedBand()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_fullInputSingleCanSettleAtAnotherReferenceInsideSignedBand()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_lateLiquidityFailureRollsBackSingle()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_lateLiquidityFailureRollsBackSingle()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_modeSubstitutionRejectedInBothDirections()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_modeSubstitutionRejectedInBothDirections()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_pairThenSingleReplayFails()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_pairThenSingleReplayFails()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_partialExitInvalidatesSignedSingle()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_partialExitInvalidatesSignedSingle()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_rangeAndAllowance()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_rangeAndAllowance()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_remainingBudgetBindsAfterPriorSingleAndRollsBackFiniteAllowance()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_remainingBudgetBindsAfterPriorSingleAndRollsBackFiniteAllowance()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleAfterPeerClosedDoesNotTouchPeer()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_singleAfterPeerClosedDoesNotTouchPeer()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleBWhileAPaused()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_singleBWhileAPaused()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_singleThenPairReplayFails()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_singleThenPairReplayFails()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_singletonIntersectionRevertsOnReferenceDriftAndPreservesBothRequests()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_singletonIntersectionRevertsOnReferenceDriftAndPreservesBothRequests()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_staleEpochAndReference()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_staleEpochAndReference()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_vaultAndPriceBounds()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_vaultAndPriceBounds()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_wrongSignerDomainAndCancellation()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_wrongSignerDomainAndCancellation()"
+    },
+    "test/SingleSettlement.t.sol:SingleSettlementTest::test_zeroTradeRecenter()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/SingleSettlement.t.sol:SingleSettlementTest",
+      "test": "test_zeroTradeRecenter()"
+    },
+    "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest",
+      "test": "testBenchmarkStandalone()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "testFuzz_partialExitConservesBothAssetsWithAccruedFees(uint256)"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_activationCreatesNativePositionsOwnedSeparatelyByEachVault()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_activationCreatesNativePositionsOwnedSeparatelyByEachVault()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_budgetDoesNotRefillWhenAssetsAreDonated()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_budgetDoesNotRefillWhenAssetsAreDonated()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_exitIgnoresPausedManagementStaleOracleAndExpiry()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_exitIgnoresPausedManagementStaleOracleAndExpiry()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_feeOnTransferAssetCannotMintShares()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_feeOnTransferAssetCannotMintShares()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_incoherentReferencePriceAndTickRejectManagement()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_incoherentReferencePriceAndTickRejectManagement()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_initialDepositMintsFixedSharesAndTransfersBothAssets()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_initialDepositMintsFixedSharesAndTransfersBothAssets()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_invalidRangeCannotReplacePosition()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_invalidRangeCannotReplacePosition()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_lateCostFailureRevertsNativeRemovalPaymentAndNewPosition()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_lateCostFailureRevertsNativeRemovalPaymentAndNewPosition()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_preparedSnapshotIncludesAccruedSwapFeesAndMatchesRedeemableAssets()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_preparedSnapshotIncludesAccruedSwapFeesAndMatchesRedeemableAssets()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_profitableActionStillChargesExplicitCostWithoutRefillingBudget()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_rebalanceChargesActualLossIncludingNativeRounding()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_rebalanceChargesActualLossIncludingNativeRounding()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_referenceBelowAtomicPricePrecisionIsRejected()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_referenceBelowAtomicPricePrecisionIsRejected()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_secondSubscriptionIsProportionalAndDoesNotTakeExcess()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_secondSubscriptionIsProportionalAndDoesNotTakeExcess()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_seedCannotBeHijackedAndSubscriptionsClose()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_seedCannotBeHijackedAndSubscriptionsClose()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_setupExitClosesForeverWithoutOracle()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_setupExitClosesForeverWithoutOracle()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_suppliedPortfolioSnapshotCannotBeInflated()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_suppliedPortfolioSnapshotCannotBeInflated()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_swapFeesAreIncludedInFullInKindExit()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_swapFeesAreIncludedInFullInKindExit()"
+    },
+    "test/StrategyVault.t.sol:StrategyVaultTest::test_unexplainedLossAboveRoundingAllowanceReverts()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/StrategyVault.t.sol:StrategyVaultTest",
+      "test": "test_unexplainedLossAboveRoundingAllowanceReverts()"
+    },
+    "test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorDomain.t.sol:VennorDomainTest",
+      "test": "test_newDomainRejectsLegacyMandateSignature()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_armedContextChecksBothTicksIndividually()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_armedContextChecksSaltAndExactLiquidityDelta()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_armedFlagSessionAndModeAreEachRequired()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_callbackDirectionMatchesArmedDeltaIncludingZero()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_callbackDirectionMatchesArmedDeltaIncludingZero()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_directPeripheryCannotInstallNativePositionUsingSpoofedHookData()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_directPeripheryCannotInstallNativePositionUsingSpoofedHookData()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_exitCannotAddAndActivationCannotRemoveOrPoke()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_exitCannotAddAndActivationCannotRemoveOrPoke()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_hookDataCannotAuthorizeUnregisteredSender()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_hookDataCannotAuthorizeUnregisteredSender()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_initializerCannotAddThirdVaultAfterSeal()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_initializerCannotAddThirdVaultAfterSeal()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_onlyPoolManagerCanCallHooks()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_onlyPoolManagerCanCallHooks()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_onlyRegisteredPoolCanUseVaultContext()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_onlyRegisteredPoolCanUseVaultContext()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_registeredVaultStillNeedsExactArmedContext()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_registeredVaultStillNeedsExactArmedContext()"
+    },
+    "test/VennorHook.t.sol:VennorHookTest::test_registrySealsExactlyTwoVaults()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/VennorHook.t.sol:VennorHookTest",
+      "test": "test_registrySealsExactlyTwoVaults()"
+    },
+    "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "test": "invariant_separateEntitlementsBudgetNoncesPositionsAndSessions()"
+    },
+    "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_feesManagementAndExitsWithIndependentPeer()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "test": "test_feesManagementAndExitsWithIndependentPeer()"
+    },
+    "test/invariant/VennorInvariant.t.sol:VennorInvariantTest::test_repeatedSmallCostsResistRefillThenScaleWithShares()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/invariant/VennorInvariant.t.sol:VennorInvariantTest",
+      "test": "test_repeatedSmallCostsResistRefillThenScaleWithShares()"
+    },
+    "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest::test_nativeHistoryMatchesIndependentRationalModel()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/invariant/VennorReferenceSequence.t.sol:VennorReferenceSequenceTest",
+      "test": "test_nativeHistoryMatchesIndependentRationalModel()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_burn()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_burn()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_decreaseLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_decreaseLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_increaseLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_increaseLiquidityNative()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_increaseLiquidityNative()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidity()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_mintLiquidity()"
+    },
+    "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_mintLiquidityNative()": {
+      "reason": null,
+      "status": "Success",
+      "suite": "test/utils/libraries/EasyPosm.t.sol:EasyPosmTest",
+      "test": "test_mintLiquidityNative()"
+    }
+  },
+  "tokenScope": "total-vault-entitlement"
+}

@@ -1,21 +1,21 @@
 {
   "environment": "local Anvil, controlled tokens and oracle, disposable curator and solver",
-  "sourceRevision": "6da16b38830ac366c0a182c430c66f761b13c6c6",
+  "sourceRevision": "acea1def9d3c03bb40928bdfd817c7a65b76c5a9",
   "chainId": 31337,
-  "clearinghouse": "0xf38057Bacc03A4158ab10Bc2c0A7EbFcA0320544",
-  "vault": "0xA2E46dF6F2928E6BC7ABaCBa0aA359Acd935A5ad",
+  "clearinghouse": "0xDC0aB4e9FEa42972a055822C7cd6F558ebfFb13C",
+  "vault": "0x7f478bca477E56e0e16b8772cB3b28eF645eb739",
   "strategy": "inventory-target",
-  "configHash": "0x3627831e6d4e733f186201aab030884d51fc2cc8fa95583e1e6fe095b1e3c16e",
-  "decisionHash": "0x8822012988fd5fcc6295775c5f71aeabaa2a6743eaecb0be3975c5861fe6ace5",
-  "digest": "0x7244b67a176670287b45c893362ad93c353c1c8efe74b026dbc26d30825ed2ce",
+  "configHash": "0x116772d913ac3578071fe96222f55cccc18c8397787233953b8cd4aa64739933",
+  "decisionHash": "0x410d057934e1f1890c971bc917f5a1e5f61bc37d632dddb45558254ad4c1aefe",
+  "digest": "0x538e1bcb9812eaa3ef2dd8ac84abaff0932838c2f6acdb63176a7637f47dbc97",
   "decisionBlock": {
     "chainId": "31337",
     "number": "21",
-    "hash": "0x1cc611075b085a5c61943900286682532f17b28238bdf30f710ef3726c880b86",
+    "hash": "0x42d1ba0ce0f7d075c48de02d92226736fae4a6d83d2685dab8a750f0a55e1d2c",
     "timestamp": "1800000675"
   },
-  "receiptBlockHash": "0x26ab534417d0f204b4d942afbbbee684c3ca97fabe81fc546961f458f7c1fe9d",
-  "transactionHash": "0x9a7c06819bcae5cc8112fc338fb17d3477c60a3cdfb04475fc095e13a34665d1",
+  "receiptBlockHash": "0x2b0a75a8d4d5b9c24c2aabd48755dd0efac89b6616c8c415fc68dfa4bfbd0266",
+  "transactionHash": "0x635679109addf0f8082431f0c3f6f30215808a7c1c9b90ee7608de52821c0900",
   "transactionStatus": "success",
   "mode": "single",
   "actual": {
@@ -30,8 +30,8 @@
     }
   },
   "preflight": {
-    "blockHash": "0x1cc611075b085a5c61943900286682532f17b28238bdf30f710ef3726c880b86",
-    "digest": "0x7244b67a176670287b45c893362ad93c353c1c8efe74b026dbc26d30825ed2ce",
+    "blockHash": "0x42d1ba0ce0f7d075c48de02d92226736fae4a6d83d2685dab8a750f0a55e1d2c",
+    "digest": "0x538e1bcb9812eaa3ef2dd8ac84abaff0932838c2f6acdb63176a7637f47dbc97",
     "sold": "1000000000000000000",
     "boughtGross": "1996000000",
     "feeQuote": "10000",

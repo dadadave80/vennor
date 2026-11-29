@@ -1,0 +1,9 @@
+{
+  "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
+  "forgeExecutable": "/private/tmp/vennor-foundry-1.10.1/forge",
+  "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
+  "generatedAt": "2026-11-28T23:57:18.822+00:00",
+  "runId": "vennor-scaffold-release",
+  "sourceDirty": false,
+  "sourceRevision": "4030503a8e2cdac37d9c056cdba9f023dced0982"
+}

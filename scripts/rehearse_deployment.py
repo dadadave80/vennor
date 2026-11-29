@@ -52,7 +52,9 @@ def artifact(name):
 def source_files(lifecycle=False):
     files = {
         *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
-        ROOT / "test/helpers/NativeFixture.sol", Path(__file__).resolve(),
+        ROOT / "script/base/BaseScript.sol", ROOT / "test/utils/Deployers.sol",
+        ROOT / "test/helpers/NativeFixture.sol", ROOT / "foundry.lock", ROOT / ".gitmodules",
+        ROOT / "remappings.txt", ROOT / "scripts/scaffold_dependencies.py", Path(__file__).resolve(),
     }
     if lifecycle:
         files.update(ROOT.glob("agents/src/**/*.ts"))
@@ -71,14 +73,11 @@ def source_files(lifecycle=False):
 
 def lifecycle_provenance(binaries):
     pins = (ROOT / "DEPENDENCIES.md").read_text()
-    core = ["git", "-C", str(ROOT / "lib/v4-core")]
-    core_commit = run([*core, "rev-parse", "HEAD"])
-    check(f"| Uniswap v4 core | `{core_commit}` |" in pins, "unexpected v4-core revision")
-    check(not run([*core, "status", "--porcelain", "--ignore-submodules=none", "-uall"]),
-          "v4-core or a dependency is dirty")
-    modules = run([*core, "submodule", "status", "--recursive"]).splitlines()
-    check(modules and all(re.fullmatch(r"[0-9a-f]{40} .+", row.strip()) for row in modules),
-          "v4-core submodules are unavailable or outside the pinned revisions")
+    if __package__:
+        from .scaffold_dependencies import CORE, scaffold_dependencies
+    else:
+        from scaffold_dependencies import CORE, scaffold_dependencies
+    modules = scaffold_dependencies()
     tools = {}
     for name,binary in binaries.items():
         version = run([binary, "--version"])
@@ -89,14 +88,14 @@ def lifecycle_provenance(binaries):
                   f"{name} does not match the Foundry release pin")
         if name == "bun":
             check(f"| Bun | `{version}` |" in pins, "Bun does not match dependency pin")
-        if name == "solc":
-            check("Version: 0.8.26+commit.8a97fa7a" in version, "unexpected Solidity compiler")
+        if name == "solar":
+            check("Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" in version.splitlines(), "unexpected Solar compiler")
         with Path(binary).resolve().open("rb") as f:
             checksum = hashlib.sha256()
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 checksum.update(chunk)
         tools[name] = {"version": version, "sha256": checksum.hexdigest()}
-    return {"coreCommit": core_commit, "submodules": [s.strip() for s in modules], "tools": tools,
+    return {"coreCommit": modules[CORE], "scaffoldDependencies": modules, "tools": tools,
             "pythonVersion": sys.version}
 
 
@@ -221,7 +220,8 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     }
     build = keccak("0x" + "".join(value[2:] for value in artifacts.values()))
     env_type = "(uint256,address,uint64,address[4],bytes32[4],bytes32[3],bytes32)"
-    env = abi(env_type, (chain, payer, nonce, addresses, expected, helper_hashes, build))
+    environment = (chain, payer, nonce, addresses, expected, helper_hashes, build)
+    env = abi(env_type, environment)
     forge_script("stage(bytes)", env, broadcast=True)
     factory = predicted_factory
     helper_addresses = [read(factory, name[0].lower() + name[1:] + "()(address)") for name in HELPERS]
@@ -258,20 +258,6 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     seeds = [(accounts[i], 20 * 10**18, 40_000 * 10**6) for i in (3, 4)]
     config = (*addresses, 3000, 60, sqrt_price, accounts[1:3], policies)
 
-    def packet(salt):
-        return abi(CONFIG + "," + SEEDS, (*config, word(salt)), seeds)
-
-    mining = forge_script("mine(address,address,bytes)", factory, payer, packet(0))
-    match = re.search(r"salt: uint256\s+(\d+)", mining)
-    check(match, f"missing identified salt: {mining}")
-    salt = int(match[1])
-    prediction = read(
-        factory,
-        f"predictPair({CONFIG},{SEEDS},address)({DEPLOYMENT})",
-        (*config, word(salt)),
-        seeds,
-        payer,
-    )
     factory_before = [read(token, "balanceOf(address)(uint256)", factory) for token in (t0, t1)]
     runtime = artifact("VennorFactory")["deployedBytecode"]
     actual_runtime = bytearray.fromhex(code(factory)[2:])
@@ -282,8 +268,18 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
             start, length = loc["start"], loc["length"]
             actual_runtime[start : start + length] = bytes(length)
     check("0x" + actual_runtime.hex() == runtime["object"], "factory artifact")
-    forge_script(
-        "seed(bytes,bytes32,address,bytes)", env, staged_hash, payer, packet(salt), broadcast=True
+    deployment = forge_script(
+        f"run({env_type},bytes32,{CONFIG},{SEEDS})", environment, staged_hash, (*config, word(0)), seeds, broadcast=True
+    )
+    match = re.search(r"salt: uint256\s+(\d+)", deployment)
+    check(match, f"missing deployed salt: {deployment}")
+    salt = int(match[1])
+    prediction = read(
+        factory,
+        f"predictPair({CONFIG},{SEEDS},address)({DEPLOYMENT})",
+        (*config, word(salt)),
+        seeds,
+        payer,
     )
     deployment_id, clearing, hook, vaults, pool, policy_hashes = prediction
     last = int(rpc("eth_blockNumber"), 16)
@@ -308,8 +304,14 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         creation[0]["data"].lower() == expected_event.lower(),
         "deployed and predicted addresses differ",
     )
+    getter = next(item for item in artifact("VennorHook")["abi"] if item.get("name") == "getHookPermissions")
+    fields = getter["outputs"][0]["components"]
+    expected = [field["name"] in {"beforeInitialize", "beforeAddLiquidity", "beforeRemoveLiquidity"} for field in fields]
+    signature = "getHookPermissions()((" + ",".join(field["type"] for field in fields) + "))"
+    check(read(hook, signature) == expected, "reported hook permissions")
+    mask = int("".join("1" if flag else "0" for flag in expected), 2)
     check(
-        int(hook, 16) & 0x3FFF == 0x2A00 and read(hook, "isSealed()(bool)"),
+        int(hook, 16) & ((1 << len(fields)) - 1) == mask and read(hook, "isSealed()(bool)"),
         "hook permissions or seal",
     )
     key = keccak(abi("bytes32,uint256", pool, 6))
@@ -452,7 +454,7 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         componentSalts=component_salts,
         hookInitCodeHash=keccak(init("VennorHook", abi("address,address", manager, factory))),
         hook=hook,
-        hookMask="0x2a00",
+        hookMask=hex(mask),
         clearinghouse=clearing,
         eip712Domain=domain,
         poolId=pool,
@@ -503,12 +505,12 @@ def main():
     compiler_args = []
     if args.lifecycle_check:
         if __package__:
-            from .evidence_run import solc_path
+            from .evidence_run import solar_path
         else:
-            from evidence_run import solc_path
-        compiler = solc_path()
+            from evidence_run import solar_path
+        compiler = solar_path()
         compiler_args = ["--use", str(compiler)]
-        binaries = dict(forge=forge, cast=cast, anvil=anvil, solc=compiler, bun=shutil.which("bun"))
+        binaries = dict(forge=forge, cast=cast, anvil=anvil, solar=compiler, bun=shutil.which("bun"))
         check(binaries["bun"], "Bun is required for the lifecycle")
         lifecycle = {"sources": source_files(True), "provenance": lifecycle_provenance(binaries)}
     run([forge, "build", "--offline", *compiler_args, "script/DeployVennor.s.sol", "test/helpers/NativeFixture.sol"])

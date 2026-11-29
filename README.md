@@ -10,7 +10,7 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 A liquidity operator can run one of two vaults in a shared v4 pool. When the curators want opposite inventory changes, a solver can cross the overlap and fund the residual. Either curator can authorize a standalone transition. Each LP can redeem both assets in kind.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 5,553 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 74 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-release-e04c9d9/release.md) · [Economic study](research/results/report.md)
+**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,641 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-solar-release/release.md) · [Economic study](research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
@@ -20,13 +20,15 @@ A liquidity operator can run one of two vaults in a shared v4 pool. When the cur
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
 | What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
 
-The deployment evidence covers mined Anvil transactions and a fixed-block Unichain Sepolia simulation. The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+The public Unichain Sepolia demo has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
 
 ## Start with the evidence
 
 Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
-The final release run uses frozen source revision `e04c9d9`. [Offline review](evidence/runs/vennor-release-e04c9d9/review.html) · [Execution report](evidence/runs/vennor-release-e04c9d9/release.md) · [Run manifest](evidence/runs/vennor-release-e04c9d9/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+The Foundry project uses the official Uniswap v4 template at `1fbf955`. Its Counter example, position-manager utilities, scripts, and dependency lock live at the project root. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
+
+The final release run uses frozen source revision `0d63496`. [Offline review](evidence/runs/vennor-solar-release/review.html) · [Execution report](evidence/runs/vennor-solar-release/release.md) · [Run manifest](evidence/runs/vennor-solar-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
 
 The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
@@ -40,9 +42,9 @@ bun install --frozen-lockfile
 bash scripts/verify.sh
 ```
 
-Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Solidity is pinned to 0.8.26; the EVM is Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
+Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
-The evidence runner uses the installed Foundry solc 0.8.26 offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
+The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
 
 ### Run a bounded strategy client
 

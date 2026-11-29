@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {BaseHook} from "@openzeppelin/uniswap-hooks/src/base/BaseHook.sol";
 import {StrategyVaultFixture} from "./StrategyVault.t.sol";
 import {VennorTypes} from "../src/VennorTypes.sol";
 import {VennorHook} from "../src/VennorHook.sol";
@@ -25,8 +26,16 @@ contract VennorHookTest is StrategyVaultFixture {
     }
 
     function test_onlyPoolManagerCanCallHooks() public {
-        vm.expectRevert(bytes4(keccak256("Unauthorized()")));
+        vm.expectRevert(BaseHook.NotPoolManager.selector);
         IHooks(address(hook)).beforeInitialize(address(this), key, sqrtPrice);
+    }
+
+    function test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch() public {
+        vm.expectRevert(BaseHook.NotPoolManager.selector);
+        hook.afterInitialize(address(this), key, sqrtPrice, 0);
+        vm.prank(address(manager));
+        vm.expectRevert(BaseHook.HookNotImplemented.selector);
+        hook.afterInitialize(address(this), key, sqrtPrice, 0);
     }
 
     function test_registeredVaultStillNeedsExactArmedContext() public {

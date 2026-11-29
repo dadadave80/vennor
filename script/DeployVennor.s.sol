@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
-import {Script} from "forge-std/Script.sol";
+import {BaseScript} from "./base/BaseScript.sol";
+import {HookMiner} from "@uniswap/v4-periphery/src/utils/HookMiner.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {FactoryBound} from "src/deploy/FactoryBound.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
-import {VennorHook} from "src/VennorHook.sol";
+import {Hooks} from "v4-core/src/libraries/Hooks.sol";
+import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
 
-contract DeployVennor is Script {
+contract DeployVennor is BaseScript {
     struct Environment {
         uint256 chainId;
         address sender;
@@ -21,7 +24,35 @@ contract DeployVennor is Script {
         bytes32 buildId;
     }
 
-    function stage(bytes calldata encodedEnvironment) external returns (address factory) {
+    /// @notice Mine the hook address and create the registered, funded pair with the selected wallet.
+    function run(
+        Environment memory env,
+        bytes32 stagedFactoryHash,
+        VennorFactory.PairConfig memory cfg,
+        VennorFactory.Seed[2] memory seeds
+    ) public returns (uint256 salt) {
+        VennorFactory factory = _checkedFactory(env, stagedFactoryHash, cfg);
+        address payer = getDeployer();
+        address expectedHook;
+        (cfg.salt, expectedHook) = mine(factory, payer, cfg, seeds);
+        VennorFactory.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
+        require(prediction.hook == expectedHook, "hook address mismatch");
+        require(prediction.clearinghouse.code.length == 0, "pair already staged");
+
+        vm.startBroadcast(payer);
+        _approveSeed(cfg, seeds, payer, address(factory));
+        VennorFactory.Deployment memory deployment = factory.createPair(cfg, seeds);
+        vm.stopBroadcast();
+
+        _checkSeed(deployment, prediction, factory, cfg, seeds, payer);
+        return uint256(cfg.salt);
+    }
+
+    function usesTemplateArtifacts() internal pure override returns (bool) {
+        return false;
+    }
+
+    function stage(bytes memory encodedEnvironment) public returns (address factory) {
         Environment memory env = abi.decode(encodedEnvironment, (Environment));
         _checkEnvironment(env);
         require(vm.getNonce(env.sender) == env.nonce, "nonce changed");
@@ -61,35 +92,38 @@ contract DeployVennor is Script {
         _checkFactory(env, VennorFactory(actual));
     }
 
-    /// @notice Local simulation entrypoint. Recheck the mined configuration with predictPair before signing.
-    function mine(address factoryAddress, address payer, bytes calldata configAndSeeds)
-        external
-        view
-        returns (uint256 salt)
-    {
-        (VennorFactory.PairConfig memory cfg, VennorFactory.Seed[2] memory seeds) =
-            abi.decode(configAndSeeds, (VennorFactory.PairConfig, VennorFactory.Seed[2]));
-        VennorFactory factory = VennorFactory(factoryAddress);
+    function mine(
+        VennorFactory factory,
+        address payer,
+        VennorFactory.PairConfig memory cfg,
+        VennorFactory.Seed[2] memory seeds
+    ) public view returns (bytes32, address) {
         factory.predictPair(cfg, seeds, payer); // Validate addresses and seed terms before the salt search.
         bytes32 build = factory.buildId();
         address hookHelper = address(factory.hookDeployer());
-        bytes32 initHash =
-            keccak256(abi.encodePacked(vm.getCode("VennorHook.sol:VennorHook"), abi.encode(cfg.manager, factory)));
+        bytes memory initCode =
+            abi.encodePacked(vm.getCode("VennorHook.sol:VennorHook"), abi.encode(cfg.manager, factory));
+        bytes32 initHash = keccak256(initCode);
+        uint256 startSalt = uint256(cfg.salt);
         uint256 scratch;
         assembly ("memory-safe") { scratch := mload(0x40) }
-        for (;; ++salt) {
+        for (uint256 offset; offset < HookMiner.MAX_LOOP; ++offset) {
+            uint256 salt;
+            unchecked {
+                salt = startSalt + offset;
+            }
             cfg.salt = bytes32(salt);
             bytes32 id = keccak256(abi.encode(bytes32("Vennor-v1"), block.chainid, factory, payer, cfg, seeds, build));
             bytes32 hookSalt = keccak256(abi.encode(id, bytes32("hook")));
-            address hook =
-                address(uint160(uint256(keccak256(abi.encodePacked(hex"ff", hookHelper, hookSalt, initHash)))));
-            if (uint160(hook) & 0x3fff == 0x2a00) {
-                require(factory.predictPair(cfg, seeds, payer).hook == hook, "prediction formula");
-                return salt;
+            address hook = Create2.computeAddress(hookSalt, initHash, hookHelper);
+            if (uint160(hook) & Hooks.ALL_HOOK_MASK == VENNOR_HOOK_FLAGS) {
+                require(hook.code.length == 0, "hook address occupied");
+                return (bytes32(salt), HookMiner.computeAddress(hookHelper, uint256(hookSalt), initCode));
             }
             // Discard this candidate's temporary encodings before hashing the next one.
             assembly ("memory-safe") { mstore(0x40, scratch) }
         }
+        revert("hook salt search exhausted");
     }
 
     function _checkEnvironment(Environment memory env) private view {
@@ -101,6 +135,10 @@ contract DeployVennor is Script {
                 env.contracts[i].code.length != 0 && env.contracts[i].codehash == env.codeHashes[i], "environment code"
             );
         }
+        require(_buildId() == env.buildId, "creation build mismatch");
+    }
+
+    function _buildId() internal view returns (bytes32) {
         // This script's build identifier commits to these seven creation-code artifacts in order.
         string[7] memory artifacts = [
             "ClearinghouseDeployer.sol:ClearinghouseDeployer",
@@ -113,7 +151,7 @@ contract DeployVennor is Script {
         ];
         bytes32[7] memory creationHashes;
         for (uint256 i; i < artifacts.length; ++i) creationHashes[i] = keccak256(vm.getCode(artifacts[i]));
-        require(keccak256(abi.encode(creationHashes)) == env.buildId, "creation build mismatch");
+        return keccak256(abi.encode(creationHashes));
     }
 
     function _checkFactory(Environment memory env, VennorFactory factory) private view {
@@ -136,15 +174,11 @@ contract DeployVennor is Script {
         }
     }
 
-    function seed(
-        bytes calldata encodedEnvironment,
-        bytes32 stagedFactoryHash,
-        address payer,
-        bytes calldata configAndSeeds
-    ) external returns (VennorFactory.Deployment memory deployment) {
-        (VennorFactory.PairConfig memory cfg, VennorFactory.Seed[2] memory seeds) =
-            abi.decode(configAndSeeds, (VennorFactory.PairConfig, VennorFactory.Seed[2]));
-        Environment memory env = abi.decode(encodedEnvironment, (Environment));
+    function _checkedFactory(Environment memory env, bytes32 stagedFactoryHash, VennorFactory.PairConfig memory cfg)
+        private
+        view
+        returns (VennorFactory factory)
+    {
         _checkEnvironment(env);
         address factoryAddress = vm.computeCreateAddress(env.sender, env.nonce + 3);
         require(factoryAddress.code.length > 0 && factoryAddress.codehash == stagedFactoryHash, "factory code");
@@ -153,26 +187,38 @@ contract DeployVennor is Script {
                 && cfg.currency1 == env.contracts[2] && address(cfg.oracle) == env.contracts[3],
             "seed environment"
         );
-        VennorFactory factory = VennorFactory(factoryAddress);
+        factory = VennorFactory(factoryAddress);
         _checkFactory(env, factory);
-        VennorFactory.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
-        require(uint160(prediction.hook) & 0x3fff == 0x2a00, "hook permission bits");
-        require(prediction.clearinghouse.code.length == 0, "pair already staged");
+    }
+
+    function _approveSeed(
+        VennorFactory.PairConfig memory cfg,
+        VennorFactory.Seed[2] memory seeds,
+        address payer,
+        address factoryAddress
+    ) private {
         uint256 amount0 = seeds[0].amount0 + seeds[1].amount0;
         uint256 amount1 = seeds[0].amount1 + seeds[1].amount1;
         require(
             IERC20(cfg.currency0).balanceOf(payer) >= amount0 && IERC20(cfg.currency1).balanceOf(payer) >= amount1,
             "insufficient seed balances"
         );
-        vm.startBroadcast(payer);
         SafeERC20.forceApprove(IERC20(cfg.currency0), factoryAddress, amount0);
         SafeERC20.forceApprove(IERC20(cfg.currency1), factoryAddress, amount1);
-        deployment = factory.createPair(cfg, seeds);
-        vm.stopBroadcast();
+    }
+
+    function _checkSeed(
+        VennorFactory.Deployment memory deployment,
+        VennorFactory.Deployment memory prediction,
+        VennorFactory factory,
+        VennorFactory.PairConfig memory cfg,
+        VennorFactory.Seed[2] memory seeds,
+        address payer
+    ) private view {
         require(keccak256(abi.encode(deployment)) == keccak256(abi.encode(prediction)), "deployment differs");
         require(
-            IERC20(cfg.currency0).allowance(payer, factoryAddress) == 0
-                && IERC20(cfg.currency1).allowance(payer, factoryAddress) == 0,
+            IERC20(cfg.currency0).allowance(payer, address(factory)) == 0
+                && IERC20(cfg.currency1).allowance(payer, address(factory)) == 0,
             "seed allowance remains"
         );
         VennorHook hook = VennorHook(deployment.hook);
@@ -185,7 +231,7 @@ contract DeployVennor is Script {
             StrategyVault v = StrategyVault(deployment.vaults[i]);
             require(
                 hook.registeredVault(address(v)) && v.curator() == cfg.curators[i] && v.poolId() == deployment.poolId
-                    && v.policyHash() == deployment.policyHashes[i] && v.bootstrapper() == factoryAddress
+                    && v.policyHash() == deployment.policyHashes[i] && v.bootstrapper() == address(factory)
                     && v.clearinghouse() == address(clearing),
                 "seed vault identity"
             );

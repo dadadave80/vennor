@@ -17,6 +17,8 @@ import { pairClearinghouseAbi, strategyVaultAbi, vennorFactoryAbi, vennorHookAbi
 import { encodePolicyHash, type MandateWire, validateMandateWire } from "./policy";
 import { isAddress, isHash, isInt24, type ValidationResult } from "./validation";
 
+import { hasVennorPermissions, hookMask } from "./hookPermissions";
+
 const helperNames = ["ClearinghouseDeployer", "HookDeployer", "VaultDeployer"] as const;
 const helperAbi = parseAbi(["function factory() view returns (address)"]);
 
@@ -116,7 +118,7 @@ export function validateDeploymentManifest(input: unknown): ValidationResult<Dep
       return value;
     });
     const hook = address(m.hook, "hook");
-    requireField(m.hookMask === "0x2a00" && (BigInt(hook) & 0x3fffn) === 0x2a00n, "hookMask");
+    requireField(m.hookMask === hookMask && hasVennorPermissions(hook), "hookMask");
     requireField(
       typeof m.fee === "number" && Number.isInteger(m.fee) && m.fee >= 0 && m.fee <= 1_000_000,
       "fee",

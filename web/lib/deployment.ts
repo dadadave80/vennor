@@ -1,7 +1,7 @@
 // Server-only configuration. The operator selects the manifest, never a browser query parameter.
 import { readFile } from "node:fs/promises";
 import { validateDeploymentManifest } from "@vennor/sdk";
-import bundled from "../../deployments/31337/seeded-pair.json";
+import bundled from "../../deployments/31337/solar/seeded-pair.json";
 
 export async function workspaceDeployment() {
   const path = process.env.VENNOR_WEB_DEPLOYMENT;
@@ -11,7 +11,7 @@ export async function workspaceDeployment() {
     throw Error("Invalid deployment manifest");
   }
   return {
-    manifest: { ...parsed.value, hookMask: "0x2a00", eip712Domain: raw.eip712Domain as unknown[] },
+    manifest: { ...parsed.value, hookMask: raw.hookMask as string, eip712Domain: raw.eip712Domain as unknown[] },
     sourceRevision: raw.sourceRevision as string,
     environment: typeof raw.environment === "string" ? raw.environment : "Operator-selected deployment",
   };

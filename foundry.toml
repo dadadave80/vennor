@@ -3,13 +3,14 @@ src = "src"
 test = "test"
 out = "out"
 libs = ["lib"]
-solc = "0.8.26"
+auto_detect_remappings = false
+solc = "solar"
 evm_version = "cancun"
 optimizer = true
-optimizer_runs = 200
+optimizer_runs = 1500
 via_ir = true
 bytecode_hash = "none"
-fs_permissions = [{ access = "read-write", path = "./evidence" }, { access = "read", path = "./model" }]
+fs_permissions = [{ access = "read-write", path = "./evidence" }, { access = "read", path = "./model" }, { access = "read-write", path = ".forge-snapshots/" }]
 
 [profile.default.fuzz]
 runs = 512
@@ -21,3 +22,10 @@ depth = 32
 fail_on_revert = true
 workers = 1
 
+
+[lint]
+exclude_lints = ["screaming-snake-case-immutable", "screaming-snake-case-const"]
+lint_on_build = false
+
+[profile.ci]
+solc = "solar"

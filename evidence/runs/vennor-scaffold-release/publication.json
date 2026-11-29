@@ -1,0 +1,11 @@
+{
+  "appManifestPath": "web/public/evidence.json",
+  "appManifestSha256": "bf234278da6b078d8cd0e2965def4682f94c7fc37c821c24993f0db27ba7f05c",
+  "runId": "vennor-scaffold-release",
+  "sha256": {
+    "app-check.json": "e2c9870111c004a84ae4710fba2016aa5e33e27f1fb7b326cb30654f150095d1",
+    "release.md": "4d67dbf612ea3e63dc959d603e488429f4fd9811a9d48a02c2aa85119e6df76f",
+    "review.html": "f054c06f38201334094df83f9eeb51c6e944748c04a08b3c26c442fc9a47c0b3",
+    "run.json": "bf234278da6b078d8cd0e2965def4682f94c7fc37c821c24993f0db27ba7f05c"
+  }
+}

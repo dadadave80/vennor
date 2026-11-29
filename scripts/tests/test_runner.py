@@ -31,6 +31,8 @@ class RunnerTests(unittest.TestCase):
             "scripts/verify.sh",
             "research/data/decisions.json",
             "bun.lock",
+            "foundry.lock",
+            ".gitmodules",
             "model/fixtures.json",
             "research/study-config.json",
             "evidence/sdk-parity.json",

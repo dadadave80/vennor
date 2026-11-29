@@ -1,0 +1,37 @@
+{
+  "VennorFactory": {
+    "runtimeBytes": 6933,
+    "constructorArgsBytes": 256,
+    "initcodeBytes": 8079
+  },
+  "ClearinghouseDeployer": {
+    "runtimeBytes": 10335,
+    "constructorArgsBytes": 32,
+    "initcodeBytes": 10518
+  },
+  "HookDeployer": {
+    "runtimeBytes": 3487,
+    "constructorArgsBytes": 32,
+    "initcodeBytes": 3670
+  },
+  "VaultDeployer": {
+    "runtimeBytes": 14797,
+    "constructorArgsBytes": 32,
+    "initcodeBytes": 14980
+  },
+  "PairClearinghouse": {
+    "runtimeBytes": 9349,
+    "constructorArgsBytes": 64,
+    "initcodeBytes": 9976
+  },
+  "VennorHook": {
+    "runtimeBytes": 2490,
+    "constructorArgsBytes": 64,
+    "initcodeBytes": 3128
+  },
+  "StrategyVault": {
+    "runtimeBytes": 10967,
+    "constructorArgsBytes": 832,
+    "initcodeBytes": 14590
+  }
+}

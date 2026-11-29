@@ -1,6 +1,9 @@
 /out/
 /cache/
-/lib/
+/lib/*
+!/lib/forge-std
+!/lib/hookmate
+!/lib/uniswap-hooks
 /tooling/
 node_modules/
 .next/
@@ -15,3 +18,8 @@ __pycache__/
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+
+/broadcast/*/31337/
+/broadcast/*/5/
+/broadcast/**/dry-run/
+/.forge-snapshots/

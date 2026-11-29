@@ -1,4 +1,5 @@
 import { encodeAbiParameters, keccak256 } from "viem";
+import { hasVennorPermissions } from "./hookPermissions";
 import { validateIntentWire } from "./intent";
 import type {
   Artifact,
@@ -173,7 +174,7 @@ export const validateMarketContext = validator<MarketContext>(
         report("zero-address", key);
       }
     }
-    if ((BigInt(m.hook) & 0x3fffn) !== 0x2a00n) report("hook-permissions", "hook");
+    if (!hasVennorPermissions(m.hook)) report("hook-permissions", "hook");
     if (m.priceWad === "0") report("zero-price", "priceWad");
     if (m.referenceTick < -887272 || m.referenceTick >= 887272) {
       report("reference-tick-out-of-range", "referenceTick");

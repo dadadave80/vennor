@@ -14,14 +14,18 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN_EVIDENCE = {"evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
+FROZEN_EVIDENCE = {"evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
 FORGE_INPUTS = {
     "foundry.toml",
+    "foundry.lock",
     "remappings.txt",
     "model/fixtures.json",
     "model/native_history.json",
     "evidence/sdk-parity.json",
     "scripts/deployment_sizes.py",
+    "scripts/export_sdk_abi.py",
+    "sdk/src/abi.ts",
+    "evidence/sdk-parity-solar.json",
 }
 SCENARIOS = (
     "crossed",
@@ -82,6 +86,11 @@ def source_input(name):
         "research",
         "deployments",
     } or name in {
+        ".gitmodules",
+        ".github/workflows/test.yml",
+        ".vscode/settings.json",
+        "LICENSE.v4-template",
+        "foundry.lock",
         "foundry.toml",
         "remappings.txt",
         "package.json",
@@ -91,19 +100,14 @@ def source_input(name):
     }
 
 
-def solc_path():
-    version = "0.8.26"
-    # Resolve the installed Foundry compiler once and pass that exact file to Forge.
-    homes = [
-        Path.home() / ".svm",
-        Path.home() / "Library/Application Support/svm",
-        Path.home() / ".local/share/svm",
-    ]
-    for home in homes:
-        binary = home / version / ("solc-" + version)
-        if binary.is_file():
-            return binary.resolve()
-    raise ValueError("Install the project's pinned solc 0.8.26 with Foundry before this offline verification")
+def solar_path():
+    binary = shutil.which("solar")
+    if not binary:
+        raise ValueError("Install Solar 0.3.1 from the pinned Foundry release on PATH")
+    path = Path(binary).resolve(strict=True)
+    if "Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" not in capture([path, "--version"]).splitlines():
+        raise ValueError("Expected Solar 0.3.1 from the pinned Foundry release on PATH")
+    return path
 
 
 def snapshot(forge, solc, bun):
@@ -118,19 +122,14 @@ def snapshot(forge, solc, bun):
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain=v1", "--no-renames", "-uall", "-z"], cwd=ROOT
     )
-    core = ROOT / "lib/v4-core"
-    if capture(["git", "status", "--porcelain", "--ignore-submodules=none", "-uall"], core):
-        raise ValueError("Canonical core dependency differs from its recorded commit")
-    modules = capture(["git", "submodule", "status", "--recursive"], core)
-    if any(row.lstrip().startswith(("-", "+", "U")) for row in modules.splitlines()):
-        raise ValueError("Uninitialized or mismatched core submodule")
-    core_commit = capture(["git", "rev-parse", "HEAD"], core)
-    pins = (ROOT / "DEPENDENCIES.md").read_text()
-    if f"| Uniswap v4 core | `{core_commit}` |" not in pins:
-        raise ValueError("Canonical core revision differs from DEPENDENCIES.md")
+    if __package__:
+        from .scaffold_dependencies import CORE, scaffold_dependencies
+    else:
+        from scaffold_dependencies import CORE, scaffold_dependencies
+    modules = scaffold_dependencies()
     dependencies = {
-        "coreCommit": core_commit,
-        "submodules": modules.splitlines(),
+        "coreCommit": modules[CORE],
+        "scaffoldDependencies": modules,
         "forgeSha256": digest(forge),
         "solcSha256": digest(solc),
         "solcVersion": capture([solc, "--version"]),
@@ -163,7 +162,7 @@ def isolate_forge(root, work, hashes):
     (work / "lib").symlink_to(root / "lib", target_is_directory=True)
 
 
-def run_verification(run, forge, solc, bun):
+def run_verification(run, forge, solc, bun, profile="default"):
     before = snapshot(forge, solc, bun)
     write(run / "source-before.json", before)
     write(
@@ -186,7 +185,7 @@ def run_verification(run, forge, solc, bun):
         if k in os.environ
     }
     env.update(
-        FOUNDRY_SOLC=str(solc),
+        FOUNDRY_PROFILE=profile,
         VENNOR_RUN_ID=run.name,
         VENNOR_INVARIANT_EVIDENCE="true",
         NEXT_TELEMETRY_DISABLED="1",
@@ -239,6 +238,8 @@ def run_verification(run, forge, solc, bun):
         shutil.copyfile(work / "model/fixtures.json", run / "inputs/fixtures.json")
         execute("forge-version", [forge, "--version"], work, "forge-version.txt")
         execute("forge-config", [forge, "config", "--json"], work, "forge-config.json")
+        execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
+        execute("sdk-abi", [sys.executable, "scripts/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
         execute(
             "forge-test",
             [forge, "test", "--offline", "--json"],
@@ -246,7 +247,6 @@ def run_verification(run, forge, solc, bun):
             "forge-tests.json",
             ["invariant-histories.jsonl", *(name + ".json" for name in SCENARIOS)],
         )
-        execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
         execute(
             "deployment-sizes", [sys.executable, "scripts/deployment_sizes.py"], work, "deployment-sizes.json"
         )
@@ -320,9 +320,10 @@ def run_verification(run, forge, solc, bun):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default=None)
+    parser.add_argument("--profile", choices=("default", "ci"), default="default")
     args = parser.parse_args()
     forge = Path(capture(["bash", "scripts/resolve-forge.sh"])).resolve(strict=True)
-    solc = solc_path()
+    solc = solar_path()
     bun = Path(shutil.which("bun") or "bun").resolve(strict=True)
     run_id = (
         args.run_id
@@ -331,7 +332,7 @@ def main():
     )
     run = allocate(ROOT / "evidence/runs", run_id)
     try:
-        run_verification(run, forge, solc, bun)
+        run_verification(run, forge, solc, bun, args.profile)
     except Exception as exc:
         write(run / "failure.json", {"runId": run.name, "at": stamp(), "error": str(exc)})
         raise

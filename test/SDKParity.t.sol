@@ -7,7 +7,7 @@ import {PairClearinghouse} from "src/PairClearinghouse.sol";
 
 contract SDKParityTest is NativeFixture {
     ContractCuratorWallet private wallet;
-    string private constant VECTOR = "evidence/sdk-parity.json";
+
 
     function setUp() public override {
         wallet = new ContractCuratorWallet(vm.addr(MANAGER_KEY_1));
@@ -41,11 +41,13 @@ contract SDKParityTest is NativeFixture {
         vm.serializeBytes32(id, "erc1271Digest", digestA);
         vm.serializeBytes(id, "eoaIntent", abi.encode(b));
         string memory json = vm.serializeBytes32(id, "eoaDigest", digestB);
+        // CREATE2 hook addresses, and therefore signed pool IDs, depend on the compiler bytecode.
+        string memory vector = "evidence/sdk-parity-solar.json";
         if (vm.envOr("VENNOR_EXPORT_SDK_VECTORS", false)) {
-            vm.writeJson(json, VECTOR);
+            vm.writeJson(json, vector);
         } else {
             // Decode the object to ignore JSON indentation and key order.
-            assertEq(vm.parseJson(json), vm.parseJson(vm.readFile(VECTOR)), "regenerate and review SDK vectors");
+            assertEq(vm.parseJson(json), vm.parseJson(vm.readFile(vector)), "regenerate and review SDK vectors");
         }
     }
 }

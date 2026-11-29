@@ -11,6 +11,16 @@ import { type SettlementCall, simulateSettlement } from "../src/simulation";
 import manifest from "../../deployments/31337/seeded-pair.json";
 import { validateDeploymentManifest, verifyDeployment } from "../src/deployment";
 
+import { hasVennorPermissions, hookMask } from "../src/hookPermissions";
+
+test("accepts the v4 hook permission address and rejects each one-bit mismatch", () => {
+  expect(hookMask).toBe(manifest.hookMask);
+  expect(hasVennorPermissions(manifest.hook)).toBe(true);
+  for (let bit = 0n; bit < 14n; bit++) {
+    expect(hasVennorPermissions((BigInt(manifest.hook) ^ (1n << bit)).toString())).toBe(false);
+  }
+});
+
 function fixture() {
   const m = structuredClone(manifest);
   for (const key of Object.keys(m.runtimeCodeHashes)) {

@@ -1,0 +1,9 @@
+{
+  "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
+  "forgeExecutable": "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+  "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
+  "generatedAt": "2026-11-28T22:45:10.271+00:00",
+  "runId": "vennor-basehook-release",
+  "sourceDirty": false,
+  "sourceRevision": "f9f88042aa081b7b5c0fa4b6f31bcff899a40832"
+}

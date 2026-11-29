@@ -530,6 +530,7 @@ GATES = [
         "Hook authenticates native callers and exact armed liquidity context",
         (
             "test/NativeSettlement.t.sol:NativeSettlementTest::testActualPoolManagerRejectsHookBypassWithCopiedData()",
+            "test/VennorHook.t.sol:VennorHookTest::test_baseHookGuardsDisabledCallbacksAndRejectsManagerDispatch()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksBothTicksIndividually()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedContextChecksSaltAndExactLiquidityDelta()",
             "test/VennorHook.t.sol:VennorHookTest::test_armedFlagSessionAndModeAreEachRequired()",
@@ -673,6 +674,17 @@ GATES = [
             "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkCrossingDisabled()",
             "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionEnabled()",
             "test/Benchmark.t.sol:BenchmarkTest::testBenchmarkSameDirectionDisabled()",
+        ),
+    ),
+    (
+        "T1",
+        "Official scaffold hook and position manager fixtures",
+        (
+            "test/Counter.t.sol:CounterTest::testCounterHooks()",
+            "test/Counter.t.sol:CounterTest::testLiquidityHooks()",
+            *("test/utils/libraries/EasyPosm.t.sol:EasyPosmTest::test_" + operation + "()"
+              for operation in ("mintLiquidity", "mintLiquidityNative", "increaseLiquidity",
+                                "increaseLiquidityNative", "decreaseLiquidity", "burn")),
         ),
     ),
     (
@@ -829,8 +841,19 @@ def assemble(run_dir: Path):
         ]
     )
     version = file_at(root, "forge-version.txt").read_text().strip()
+    compiler = dependencies["solcVersion"]
+    if config["solc"] == "solar":
+        abi = next((row for row in commands if row["id"] == "sdk-abi"), {})
+        require(abi.get("argv", [])[1:] == ["scripts/export_sdk_abi.py", "--check"] and
+                "sdk-abi.txt" in abi.get("outputs", {}), "missing SDK ABI check")
+        require("solar 0.3.1+commit.a849fe3d" in compiler and
+                "Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" in compiler, "unexpected Solar build")
+        solidity = "Solar 0.3.1 (Solidity 0.8.39)"
+    else:
+        require("0.8.26" in compiler, "unexpected solc build")
+        solidity = "0.8.26"
     require(
-        version and "0.8.26" in dependencies["solcVersion"] and config["evm_version"] == "cancun",
+        version and config["evm_version"] == "cancun",
         "unknown compiler or EVM environment",
     )
     summary = {
@@ -863,7 +886,7 @@ def assemble(run_dir: Path):
         "execution": {
             "command": "bash scripts/verify.sh",
             "exitStatus": 0,
-            "solidity": "0.8.26",
+            "solidity": solidity,
             "evm": "cancun",
             "foundry": version,
             "forgeExecutable": meta["forgeExecutable"],
