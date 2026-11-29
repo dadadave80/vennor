@@ -1,7 +1,7 @@
 // Server-only configuration. The operator selects the manifest, never a browser query parameter.
 import { readFile } from "node:fs/promises";
 import { validateDeploymentManifest } from "@vennor/sdk";
-import bundled from "../../deployments/31337/basescript/seeded-pair.json";
+import bundled from "../../deployments/31337/solar/seeded-pair.json";
 
 export async function workspaceDeployment() {
   const path = process.env.VENNOR_WEB_DEPLOYMENT;

@@ -1,16 +1,16 @@
 {
   "chainId": 31337,
-  "blockHash": "0x0e8253a0e501e11e9bd8e76c32c4cfff2d1350189ef54af4443e2c4e55fdf5e7",
-  "sourceRevision": "f0720f5f1772d272c27eefda8f879b6232c83bb0",
+  "blockHash": "0x5efbd4f4f7af64502116fe83761468b87e4ec18c2c066a23e9035b8ff519ca64",
+  "sourceRevision": "acea1def9d3c03bb40928bdfd817c7a65b76c5a9",
   "sourceDirty": false,
   "environment": "ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle",
   "lp": {
     "chainId": 31337,
-    "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
+    "vault": "0x7f478bca477E56e0e16b8772cB3b28eF645eb739",
     "account": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    "deposit": "0x608f0bc675213c8361a73d3dfc994938112e20dda5219ac1d6f1ba0f8560b375",
-    "activation": "0xdb9e97b0fc28e35146fba823254db4d7490d6e4b9c1e50b211869783637e9b9e",
-    "withdrawal": "0xbb18179ad523aa67968ddefccf2a02a888240916b5bc718df360574395697b0e",
+    "deposit": "0xbf96924b94b2ef053024a72fbe39fc5158607b8749b4af8201d7a3685dc1e797",
+    "activation": "0xfb9f54c8e81a76cfdc00ba6c3a7d9fcf426d8a67f0fcc582b3ec33de64a66f3f",
+    "withdrawal": "0x2af28e1b20875af1cdcf4e8818a65e433e5053d680ff2ff0b5139f210b4824e1",
     "minima": [
       "999999999999999091",
       "1999999999"
@@ -29,25 +29,25 @@
     "pair": {
       "mode": "paired",
       "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
-      "transaction": "0xc9043575ecdae9ef35812f333d8b63ac07adc22c2d5b902cf69631af716c81f5",
-      "networkFeeWei": "1293892831682842",
+      "transaction": "0xa7902fb01da0f5fc2c72fbfe9aa3ded2733f55d5990055d10664ff1bab61a6cb",
+      "networkFeeWei": "1183699370209005",
       "approvals": [
         {
           "token": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
           "amount": "199700000",
-          "transaction": "0xf7eb5e55fd4b55d1b55d3f1f12b9f1845d830bf4caad815e9add7032529c2039"
+          "transaction": "0xa4399f7529fcc290fa899f6fa5c85c4f737e425b759123ff20377820c28fd431"
         }
       ],
       "legs": [
         {
-          "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
+          "vault": "0x7f478bca477E56e0e16b8772cB3b28eF645eb739",
           "nonce": "41",
           "sold": "199999999999999999",
           "matchedSell": "99999999500000000",
           "residualSell": "100000000499999999"
         },
         {
-          "vault": "0x87161c96ad046Fc381b503B147d0C7DF5E1A6956",
+          "vault": "0x2b74C3045133c7A7A97785Bc1b309dc7B7850521",
           "nonce": "42",
           "sold": "199999999",
           "matchedSell": "199999999",
@@ -55,25 +55,25 @@
         }
       ],
       "requestDigests": [
-        "0xe14557fba0eaef2593d8500658462df7b814bf3b63d8ff8b1d8e40649cd35d9c",
-        "0x7f003f50f84062bc8fa2072ab3af49ed6e96bafb28abcc1f100a6cfbde3c4a49"
+        "0x4d7f4c5087e5d35188020355506179effd6038a22df7016988df2ccc26263799",
+        "0x1e6ba5d4e19c93ef557c277dafe64b64f5446b3f6e0d563c324f499e5484cd22"
       ]
     },
     "solo": {
       "mode": "single",
       "solver": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
-      "transaction": "0x74fc2604e9d2a84879c3dcc424df78cb2b675ef20dcfaa660c13ba1cba4031e4",
-      "networkFeeWei": "692544773314138",
+      "transaction": "0x4f1e78257d231a8885c3decbab2b97f75af356bfc587990943b6214f1779c3e8",
+      "networkFeeWei": "638524856815384",
       "approvals": [
         {
           "token": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
           "amount": "395405999",
-          "transaction": "0xe46e38a54db988f3f6df8ce59841ed32b559551975bfe55512a8eba00e793529"
+          "transaction": "0xdfab2efbeba3595df5bcd036f9fd70f4b6a747bd5c71d652e03a991840c13cdb"
         }
       ],
       "legs": [
         {
-          "vault": "0x24b9BAA687D52A05B2af4fc969d821d4Db665C4b",
+          "vault": "0x7f478bca477E56e0e16b8772cB3b28eF645eb739",
           "nonce": "43",
           "sold": "197999999999999999",
           "matchedSell": "0",
@@ -81,13 +81,13 @@
         }
       ],
       "requestDigests": [
-        "0xe3fbb389c1ceef819213a903311b1cd5a260f8f852fff4fa4da83bf78f0880c1"
+        "0xd8d1fb8dc3bfea76e0f5485668b9957c023c733100110de515c6a98c29f09d1c"
       ]
     },
     "peerClosed": true,
     "curatorAllowancesUnchanged": true,
     "matchingWait": true,
-    "cancellation": "0x6de2a94b55070e7445e6b60f329bb62c6c38b8f36dcd3b6345504853c379ce7f",
-    "pause": "0xb996189998804ff7b557112eb215e492decf28470f2b6cc34e1718f48d306109"
+    "cancellation": "0x2ee16639205ea8e1c4173e6a1965e5a1a87fd593d105591e3ae275498a48c8c7",
+    "pause": "0xf7b03adfed4f9db8f6b23b84a495aec9373ff0afae66b127d5627de673ca5f49"
   }
 }
