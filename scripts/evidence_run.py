@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN_EVIDENCE = {"evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
+FROZEN_EVIDENCE = {"evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
 FORGE_INPUTS = {
     "foundry.toml",
     "foundry.lock",
@@ -23,6 +23,9 @@ FORGE_INPUTS = {
     "model/native_history.json",
     "evidence/sdk-parity.json",
     "scripts/deployment_sizes.py",
+    "scripts/export_sdk_abi.py",
+    "sdk/src/abi.ts",
+    "evidence/sdk-parity-solar.json",
 }
 SCENARIOS = (
     "crossed",
@@ -164,7 +167,7 @@ def isolate_forge(root, work, hashes):
     (work / "lib").symlink_to(root / "lib", target_is_directory=True)
 
 
-def run_verification(run, forge, solc, bun):
+def run_verification(run, forge, solc, bun, profile="default"):
     before = snapshot(forge, solc, bun)
     write(run / "source-before.json", before)
     write(
@@ -187,12 +190,15 @@ def run_verification(run, forge, solc, bun):
         if k in os.environ
     }
     env.update(
-        FOUNDRY_SOLC=str(solc),
+        FOUNDRY_PROFILE=profile,
         VENNOR_RUN_ID=run.name,
         VENNOR_INVARIANT_EVIDENCE="true",
         NEXT_TELEMETRY_DISABLED="1",
         NO_COLOR="1",
     )
+
+    if profile == "default":
+        env["FOUNDRY_SOLC"] = str(solc)
 
     def execute(key, args, cwd, output, produced=(), combined=False, result_on_stderr=False):
         args = list(map(str, args))
@@ -240,6 +246,8 @@ def run_verification(run, forge, solc, bun):
         shutil.copyfile(work / "model/fixtures.json", run / "inputs/fixtures.json")
         execute("forge-version", [forge, "--version"], work, "forge-version.txt")
         execute("forge-config", [forge, "config", "--json"], work, "forge-config.json")
+        execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
+        execute("sdk-abi", [sys.executable, "scripts/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
         execute(
             "forge-test",
             [forge, "test", "--offline", "--json"],
@@ -247,7 +255,6 @@ def run_verification(run, forge, solc, bun):
             "forge-tests.json",
             ["invariant-histories.jsonl", *(name + ".json" for name in SCENARIOS)],
         )
-        execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
         execute(
             "deployment-sizes", [sys.executable, "scripts/deployment_sizes.py"], work, "deployment-sizes.json"
         )
@@ -321,9 +328,16 @@ def run_verification(run, forge, solc, bun):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default=None)
+    parser.add_argument("--profile", choices=("default", "ci"), default="default")
     args = parser.parse_args()
     forge = Path(capture(["bash", "scripts/resolve-forge.sh"])).resolve(strict=True)
-    solc = solc_path()
+    if args.profile == "ci":
+        solar = shutil.which("solar")
+        if not solar:
+            raise ValueError("Install the Solar executable bundled with the pinned Foundry release")
+        solc = Path(solar).resolve(strict=True)
+    else:
+        solc = solc_path()
     bun = Path(shutil.which("bun") or "bun").resolve(strict=True)
     run_id = (
         args.run_id
@@ -332,7 +346,7 @@ def main():
     )
     run = allocate(ROOT / "evidence/runs", run_id)
     try:
-        run_verification(run, forge, solc, bun)
+        run_verification(run, forge, solc, bun, args.profile)
     except Exception as exc:
         write(run / "failure.json", {"runId": run.name, "at": stamp(), "error": str(exc)})
         raise

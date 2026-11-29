@@ -1,6 +1,6 @@
 # Reproducible dependencies
 
-The prototype targets Solidity 0.8.26 and the Cancun EVM.
+Release bytecode and its deployment receipts use solc 0.8.26 and Cancun. PR verification uses the `ci` profile in `foundry.toml` with Solar 0.3.1 (commit `a849fe3d14dd46c133efeba197b4838f07c107b5`), bundled with Foundry v1.10.1. With that toolchain on PATH, run `bash scripts/verify.sh --profile ci`. The runner builds once for sizes, SDK ABI verification and tests. Each compiler has its own SDK signing fixture because the hook bytecode determines its CREATE2 address and pool ID. Gas and bytecode measurements are specific to the compiler.
 
 | Component | Pin |
 |---|---|

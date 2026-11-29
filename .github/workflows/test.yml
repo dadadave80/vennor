@@ -30,13 +30,8 @@ jobs:
           bash scripts/bootstrap.sh
           bun install --frozen-lockfile
 
-      - name: Compile contracts and check SDK ABI
-        run: |
-          forge build
-          python3 scripts/export_sdk_abi.py --check
-
-      - name: Run tests, settlement benchmarks and web build
-        run: bash scripts/verify.sh --run-id ci
+      - name: Build with Solar and verify contracts, SDK ABI and workspaces
+        run: bash scripts/verify.sh --profile ci --run-id ci
 
       - name: Retain verification logs
         if: always()

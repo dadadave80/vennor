@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { decodeAbiParameters, getAbiItem, hashTypedData, type Hex } from "viem";
+import solarVectors from "../../evidence/sdk-parity-solar.json";
 import vectors from "../../evidence/sdk-parity.json";
 import { pairClearinghouseAbi, strategyVaultAbi } from "../src/abi";
 import {
@@ -33,26 +34,29 @@ function decodedIntent(data: string): Intent {
   if (!validated.ok) throw new Error(JSON.stringify(validated.errors));
   return validated.value;
 }
-function decodedPolicy(): MandateWire {
-  const [runtime] = decodeAbiParameters([policyTuple], vectors.policyData as Hex);
+function decodedPolicy(data = vectors.policyData): MandateWire {
+  const [runtime] = decodeAbiParameters([policyTuple], data as Hex);
   const validated = validateMandateWire(wire(runtime, policyTuple.components));
   if (!validated.ok) throw new Error(JSON.stringify(validated.errors));
   return validated.value;
 }
 
 describe("Solidity signature parity", () => {
-  test.each([
-    ["EOA", vectors.eoaIntent, vectors.eoaDigest],
-    ["ERC-1271", vectors.erc1271Intent, vectors.erc1271Digest],
-  ])("%s curator", (_kind, encoded, expected) => {
-    const intent = decodedIntent(encoded);
-    expect(hashIntent(intent, domain)).toBe(expected as Hex);
-    expect(hashTypedData(intentTypedData(intent, domain))).toBe(expected as Hex);
-    expect(intent.policyHash).toBe(encodePolicyHash(decodedPolicy()));
-    expect(intent.policyHash).toBe(vectors.policyHash as Hex);
-    expect(toRuntimeIntent(intent).nonce).toBe(BigInt(intent.nonce));
-    expect(BigInt(intent.nonce)).toBeGreaterThan(2n ** 255n);
-  });
+  for (const [compiler, fixture] of [["solc", vectors], ["Solar", solarVectors]] as const) {
+    test.each([
+      ["EOA", fixture.eoaIntent, fixture.eoaDigest],
+      ["ERC-1271", fixture.erc1271Intent, fixture.erc1271Digest],
+    ])(`${compiler} %s curator`, (_kind, encoded, expected) => {
+      const intent = decodedIntent(encoded);
+      const signingDomain = { ...domain, chainId: BigInt(fixture.chainId), verifyingContract: fixture.verifyingContract as Hex };
+      expect(hashIntent(intent, signingDomain)).toBe(expected as Hex);
+      expect(hashTypedData(intentTypedData(intent, signingDomain))).toBe(expected as Hex);
+      expect(intent.policyHash).toBe(encodePolicyHash(decodedPolicy(fixture.policyData)));
+      expect(intent.policyHash).toBe(fixture.policyHash as Hex);
+      expect(toRuntimeIntent(intent).nonce).toBe(BigInt(intent.nonce));
+      expect(BigInt(intent.nonce)).toBeGreaterThan(2n ** 255n);
+    });
+  }
   test("changing domain, chain, vault or one signed bound changes or rejects authorization", () => {
     const intent = decodedIntent(vectors.eoaIntent);
     const digest = hashIntent(intent, domain);
