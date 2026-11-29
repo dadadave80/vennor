@@ -30,7 +30,7 @@ contract DeployVennor is BaseScript {
         bytes32 stagedFactoryHash,
         VennorFactory.PairConfig memory cfg,
         VennorFactory.Seed[2] memory seeds
-    ) external returns (uint256 salt) {
+    ) public returns (uint256 salt) {
         VennorFactory factory = _checkedFactory(env, stagedFactoryHash, cfg);
         address payer = getDeployer();
         address expectedHook;
@@ -52,7 +52,7 @@ contract DeployVennor is BaseScript {
         return false;
     }
 
-    function stage(bytes calldata encodedEnvironment) external returns (address factory) {
+    function stage(bytes memory encodedEnvironment) public returns (address factory) {
         Environment memory env = abi.decode(encodedEnvironment, (Environment));
         _checkEnvironment(env);
         require(vm.getNonce(env.sender) == env.nonce, "nonce changed");
@@ -135,6 +135,10 @@ contract DeployVennor is BaseScript {
                 env.contracts[i].code.length != 0 && env.contracts[i].codehash == env.codeHashes[i], "environment code"
             );
         }
+        require(_buildId() == env.buildId, "creation build mismatch");
+    }
+
+    function _buildId() internal view returns (bytes32) {
         // This script's build identifier commits to these seven creation-code artifacts in order.
         string[7] memory artifacts = [
             "ClearinghouseDeployer.sol:ClearinghouseDeployer",
@@ -147,7 +151,7 @@ contract DeployVennor is BaseScript {
         ];
         bytes32[7] memory creationHashes;
         for (uint256 i; i < artifacts.length; ++i) creationHashes[i] = keccak256(vm.getCode(artifacts[i]));
-        require(keccak256(abi.encode(creationHashes)) == env.buildId, "creation build mismatch");
+        return keccak256(abi.encode(creationHashes));
     }
 
     function _checkFactory(Environment memory env, VennorFactory factory) private view {
