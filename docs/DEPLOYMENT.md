@@ -1,6 +1,6 @@
 # Uniswap v4 scaffold deployment evidence
 
-The selected environment is an isolated Anvil chain, ID 31337, with Cancun rules and genesis timestamp 1800000000. It runs the pinned canonical PoolManager and newly deployed test tokens. An independent Forge simulation uses the deployed PoolManager and tokens at Unichain Sepolia block 69041742. Neither environment requires a funded wallet. Public deployment and production oracle selection remain owner decisions.
+The reproducible local environment is an isolated Anvil chain, ID 31337, with Cancun rules and genesis timestamp 1800000000. It runs the pinned canonical PoolManager and newly deployed test tokens. An independent Forge simulation uses the deployed PoolManager and tokens at Unichain Sepolia block 69041742. Neither environment requires a funded wallet. The public demo uses separate test tokens and a fixed-price oracle. [Public receipts and verified source](TESTNET.md)
 
 ## Scaffold entry points
 
