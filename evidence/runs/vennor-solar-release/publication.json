@@ -1,0 +1,11 @@
+{
+  "appManifestPath": "web/public/evidence.json",
+  "appManifestSha256": "f50f310d7ffb0b65fd3cbf9f66cf99cedebeb0aef3d83d718a0b0986e7fb9d0b",
+  "runId": "vennor-solar-release",
+  "sha256": {
+    "app-check.json": "35d1a3301f2bbd1810220bb8de441fd6ff70de13ccbaae5377ac9f805a61b0ca",
+    "release.md": "629e34e6097a9df6a60219afcb69f24403b85bf02521cf861e9fd74400d55681",
+    "review.html": "5389acbfc4481ec6e4055502e0c7416e86ba9c0197ee778abe5958cb7066c4a8",
+    "run.json": "f50f310d7ffb0b65fd3cbf9f66cf99cedebeb0aef3d83d718a0b0986e7fb9d0b"
+  }
+}

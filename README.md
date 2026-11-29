@@ -10,7 +10,7 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 A liquidity operator can run one of two vaults in a shared v4 pool. When the curators want opposite inventory changes, a solver can cross the overlap and fund the residual. Either curator can authorize a standalone transition. Each LP can redeem both assets in kind.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 5,553 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 74 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-basescript-release/release.md) · [Economic study](research/results/report.md)
+**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,641 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-solar-release/release.md) · [Economic study](research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
@@ -28,7 +28,7 @@ Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under 
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. Its Counter example, position-manager utilities, scripts, and dependency lock live at the project root. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The final release run uses frozen source revision `c28d96c`. [Offline review](evidence/runs/vennor-basescript-release/review.html) · [Execution report](evidence/runs/vennor-basescript-release/release.md) · [Run manifest](evidence/runs/vennor-basescript-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+The final release run uses frozen source revision `0d63496`. [Offline review](evidence/runs/vennor-solar-release/review.html) · [Execution report](evidence/runs/vennor-solar-release/release.md) · [Run manifest](evidence/runs/vennor-solar-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
 
 The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
