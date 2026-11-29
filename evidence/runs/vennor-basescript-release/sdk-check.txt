@@ -1,0 +1,60 @@
+$ bun test
+bun test v1.4.5 (a7733435c)
+
+tests/intent.test.ts:
+(pass) Solidity signature parity > EOA curator [3.63ms]
+(pass) Solidity signature parity > ERC-1271 curator [0.94ms]
+(pass) Solidity signature parity > changing domain, chain, vault or one signed bound changes or rejects authorization [1.56ms]
+(pass) unsigned wire precision and signing boundary > bounds, keys and primitive types must be exact [0.42ms]
+(pass) unsigned wire precision and signing boundary > preserves gross output, token1 fee and policy widths [0.13ms]
+
+tests/preview.test.ts:
+(pass) preview binds the deployment, snapshot and onchain digest before displaying signed limits [2.62ms]
+
+tests/lifecycle-evidence.test.ts:
+(pass) replays historical seed receipts, including factory payments and receiver balances [1.48ms]
+(pass) rejects rewritten seed amount or missing creation receipt [0.81ms]
+(pass) rejects mixed transaction logs and reversed token units [0.40ms]
+(pass) replays all seven mined stages and rejects forged authority, budgets, exits and missing peer [14.14ms]
+
+tests/receipt-transfers.test.ts:
+(pass) cross, residual and fee transfers reconcile by currency, endpoints, amount and multiplicity [0.66ms]
+
+tests/receipt.test.ts:
+(pass) single receipts preserve per-vault before/after assets, costs and network identity from the log [0.12ms]
+(pass) paired receipts require both vaults, matching legs and a distinct terminal event [0.20ms]
+(pass) reject reverted, removed, foreign, malformed, duplicated and mixed-transaction logs [0.14ms]
+(pass) an unmatched leg remains visible as a partial transaction-local receipt [0.07ms]
+(pass) joins actual session and settlement events to exact calldata, excludes signatures, and preserves same-block history [1.07ms]
+(pass) normalization rejects removed, repeated, misbound logs and keeps reverted calls distinct [0.15ms]
+(pass) paired reconciliation checks both operator epochs, exact directional crossing, and token payments [1.14ms]
+(pass) truncated clearinghouse evidence stays partial even when currency movements survive [0.19ms]
+
+tests/units.test.ts:
+(pass) human prices follow sorted token decimals in each orientation [0.03ms]
+(pass) invalid units, noncanonical numerals, overflow and inexact prices fail closed [0.08ms]
+(pass) gross fill is in the bought token and explicit fee always debits token1 [0.03ms]
+
+tests/deployment.test.ts:
+(pass) accepts the v4 hook permission address and rejects each one-bit mismatch [0.03ms]
+(pass) deployment identity > reads the checked-in rehearsal manifest [0.13ms]
+(pass) deployment identity > rejects wrong domain, unordered assets, and missing runtime hash [0.38ms]
+(pass) deployment identity > verifies state at one block and rejects drift [1.59ms]
+(pass) simulation binds the solver, verified block and mode-specific calldata; rejects failure and reorg [1.16ms]
+
+tests/validation.test.ts:
+(pass) strict Vennor records > preserves evidence dimensions and rejects misplaced fields [0.14ms]
+(pass) strict Vennor records > binds RFQs to chain, counterparty scope, time and exact unsigned amounts [1.12ms]
+(pass) strict Vennor records > monotonic event sequences belong to each request, IDs to the whole stream [0.11ms]
+(pass) checks the actual pool key, exact fee type, domain and observation time [0.22ms]
+(pass) maintains distinct hold, unavailable candidate and complete proposal records at cutoff [0.46ms]
+(pass) preserves request roots and rejects duplicate dataset identifiers [0.24ms]
+(pass) keeps signed losses distinct from unsigned costs and incomplete comparisons [0.10ms]
+(pass) checks paired identities across multiple alternatives and study references [0.40ms]
+(pass) preserves external review permissions and requires evidence of automated authority [0.03ms]
+(pass) retains a sourced observation when a candidate cannot produce an intent [0.16ms]
+
+ 37 pass
+ 0 fail
+ 448 expect() calls
+Ran 37 tests across 8 files. [80.00ms]

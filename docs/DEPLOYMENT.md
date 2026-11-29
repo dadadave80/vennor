@@ -6,11 +6,15 @@ The selected environment is an isolated Anvil chain, ID 31337, with Cancun rules
 
 Run `bash scripts/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [Counter example](../src/Counter.sol) and [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
 
-The [numbered scripts](../script/) demonstrate the generic Counter, liquidity and swap flow. Configure their token and hook addresses in [BaseScript.sol](../script/base/BaseScript.sol) for that example. Vennor’s own [DeployVennor script](../script/DeployVennor.s.sol) creates both vaults, seals their hook registry and seeds the pair atomically. The commands below exercise that deployment.
+The [numbered scripts](../script/) demonstrate the generic Counter, liquidity and swap flow. Configure their token and hook addresses in [BaseScript.sol](../script/base/BaseScript.sol) for that example. Vennor’s [DeployVennor script](../script/DeployVennor.s.sol) inherits the template’s BaseScript. After staging the factory, its Foundry entry point selects the payer, mines the permissioned hook address, checks the prediction and broadcasts approvals followed by one factory call. That call creates the hook and both vaults, seals the registry and seeds both vaults. The script verifies the returned addresses, receiver shares and remaining allowances. The commands below exercise that deployment.
+
+The rehearsal calls `stage(bytes)` to deploy the three helpers and factory. It then calls `run(Environment, bytes32, PairConfig, Seed[2])` with the staged factory runtime hash, reviewed pair terms and both seed deposits. The [rehearsal runner](../scripts/rehearse_deployment.py) supplies those tuples to Forge using `--sig`. The Foundry script obtains the payer through the inherited wallet selector when the call starts. Its salt search starts at `PairConfig.salt`. A repeat with the same terms and payer stops at the occupied hook before approving funds. Check the staged factory and existing receipts before retrying an interrupted broadcast.
+
+The original Counter example uses the template’s default CREATE2 deployer. Vennor uses the factory-bound hook deployer because the pair ID commits to the payer, both seed receivers and amounts, the config and build. The Solidity script checks the winning candidate with the template’s HookMiner and the factory’s own prediction. The example scripts retain their fixture setup. Vennor supplies the reviewed manager and assets from its deployment environment.
 
 ## Mined local deployment
 
-[Seed manifest and deployment receipts](../deployments/31337/scaffold/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/scaffold/lifecycle.json) · [Deployment source](../script/DeployVennor.s.sol)
+[Seed manifest and deployment receipts](../deployments/31337/basescript/seeded-pair.json) · [Lifecycle receipts and block-pinned balances](../deployments/31337/basescript/lifecycle.json) · [Deployment source](../script/DeployVennor.s.sol)
 
 The manifest identifies the payer, factory, three factory-bound helper deployers, hook, clearinghouse, two vaults, curators, share receivers, EIP-712 domain, pool key, creation and runtime hashes. Its source revision and per-file hashes identify the build in this repository. The deployer checks build identity before spending seed allowances. The SDK checks deployed bytecode hashes over the local RPC. The independent replay checks compiled creation code and reconciles the saved events and balances. Local transactions have receipt hashes in the files and no public explorer.
 
@@ -21,7 +25,7 @@ From the implementation root, use the versions in [DEPENDENCIES.md](../DEPENDENC
 ```sh
 bun install --frozen-lockfile
 forge build --offline
-bun sdk/scripts/verify-lifecycle.ts deployments/31337/scaffold/seeded-pair.json deployments/31337/scaffold/lifecycle.json
+bun sdk/scripts/verify-lifecycle.ts deployments/31337/basescript/seeded-pair.json deployments/31337/basescript/lifecycle.json
 python3 scripts/rehearse_deployment.py --sdk-check --lifecycle-check --output /tmp/vennor-replay/seeded-pair.json
 bun sdk/scripts/verify-lifecycle.ts /tmp/vennor-replay/seeded-pair.json /tmp/vennor-replay/lifecycle.json
 ```
@@ -30,7 +34,7 @@ The second replay starts its own node and terminates it after the two full in-ki
 
 ## Public upstream fork
 
-[Fork input](../deployments/1301/fork-input.json) · [Recorded Forge result](../deployments/1301/scaffold/fork-result.json) · [Fork lifecycle source](../script/fork/UnichainLifecycle.t.sol)
+[Fork input](../deployments/1301/fork-input.json) · [Recorded Forge result](../deployments/1301/basescript/fork-result.json) · [Fork lifecycle source](../script/fork/UnichainLifecycle.t.sol)
 
 The fixed upstream block hash is `0x48f75e0856e38a488519da02765b1bd630d8af11ef8c05c7588a68c312012523`. The runner checks the RPC header before and after simulation. The harness checks chain ID, block height, deployed code hashes, USDC implementation, decimals and address ordering, then uses the pinned v4 ABI to initialize and operate a fresh pool. This demonstrates compatibility for the exercised calls. [Official network information](https://developers.uniswap.org/docs/unichain/technical-information/network-information) · [Official deployment addresses](https://developers.uniswap.org/docs/unichain/technical-information/contract-addresses) · [Upstream block](https://sepolia.uniscan.xyz/block/69041742) · [Pinned v4 source](https://github.com/Uniswap/v4-core/tree/a7cf038cd568801a79a9b4cf92cd5b52c95c8585)
 

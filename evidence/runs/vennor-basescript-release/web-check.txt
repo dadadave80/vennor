@@ -1,0 +1,41 @@
+$ bun test tests
+bun test v1.4.5 (a7733435c)
+
+tests/independent.test.ts:
+(pass) different execution times can yield a signed loss after common-state and portfolio reconciliation [0.97ms]
+(pass) unlinked branches, future information, partial costs and missing native histories preserve raw evidence and suppress gain [0.67ms]
+
+tests/curator.test.ts:
+(pass) private session desk separates solver identities, preserves match deadline on resubmit and binds every signed field [4.40ms]
+(pass) paired residual quantities and each signed gross minimum remain independent of input order [3.85ms]
+(pass) expired, paused, changed-epoch and closed instructions cannot be reviewed while a surviving vault can execute independently [0.57ms]
+(pass) signing from the wrong account is blocked; declining typed data leaves no request or inventory approvals [1.55ms]
+
+tests/lp.test.ts:
+(pass) proportional basket rounds both payments upward and never exceeds the entered token amount [0.06ms]
+(pass) input preserves token decimals without rounding away precision [0.06ms]
+(pass) withdrawal keeps both independently reviewed minimum outputs [0.02ms]
+(pass) recent fee collection includes both zero-modification payments and excludes removed principal [0.92ms]
+(pass) confirmation requires canonical successful transaction identity [0.09ms]
+(pass) same-chain block replacement prevents reads and prevents a wallet write after successful simulation [0.62ms]
+
+tests/evidence.test.ts:
+(pass) evidence claim boundaries > the headline uses gross base equivalent, not token0 sales alone [0.12ms]
+(pass) evidence claim boundaries > undeclared or unequal starting states cannot receive a comparison headline [0.02ms]
+(pass) evidence claim boundaries > missing gross volume and zero denominators do not become savings [0.03ms]
+(pass) evidence claim boundaries > tiny amounts and missing data remain distinct from zero [1.08ms]
+(pass) evidence claim boundaries > floating-point asset inputs and unsupported schemas are rejected [0.25ms]
+(pass) evidence claim boundaries > call gas cannot be relabeled as a transaction receipt [0.02ms]
+(pass) controlled comparisons require shared opening state, ranges and equivalent signed objectives [0.04ms]
+(pass) the historical evidence retains its measured 88.9% inventory delta only for the verified artifact [0.50ms]
+(pass) an increase in external inventory is visible even for quantities beyond floating-point precision [0.02ms]
+(pass) bound v2 cases retain the standalone leg and reject a scenario copied from another run [0.37ms]
+
+tests/client.test.ts:
+(pass) an unrecognized wallet network cannot reach deployment reads or signing [0.47ms]
+(pass) wallet rejection retains its meaning through wrapped provider errors [0.03ms]
+
+ 24 pass
+ 0 fail
+ 106 expect() calls
+Ran 24 tests across 5 files. [59.00ms]
