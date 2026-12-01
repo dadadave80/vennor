@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { encodeAbiParameters, keccak256, parseAbiParameters } from "viem";
 import {
   validateCostLine,
   validateDecisionRecord,
@@ -104,13 +105,13 @@ describe("strict Vennor records", () => {
 
 const market = {
   block,
-  poolId: "0x661275d05997a01f973a8036994a49de65fad2f6d13cfa6ae62a8623c04f5731",
+  poolId: "0x667a4a54c760606d6a8c32341255f11c28ea437bcc715057d5fa9afd543a17a9",
   clearinghouse: address(3),
   currency0: { address: address(1), decimals: 18 },
   currency1: { address: address(2), decimals: 6 },
   staticFee: 3000,
   tickSpacing: 60,
-  hook: address(0x2a00),
+  hook: address(0x2ac8),
   oracle: address(4),
   priceWad: "2000000000",
   referenceTick: -200312,
@@ -247,6 +248,27 @@ test("checks the actual pool key, exact fee type, domain and observation time", 
   ) {
     expect(validateMarketContext({ ...market, ...change }).ok).toBe(false);
   }
+});
+
+test("market records accept the current and the frozen legacy hook mask, and no other", () => {
+  const at = (hook: `0x${string}`) => ({
+    ...market,
+    hook,
+    poolId: keccak256(encodeAbiParameters(parseAbiParameters("address,address,uint24,int24,address"), [
+      market.currency0.address,
+      market.currency1.address,
+      market.staticFee,
+      market.tickSpacing,
+      hook,
+    ])),
+  });
+  expect(at(address(0x2a00)).poolId).toBe("0x661275d05997a01f973a8036994a49de65fad2f6d13cfa6ae62a8623c04f5731");
+  expect(validateMarketContext(at(address(0x2ac8))).ok).toBe(true);
+  expect(validateMarketContext(at(address(0x2a00))).ok).toBe(true);
+  expect(validateMarketContext(at(address(0x2a08)))).toEqual({
+    ok: false,
+    errors: [{ code: "hook-permissions", path: "$.hook" }],
+  });
 });
 
 test("maintains distinct hold, unavailable candidate and complete proposal records at cutoff", () => {

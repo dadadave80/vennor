@@ -39,7 +39,7 @@ export function RecordedReceipts() {
           : "Partial reconciliation."}
       </p>
       {receipt.legs.length > 0 && (
-        <div className="table-scroll">
+        <div className="table-scroll" role="region" aria-label="Recorded vault balances and costs" tabIndex={0}>
           <table className="comparison-table">
             <thead>
               <tr>

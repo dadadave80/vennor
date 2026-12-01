@@ -1,4 +1,4 @@
-import { currentDeployment } from "./client";
+import { currentDeployment, sendWithMargin } from "./client";
 import {
   type Address,
   erc20Abi,
@@ -6,6 +6,7 @@ import {
   type Hash,
   type Hex,
   isAddress,
+  parseAbi,
   type PublicClient,
   type WalletClient,
   zeroAddress,
@@ -14,6 +15,7 @@ import {
   hashIntent,
   type Intent,
   pairClearinghouseAbi,
+  previewFlow,
   previewIntent,
   referenceOracleAbi,
   settlementAmounts,
@@ -114,7 +116,7 @@ function vaultLimit(d: Deployment, vault: Address, detail: string) {
   const name = same(d.vaults[0].vault, vault) ? "Vault A" : "Vault B";
   return Error("This update exceeds " + name + "’s limit. Neither vault was changed. " + detail);
 }
-export function checkInstruction(i: Intent, s: ManagementState, d: Deployment) {
+export function checkInstruction(i: Intent, s: ManagementState, d: Deployment, flowSold = 0n) {
   const issue = managementIssue(s);
   if (issue) throw Error(issue);
   if (!same(i.vault, s.v.vault) || !same(i.poolId, d.poolId) || !same(i.policyHash, s.v.policyHash)) {
@@ -140,7 +142,7 @@ export function checkInstruction(i: Intent, s: ManagementState, d: Deployment) {
     width < p.minWidth || width > p.maxWidth ||
     Math.abs(i.lower + i.upper - 2 * s.reference[1]) > 2 * p.maxCenterDeviation
   ) throw vaultLimit(d, i.vault, "Proposed range exceeds the mandate.");
-  if (BigInt(i.sellAmount) > s.assets[i.sellToken0 ? 0 : 1]) {
+  if (BigInt(i.sellAmount) - flowSold > s.assets[i.sellToken0 ? 0 : 1]) {
     throw Error("This instruction needs to be refreshed. Its sell quantity exceeds current vault inventory.");
   }
   if (BigInt(i.maxActionCostQuote) > s.budget) {
@@ -150,7 +152,24 @@ export function checkInstruction(i: Intent, s: ManagementState, d: Deployment) {
     throw vaultLimit(d, i.vault, "Maximum explicit fee exceeds the action cost limit.");
   }
 }
-export async function reviewInstruction(c: PublicClient, d: Deployment, i: Intent) {
+type FlowView = { status: "unopened" | "open" | "foreign" | "spent"; sold: bigint | null };
+/**
+ * What an open flow means for settling this intent: the amount public swaps already filled when the
+ * flow is this intent's own, null when the intent opened none. A foreign flow blocks settlement,
+ * which would revert FlowActive on chain.
+ */
+export function flowGate(flow: FlowView | null, used: boolean): bigint | null {
+  if (flow?.status === "foreign") {
+    throw Error("Flow active. Another signed flow rests on this vault; settlement is not offered until it closes.");
+  }
+  if (flow?.status === "open") {
+    if (flow.sold === null) throw Error("The flow's filled amount is unavailable while its order is held.");
+    return flow.sold;
+  }
+  if (used) throw Error("This nonce was filled or cancelled. Review a new instruction.");
+  return null;
+}
+export async function reviewInstruction(c: PublicClient, d: Deployment, i: Intent, settling = false) {
   const current = await currentDeployment(c, d);
   const [preview, state, used] = await Promise.all([
     previewIntent(c, current, i),
@@ -164,11 +183,14 @@ export async function reviewInstruction(c: PublicClient, d: Deployment, i: Inten
       requireCanonical: true,
     }),
   ]);
-  if (used) throw Error("This nonce was filled or cancelled. Review a new instruction.");
-  checkInstruction(i, state, d);
+  // A flow spends its nonce at open, so a used nonce may still be this intent's resting flow.
+  const flow = used || settling ? (await previewFlow(c, current, i)).flow : null;
+  const flowSold = flowGate(flow, used);
+  checkInstruction(i, state, d, flowSold ?? 0n);
   return {
     preview,
     state,
+    flowSold,
     block: {
       chainId: String(d.chainId),
       number: String(current.blockNumber),
@@ -232,9 +254,20 @@ export class SessionDesk {
   }
 }
 export const desk = new SessionDesk();
-export function quoteSettlement(d: Deployment, rows: Instruction[], solver: Address, price: bigint) {
+const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+/** `resumed` maps the digest of an intent whose flow is open to what public swaps already filled. */
+export function quoteSettlement(
+  d: Deployment,
+  rows: Instruction[],
+  solver: Address,
+  price: bigint,
+  resumed: ReadonlyMap<string, bigint> = new Map(),
+) {
   if (rows.length < 1 || rows.length > 2 || price <= 0n) {
     throw Error("Choose one instruction or two compatible vaults.");
+  }
+  if (rows.length === 2 && rows.some((r) => resumed.has(r.digest))) {
+    throw Error("A resting flow settles singly. Select its instruction alone.");
   }
   if (rows.some((r) => !same(r.solver, solver) || hashIntent(r.intent, d.domain) !== r.digest)) {
     throw Error("This request belongs to another solver or deployment.");
@@ -263,16 +296,23 @@ export function quoteSettlement(d: Deployment, rows: Instruction[], solver: Addr
   const needed: [bigint, bigint] = [0n, 0n];
   const legs = ordered.map((row) => {
     const i = row.intent,
-      sold = BigInt(i.sellAmount),
+      requested = BigInt(i.sellAmount),
+      flowSold = resumed.get(row.digest) ?? 0n,
+      sold = requested - flowSold,
       matchedSell = i.sellToken0 ? matched0 : matched1,
       matchedBuy = i.sellToken0 ? matched1 : matched0;
     const residualSell = sold - matchedSell;
     // Both modes use the same manually offered solver spread. Gas is borne by the solver.
     const buy = (sell: bigint) =>
       sell * (i.sellToken0 ? price : WAD) * 9985n / ((i.sellToken0 ? WAD : price) * 10000n);
-    const residualBuy = buy(residualSell), gross = matchedBuy + residualBuy;
+    // The plan quotes the whole unmatched leg; the clearinghouse scales the payment to what flow left.
+    // Fills landing before inclusion shrink this residual further, and that is the solver's risk.
+    const planResidualBuy = buy(requested - matchedSell);
+    const residualBuy = flowSold ? ceilDiv(planResidualBuy * residualSell, requested - matchedSell) : planResidualBuy;
+    const gross = matchedBuy + residualBuy;
     if (
-      price < BigInt(i.minPriceWad) || price > BigInt(i.maxPriceWad) || gross < BigInt(i.minBuyAmount) ||
+      price < BigInt(i.minPriceWad) || price > BigInt(i.maxPriceWad) ||
+      gross < ceilDiv(BigInt(i.minBuyAmount) * sold, requested) ||
       (residualSell > 0n && residualBuy === 0n)
     ) throw vaultLimit(d, i.vault, "Quoted fill misses a signed price or output limit.");
     // The clearinghouse charges adverse rounding on matched and residual flows independently.
@@ -291,15 +331,18 @@ export function quoteSettlement(d: Deployment, rows: Instruction[], solver: Addr
     needed[i.sellToken0 ? 1 : 0] += residualBuy;
     return {
       row,
+      resumed: resumed.has(row.digest),
+      flowSold,
       matchedSell,
       matchedBuy,
       residualSell,
       residualBuy,
+      planResidualBuy,
       ...settlementAmounts(i.sellToken0, sold, gross, 0n),
     };
   });
   const call: SettlementCall = legs.length === 1
-    ? { mode: "single", leg: legs[0].row, plan: { feeQuote: 0n, residualBuy: legs[0].residualBuy } }
+    ? { mode: "single", leg: legs[0].row, plan: { feeQuote: 0n, residualBuy: legs[0].planResidualBuy } }
     : {
       mode: "paired",
       a: legs[0].row,
@@ -315,15 +358,20 @@ export function quoteSettlement(d: Deployment, rows: Instruction[], solver: Addr
   return { call, legs, needed, price, solver };
 }
 export async function solverReview(c: PublicClient, d: Deployment, rows: Instruction[], account: Address) {
+  const resumed = new Map<string, bigint>();
   for (const row of rows) {
-    const { preview, block } = await reviewInstruction(c, d, row.intent);
+    const { preview, block, flowSold } = await reviewInstruction(c, d, row.intent, true);
     if (
       !await verifyCuratorSignature(c, d.clearinghouse, preview.curator, preview.digest, row.signature, block)
     ) throw Error("Invalid curator signature.");
+    if (flowSold !== null) resumed.set(row.digest, flowSold);
   }
   const current = await currentDeployment(c, d);
   const pin = { blockHash: current.verifiedBlockHash, requireCanonical: true } as const;
-  if (rows.length === 1 && rows[0].preference === "match" && (rows[0].matchUntilMs ?? 0) > Date.now()) {
+  if (
+    rows.length === 1 && !resumed.size && rows[0].preference === "match" &&
+    (rows[0].matchUntilMs ?? 0) > Date.now()
+  ) {
     const peer = d.vaults.find((v) => !same(v.vault, rows[0].intent.vault))!;
     const state = await managementState(c, current, peer.vault);
     // Leave an inclusion margin for the independent fill. A closed or unavailable peer cannot match.
@@ -340,7 +388,7 @@ export async function solverReview(c: PublicClient, d: Deployment, rows: Instruc
     abi: referenceOracleAbi,
     functionName: "read",
   });
-  const quote = quoteSettlement(d, rows, account, price);
+  const quote = quoteSettlement(d, rows, account, price, resumed);
   const funding = await Promise.all(d.currencies.map(async (address, index) => {
     const token = { ...pin, address, abi: erc20Abi } as const;
     const [balance, allowance] = await Promise.all([
@@ -368,7 +416,7 @@ export async function executeReviewed(
   const sim = await simulateSettlement(c, fresh.current, fresh.call, account);
   if (!sim.ok) throw Error(sim.errors[0]?.detail || sim.errors[0]?.code || "Settlement simulation failed.");
   await walletGuard(w, account, d);
-  return w.sendTransaction({ account, chain: w.chain ?? null, to: sim.value.to, data: sim.value.data });
+  return sendWithMargin(c, w, { account, chain: w.chain ?? null, to: sim.value.to, data: sim.value.data });
 }
 export async function approveSolver(
   c: PublicClient,
@@ -401,13 +449,24 @@ export async function curatorControl(
   d: Deployment,
   account: Address,
   vault: Address,
-  action: "pause" | "resume" | "cancel",
+  action: "pause" | "resume" | "cancel" | "approve-open",
   nonce?: bigint,
 ) {
   if (!same(identity(d, vault).curator, account)) throw Error("Connect the vault curator.");
-  await currentDeployment(c, d);
+  const current = await currentDeployment(c, d);
   await walletGuard(w, account, d);
   const common = { account, chain: w.chain ?? null };
+  if (action === "approve-open") {
+    const head = await c.getBlock({ blockHash: current.verifiedBlockHash });
+    const until = consentWindowEnd(head.timestamp, BigInt(identity(d, vault).policy.expiry));
+    return w.writeContract({
+      ...common,
+      address: vault,
+      abi: strategyVaultAbi,
+      functionName: "approveOpen",
+      args: [Number(until)],
+    });
+  }
   if (action === "cancel") {
     if (nonce === undefined || nonce < 0n) throw Error("Enter the nonce to cancel.");
     return w.writeContract({
@@ -425,4 +484,32 @@ export async function curatorControl(
     functionName: "setManagementPaused",
     args: [action === "pause"],
   });
+}
+
+const MAX_OPEN_CONSENT = 3600n;
+/** The curator's opening consent: at most an hour from the pinned block, never past the mandate expiry. */
+export function consentWindowEnd(now: bigint, expiry: bigint) {
+  if (now > expiry) throw Error("The mandate has expired.");
+  return now + MAX_OPEN_CONSENT < expiry ? now + MAX_OPEN_CONSENT : expiry;
+}
+const openedAtAbi = parseAbi(["function openedAt() view returns (uint48)"]);
+/**
+ * The earliest `validAfter` a FlowIntent may carry on a hook-referenced pair: one second after the
+ * swap that opened trading (spec 4.1). Null on an external-oracle pair, before the opening, and while
+ * the landed hook ABI has no `openedAt()`, in which case nothing is read.
+ */
+export async function flowValidAfterFloor(
+  c: PublicClient,
+  d: Pick<Deployment, "hook" | "referenceSource">,
+  blockHash: Hash,
+): Promise<bigint | null> {
+  if (d.referenceSource !== "hook") return null;
+  const opened = await c.readContract({
+    address: d.hook,
+    abi: openedAtAbi,
+    functionName: "openedAt",
+    blockHash,
+    requireCanonical: true,
+  });
+  return opened ? BigInt(opened) + 1n : null;
 }

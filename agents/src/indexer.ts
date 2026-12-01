@@ -33,7 +33,8 @@ export interface IndexPage {
 type Row = { height: number; hash: Hash; tx: Hash; txi: number };
 type Tip = { height: number; hash: Hash };
 type Event = NormalizedReceipt["events"][number];
-type NonceRow = Row & { vault: Address; nonce: string; digest: Hash | null; status: "settled" | "cancelled" };
+type RequestStatus = "settled" | "cancelled" | "flow-open" | "closed";
+type NonceRow = Row & { vault: Address; nonce: string; digest: Hash | null; status: RequestStatus };
 type VaultRow = Row & { vault: Address; observations: number; kind: NormalizedReceipt["kind"] };
 
 function height(n: bigint) {
@@ -93,6 +94,8 @@ const legFields = new Set([
   "remainingBudgetQuote",
   "positionEpoch",
   "intentDigest",
+  "flowSell",
+  "flowBuy",
 ]);
 function fieldsOnly(record: object, fields: Set<string>) {
   if (Object.keys(record).some((k) => !fields.has(k))) throw Error("unexpected-public-receipt-field");
@@ -159,11 +162,11 @@ export class ReceiptIndex {
         txi INTEGER NOT NULL,body TEXT NOT NULL,kind TEXT NOT NULL, UNIQUE(height,txi));
       CREATE TABLE IF NOT EXISTS index_events(tx TEXT NOT NULL REFERENCES index_transactions(tx) ON DELETE CASCADE,logi INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(tx,logi));
       CREATE TABLE IF NOT EXISTS index_requests(vault TEXT NOT NULL,nonce TEXT NOT NULL,tx TEXT NOT NULL REFERENCES index_transactions(tx) ON DELETE CASCADE,
-        digest TEXT,status TEXT NOT NULL,PRIMARY KEY(vault,nonce));
+        digest TEXT,status TEXT NOT NULL,PRIMARY KEY(vault,nonce,tx));
       CREATE TABLE IF NOT EXISTS index_vaults(vault TEXT NOT NULL,tx TEXT NOT NULL REFERENCES index_transactions(tx) ON DELETE CASCADE,PRIMARY KEY(vault,tx));
       CREATE INDEX IF NOT EXISTS index_requests_tx ON index_requests(tx);
       CREATE INDEX IF NOT EXISTS index_vaults_tx ON index_vaults(tx);`);
-      const key = hashRecord({ version: 1, ...scope, startBlock: String(scope.startBlock) });
+      const key = hashRecord({ version: 2, ...scope, startBlock: String(scope.startBlock) });
       this.#db.transaction(() => {
         this.#db.query("INSERT OR IGNORE INTO receipt_index_scope(id,config) VALUES(1,?)").run(key);
         if (
@@ -207,9 +210,27 @@ export class ReceiptIndex {
   #store(b: IndexBlock) {
     const n = height(b.number);
     this.#db.query("INSERT INTO index_blocks(height,hash) VALUES(?,?)").run(n, b.hash);
-    const putRequest = this.#db.query(
-      "INSERT OR IGNORE INTO index_requests(vault,nonce,tx,digest,status) VALUES(?,?,?,?,?)",
+    // A nonce keeps its first terminal row. A flow adds rows instead: its open, then its settlement or close, so
+    // a reorg of the end's block alone leaves the open as the nonce's latest row.
+    const latest = this.#db.query<{ digest: Hash | null; status: RequestStatus }, [string, string]>(
+      `SELECT r.digest,r.status FROM index_requests r JOIN index_transactions t USING(tx)
+       WHERE r.vault=? AND r.nonce=? ORDER BY t.height DESC,t.txi DESC LIMIT 1`,
     );
+    const openFlows = this.#db.query<{ nonce: string }, [string, string]>(
+      "SELECT nonce FROM index_requests WHERE vault=? AND lower(digest)=? AND status='flow-open'",
+    );
+    const insert = this.#db.query("INSERT INTO index_requests(vault,nonce,tx,digest,status) VALUES(?,?,?,?,?)");
+    const putRequest = {
+      run(vault: string, nonce: string, tx: string, digest: Hash | null, status: RequestStatus) {
+        if (!latest.get(vault, nonce)) insert.run(vault, nonce, tx, digest, status);
+      },
+    };
+    const flowEnd = (vault: string, nonce: string, flowId: string) => {
+      const prior = latest.get(vault, nonce);
+      if (prior?.status !== "flow-open") return false;
+      if (prior.digest?.toLowerCase() !== flowId.toLowerCase()) throw Error("flow-digest-mismatch");
+      return true;
+    };
     for (const receipt of canonicalTransactions(b, this.#scope.chainId)) {
       if (
         (this.#scope.clearinghouse &&
@@ -236,7 +257,37 @@ export class ReceiptIndex {
           if (
             !isAddress(l.vault) || !isUint(l.nonce) || (l.intentDigest !== null && !isHash(l.intentDigest))
           ) throw Error("invalid-index-leg");
-          putRequest.run(l.vault.toLowerCase(), l.nonce, tx, l.intentDigest, "settled");
+          const v = l.vault.toLowerCase();
+          if (l.flowSell !== undefined) {
+            // A resume closes the vault's flow in the same transaction; the FlowClosed id binds it to the open.
+            const ends = receipt.events.filter((e) => e.name === "FlowClosed" && e.address.toLowerCase() === v);
+            const flowId = ends[0]?.args.flowId;
+            if (ends.length !== 1 || typeof flowId !== "string" || !isHash(flowId)) throw Error("invalid-index-flow");
+            if (flowEnd(v, l.nonce, flowId)) {
+              insert.run(v, l.nonce, tx, l.intentDigest, "settled");
+              continue;
+            }
+          }
+          putRequest.run(v, l.nonce, tx, l.intentDigest, "settled");
+        }
+      } else if (receipt.kind === "flow-open") {
+        for (const e of receipt.events) {
+          if (e.name !== "FlowOpened" || e.address.toLowerCase() !== receipt.clearinghouse.toLowerCase()) continue;
+          const { vault, nonce, flowId } = e.args;
+          if (!isAddress(vault) || !isUint(nonce) || typeof flowId !== "string" || !isHash(flowId)) {
+            throw Error("invalid-index-flow");
+          }
+          putRequest.run(vault.toLowerCase(), nonce, tx, flowId, "flow-open");
+        }
+      } else if (receipt.kind !== "fragment" && receipt.kind !== "reverted") {
+        // closeFlow, or an exit that sweeps the flow first.
+        for (const e of receipt.events) {
+          if (e.name !== "FlowClosed") continue;
+          const flowId = e.args.flowId, v = e.address.toLowerCase();
+          if (typeof flowId !== "string" || !isHash(flowId)) throw Error("invalid-index-flow");
+          for (const { nonce } of openFlows.all(v, flowId.toLowerCase())) {
+            if (flowEnd(v, nonce, flowId)) insert.run(v, nonce, tx, flowId, "closed");
+          }
         }
       }
       if (receipt.kind !== "fragment" && receipt.kind !== "reverted") {
@@ -354,10 +405,14 @@ export class ReceiptIndex {
     return this.#db.query<
       NonceRow & { tip: number },
       [string | null, string | null, string | null, number, number]
-    >(`SELECT r.vault,r.nonce,r.digest,r.status,t.height,b.hash,t.tx,t.txi,(SELECT MAX(height) FROM index_blocks) AS tip
-    FROM index_requests r JOIN index_transactions t USING(tx) JOIN index_blocks b USING(height)
-    WHERE (? IS NULL OR (r.vault=? AND r.nonce=?))
-    ORDER BY t.height DESC,t.txi DESC,r.vault,r.nonce LIMIT ? OFFSET ?`).all(vault, vault, nonce, ...page(p))
+    >(`WITH latest AS (
+      SELECT r.vault,r.nonce,r.digest,r.status,r.tx,t.height,t.txi,
+      ROW_NUMBER() OVER(PARTITION BY r.vault,r.nonce ORDER BY t.height DESC,t.txi DESC) AS rank
+      FROM index_requests r JOIN index_transactions t USING(tx))
+    SELECT r.vault,r.nonce,r.digest,r.status,r.height,b.hash,r.tx,r.txi,(SELECT MAX(height) FROM index_blocks) AS tip
+    FROM latest r JOIN index_blocks b USING(height)
+    WHERE r.rank=1 AND (? IS NULL OR (r.vault=? AND r.nonce=?))
+    ORDER BY r.height DESC,r.txi DESC,r.vault,r.nonce LIMIT ? OFFSET ?`).all(vault, vault, nonce, ...page(p))
       .map((r) => ({
         vault: r.vault,
         nonce: r.nonce,

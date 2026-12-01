@@ -7,9 +7,9 @@ import os
 from pathlib import Path
 
 if __package__:
-    from .export_review import ROOT, amount, comparison_reasons, load_manifest, quote_notional, write_atomic
+    from .export_review import FLOW, ROOT, amount, comparison_reasons, load_manifest, quote_notional, write_atomic
 else:
-    from export_review import ROOT, amount, comparison_reasons, load_manifest, quote_notional, write_atomic
+    from export_review import FLOW, ROOT, amount, comparison_reasons, load_manifest, quote_notional, write_atomic
 
 
 def release_note(data, raw, manifest, output):
@@ -58,6 +58,14 @@ def release_note(data, raw, manifest, output):
         delta = int(enabled["gasUsed"]) - int(disabled["gasUsed"])
         lines.append(
             f"- {enabled['label']} reduced external reference notional by {amount(saved, assets[1]['decimals'])} {assets[1]['symbol']}. The call gas difference was {delta:+,}."
+        )
+    flow = next((s for s in data["scenarios"] if s["id"] == FLOW), None)
+    if flow:
+        sell = 0 if flow["sellToken0A"] else 1
+        lines.append(
+            f"- {flow['label']}: the resting order sold {amount(flow['flowSellA'], assets[sell]['decimals'])} {assets[sell]['symbol']} "
+            f"to public swaps for {amount(flow['flowBuyA'], assets[1 - sell]['decimals'])} {assets[1 - sell]['symbol']}; "
+            f"the solver settled the remaining {amount(flow['residualSellA'], assets[sell]['decimals'])} {assets[sell]['symbol']}."
         )
     lines += [
         "",

@@ -31,6 +31,10 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     uint256 private constant BPS = 10_000;
     uint256 private constant Q96 = 1 << 96;
     uint256 private constant Q128 = 1 << 128;
+    /// @dev The most one PoolManager burn or take accepts (its amounts are int128).
+    uint256 private constant MAX_REDEEM = uint256(uint128(type(int128).max));
+    /// @notice The longest window a curator's consent to open may run from the time it is given.
+    uint256 public constant MAX_OPEN_CONSENT = 1 hours;
 
     address public immutable override token0;
     address public immutable override token1;
@@ -62,6 +66,28 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     uint256 public override remainingBudgetQuote;
     bool public override managementPaused;
     uint64 public lastRebalanceAt;
+    /// @notice Until this time (inclusive) the curator consents to the vault opening at the
+    /// pool's current price: activate needs it, and the hook needs it to open trading.
+    uint48 public override openConsentUntil;
+
+    struct Flow {
+        bool open;
+        bool sellToken0;
+        uint64 deadline;
+        uint256 sellStart;
+        uint256 priceWad;
+        bytes32 id;
+    }
+
+    Flow public override flow;
+    bytes32 private _sweptId;
+    uint256 private _sweptSold;
+    uint256 private _sweptBought;
+    uint256 private _flowLoss;
+    /// @dev The hook's unspent allowance that a pause withdrew while the flow was open.
+    uint256 private _flowHeld;
+    /// @dev Claims of the flow's buy token this vault already held when the flow opened.
+    uint256 private _flowBuyBase;
 
     error Unauthorized();
     error InvalidConfiguration();
@@ -81,6 +107,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     error CostLimitExceeded();
     error UnreconciledLoss();
     error LiquidityOverflow();
+    error OpenNotApproved();
 
     event Subscribed(
         address indexed account, address indexed receiver, uint256 shares, uint256 amount0, uint256 amount1
@@ -91,6 +118,9 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         bytes32 indexed batchId, uint256 chargedCostQuote, uint256 remainingBudgetQuote, uint256 positionEpoch
     );
     event ManagementPauseChanged(bool paused);
+    event FlowOpened(bytes32 indexed flowId, bool sellToken0, uint256 amount, uint256 limitPriceWad, uint64 deadline);
+    event FlowClosed(bytes32 indexed flowId, uint256 sold, uint256 bought, uint256 lossQuote);
+    event OpenApproved(uint48 validUntil);
 
     constructor(
         IPoolManager manager,
@@ -153,8 +183,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
     /// @notice Includes uncollected native-position fees and both idle assets.
     /// No oracle is required to express the entitlement in its two tokens.
     function totalAssets() public view override returns (uint256 amount0, uint256 amount1) {
-        amount0 = IERC20(token0).balanceOf(address(this));
-        amount1 = IERC20(token1).balanceOf(address(this));
+        (amount0, amount1) = _idle();
         VennorTypes.Position memory p = _position;
         if (p.liquidity == 0) return (amount0, amount1);
         (uint160 sqrtPrice,,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
@@ -212,7 +241,8 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         emit Subscribed(msg.sender, receiver, shares, used0, used1);
     }
 
-    /// @notice Anyone may activate the immutable initial range at cohort close.
+    /// @notice Anyone may activate the immutable initial range at cohort close, while the
+    /// curator's consent to open is live.
     function activate(uint128 minLiquidity) external override nonReentrant returns (uint128 liquidity) {
         _requireIdle();
         _requireSealed();
@@ -220,6 +250,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
             revert InvalidState();
         }
         _requireManagementLive();
+        if (block.timestamp > openConsentUntil) revert OpenNotApproved();
         _loadReference();
         uint256 beforeValue = _value(IERC20(token0).balanceOf(address(this)), IERC20(token1).balanceOf(address(this)));
         _mode = VennorTypes.Mode.Activate;
@@ -234,6 +265,33 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         lastRebalanceAt = uint64(block.timestamp);
         _clearSession();
         emit Activated(liquidity, positionEpoch);
+    }
+
+    /// @notice The curator's consent to open at the pool's current price, until validUntil,
+    /// at most MAX_OPEN_CONSENT from now. Callable again to extend it, or with 0 to revoke it.
+    /// Refused after the mandate's expiry.
+    function approveOpen(uint48 validUntil) external override {
+        if (msg.sender != curator) revert Unauthorized();
+        if (block.timestamp > _policy.expiry) revert MandateExpired();
+        if (validUntil > block.timestamp + MAX_OPEN_CONSENT) revert InvalidState();
+        openConsentUntil = validUntil;
+        emit OpenApproved(validUntil);
+    }
+
+    /// @notice Whether this vault lets trading open now: Active, the curator's consent live,
+    /// management not paused, the mandate not expired, and the reference passing the activation
+    /// check. Stores nothing; an oracle read that reverts, or returns data read() cannot decode
+    /// to, counts as false.
+    function openable() external view override returns (bool) {
+        if (
+            phase != VennorTypes.Phase.Active || block.timestamp > openConsentUntil || managementPaused
+                || block.timestamp > _policy.expiry
+        ) return false;
+        (bool ok, bytes memory data) = oracle.staticcall(abi.encodeCall(IReferenceOracle.read, ()));
+        if (!ok || data.length < 96) return false;
+        (uint256 price, int256 referenceTick, uint256 timestamp) = abi.decode(data, (uint256, int256, uint256));
+        if (referenceTick != int24(referenceTick) || timestamp > type(uint64).max) return false;
+        return _referenceValid(price, int24(referenceTick), uint64(timestamp));
     }
 
     function beginSession(bytes32 batchId, uint256 expectedEpoch) external override nonReentrant {
@@ -258,6 +316,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
             _modify(_position.lower, _position.upper, -int256(uint256(_position.liquidity)));
             _position.liquidity = 0;
         }
+        if (flow.open) _sweep();
         before0 = _before0 = IERC20(token0).balanceOf(address(this));
         before1 = _before1 = IERC20(token1).balanceOf(address(this));
         _prepared = true;
@@ -296,6 +355,8 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         ) revert InvalidState();
         uint256 afterValue = _checkInventory();
         uint256 actualLoss = beforeValueQuoteAtoms > afterValue ? beforeValueQuoteAtoms - afterValue : 0;
+        actualLoss += _flowLoss;
+        costQuoteAtoms += _flowLoss;
         chargedCost = costQuoteAtoms > actualLoss ? costQuoteAtoms : actualLoss;
         if (
             chargedCost > maxActionCostQuoteAtoms || chargedCost > remainingBudgetQuote
@@ -328,7 +389,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         if (phase == VennorTypes.Phase.Closed) revert InvalidState();
         _mode = VennorTypes.Mode.Exit;
         _sessionId = keccak256(abi.encode(address(this), "EXIT", positionEpoch));
-        if (_position.liquidity != 0) {
+        if (_position.liquidity != 0 || flow.open) {
             (amount0, amount1) = abi.decode(_manager.unlock(abi.encode(shares, supply)), (uint256, uint256));
         } else {
             amount0 = FullMath.mulDiv(IERC20(token0).balanceOf(address(this)), shares, supply);
@@ -336,6 +397,7 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         }
         if ((amount0 == 0 && amount1 == 0) || amount0 < min0 || amount1 < min1) revert MinimumNotMet();
         _burn(msg.sender, shares);
+        if (_flowLoss != 0) _chargeFlowLoss();
         remainingBudgetQuote = FullMath.mulDiv(remainingBudgetQuote, supply - shares, supply);
         positionEpoch++;
         if (shares == supply) phase = VennorTypes.Phase.Closed;
@@ -347,9 +409,76 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         emit Redeemed(msg.sender, receiver, shares, amount0, amount1);
     }
 
+    function sessionFlow() external view override returns (bytes32, uint256, uint256) {
+        return (_sweptId, _sweptSold, _sweptBought);
+    }
+
+    /// @notice Escrows the sell leg as this vault's own ERC-6909 claims and
+    /// rests it with the hook until the deadline, never past the mandate expiry.
+    /// The range is kept; epoch, last rebalance time and budget are untouched.
+    function openFlow(
+        bytes32 flowId,
+        uint256 expectedEpoch,
+        bool sellToken0,
+        uint256 amount,
+        uint256 signedLimitWad,
+        uint64 deadline
+    ) external override nonReentrant returns (uint256 priceWad) {
+        _onlyClearinghouse();
+        _requireIdle();
+        if (phase != VennorTypes.Phase.Active || flowId == bytes32(0) || amount == 0 || flow.open) {
+            revert InvalidState();
+        }
+        _requireManagementLive();
+        if (expectedEpoch != positionEpoch) revert StaleEpoch();
+        if (block.timestamp < uint256(lastRebalanceAt) + _policy.minRebalanceInterval) revert TooSoon();
+        _loadReference();
+        priceWad = _referencePrice;
+        uint256 limit = sellToken0 == (signedLimitWad > priceWad) ? signedLimitWad : priceWad;
+        if (deadline > _policy.expiry) deadline = _policy.expiry;
+        _mode = VennorTypes.Mode.Rebalance;
+        _sessionId = flowId;
+        _manager.unlock(abi.encode(sellToken0, amount));
+        _flowBuyBase = _manager.balanceOf(address(this), uint160(sellToken0 ? token1 : token0));
+        flow = Flow({
+            open: true, sellToken0: sellToken0, deadline: deadline, sellStart: amount, priceWad: priceWad, id: flowId
+        });
+        _manager.approve(address(_key.hooks), uint160(sellToken0 ? token0 : token1), amount);
+        IVennorHook(address(_key.hooks)).postOrder(sellToken0, limit, deadline);
+        _checkInventory();
+        (uint256 a0, uint256 a1) = totalAssets();
+        if (sellToken0) _checkBase(a0 - amount, a1 + FullMath.mulDiv(amount, priceWad, WAD));
+        else _checkBase(a0 + FullMath.mulDiv(amount, WAD, priceWad), a1 - amount);
+        _clearSession();
+        emit FlowOpened(flowId, sellToken0, amount, limit, deadline);
+    }
+
+    /// @notice Ends an open flow without a settlement: recalls every claim in this
+    /// vault's own unlock and charges the flow loss to the budget. The curator may
+    /// close at any time; anyone may once the flow's deadline has passed. No
+    /// reference is read and the position is not touched.
+    function closeFlow() external override nonReentrant {
+        _requireIdle();
+        if (!flow.open) revert InvalidState();
+        if (msg.sender != curator && block.timestamp <= flow.deadline) revert Unauthorized();
+        _mode = VennorTypes.Mode.Rebalance;
+        _manager.unlock("");
+        _chargeFlowLoss();
+        if (_sweptSold != 0) positionEpoch++;
+        _clearSession();
+    }
+
+    /// @notice Pausing also withdraws the hook's allowance, so an open flow stops
+    /// filling at once. Unpausing does not restore it. The withdrawn amount is kept
+    /// as the flow's unsold escrow.
     function setManagementPaused(bool paused) external override nonReentrant {
         if (msg.sender != curator) revert Unauthorized();
         managementPaused = paused;
+        if (paused && flow.open) {
+            uint160 id = uint160(flow.sellToken0 ? token0 : token1);
+            _flowHeld += _manager.allowance(address(this), address(_key.hooks), id);
+            _manager.approve(address(_key.hooks), id, 0);
+        }
         emit ManagementPauseChanged(paused);
     }
 
@@ -358,9 +487,43 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         if (_mode == VennorTypes.Mode.Activate) {
             return abi.encode(_install(_policy.initialLower, _policy.initialUpper, abi.decode(data, (uint128))));
         }
+        if (_mode == VennorTypes.Mode.Rebalance) {
+            if (data.length == 0) {
+                _sweep();
+                return "";
+            }
+            (bool sellToken0, uint256 amount) = abi.decode(data, (bool, uint256));
+            VennorTypes.Position memory p = _position;
+            if (p.liquidity != 0) {
+                _modify(p.lower, p.upper, 0);
+                _modify(p.lower, p.upper, -int256(uint256(p.liquidity)));
+            }
+            Currency currency = sellToken0 ? _key.currency0 : _key.currency1;
+            _settle(currency, -int128(uint128(amount)));
+            _manager.mint(address(this), currency.toId(), amount);
+            // The first flow buying a token seeds its claim slot with one atom, never redeemed,
+            // so the first fill does not pay to create it. It sits below _flowBuyBase and is
+            // neither bought nor counted. Skipped if the wallet holds none of that token.
+            Currency buy = sellToken0 ? _key.currency1 : _key.currency0;
+            if (
+                _manager.balanceOf(address(this), buy.toId()) == 0
+                    && IERC20(Currency.unwrap(buy)).balanceOf(address(this)) != 0
+            ) {
+                _settle(buy, -1);
+                _manager.mint(address(this), buy.toId(), 1);
+            }
+            (uint160 spot,,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
+            uint128 rest =
+                _liquidityFor(spot, TickMath.getSqrtPriceAtTick(p.lower), TickMath.getSqrtPriceAtTick(p.upper));
+            if (rest != 0) _modify(p.lower, p.upper, int256(uint256(rest)));
+            _position.liquidity = rest;
+            return "";
+        }
         if (_mode != VennorTypes.Mode.Exit) revert InvalidState();
         (uint256 shares, uint256 supply) = abi.decode(data, (uint256, uint256));
-        _modify(_position.lower, _position.upper, 0);
+        if (_position.liquidity != 0) _modify(_position.lower, _position.upper, 0);
+        // An open flow closes first, so its claims are in the wallet before the pro rata split.
+        if (flow.open) _sweep();
         uint256 idle0 = IERC20(token0).balanceOf(address(this));
         uint256 idle1 = IERC20(token1).balanceOf(address(this));
         uint128 removed = uint128(FullMath.mulDiv(_position.liquidity, shares, supply));
@@ -409,6 +572,63 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         }
     }
 
+    /// @dev The claims an open flow accounts for. Unsold is what the hook may still burn: its
+    /// allowance, which only the hook's burns reduce, plus what a pause withdrew. Bought is the
+    /// buy-side balance above what the vault held at open. Claims anyone else mints to this
+    /// vault before the open, or on the sell side, are neither counted nor redeemed.
+    function _flowClaims(bool sellToken0) private view returns (uint256 unsold, uint256 bought) {
+        (address sellToken, address buyToken) = sellToken0 ? (token0, token1) : (token1, token0);
+        unsold = _manager.allowance(address(this), address(_key.hooks), uint160(sellToken)) + _flowHeld;
+        uint256 sellClaims = _manager.balanceOf(address(this), uint160(sellToken));
+        if (unsold > sellClaims) unsold = sellClaims;
+        bought = _manager.balanceOf(address(this), uint160(buyToken)) - _flowBuyBase;
+        if (bought > MAX_REDEEM) bought = MAX_REDEEM;
+    }
+
+    function _idle() private view returns (uint256 amount0, uint256 amount1) {
+        if (flow.open) {
+            bool sellToken0 = flow.sellToken0;
+            (uint256 unsold, uint256 bought) = _flowClaims(sellToken0);
+            (amount0, amount1) = sellToken0 ? (unsold, bought) : (bought, unsold);
+        }
+        amount0 += IERC20(token0).balanceOf(address(this));
+        amount1 += IERC20(token1).balanceOf(address(this));
+    }
+
+    function _redeem(Currency currency, uint256 amount) private {
+        if (amount == 0) return;
+        _manager.burn(address(this), currency.toId(), amount);
+        _settle(currency, int128(uint128(amount)));
+    }
+
+    /// @dev Flow fills are measured from this vault's own allowance and claim balances
+    /// and marked against the reference it loaded itself when the order opened. The
+    /// valuation rounds as the hook's per-fill limit test does, so fills that
+    /// passed it sum to a zero loss. Only the flow's own claims are redeemed.
+    function _sweep() private {
+        Flow memory f = flow;
+        (uint256 unsold, uint256 bought) = _flowClaims(f.sellToken0);
+        delete flow;
+        (_flowHeld, _flowBuyBase) = (0, 0);
+        _manager.approve(address(_key.hooks), uint160(f.sellToken0 ? token0 : token1), 0);
+        IVennorHook(address(_key.hooks)).clearOrder();
+        (uint256 redeem0, uint256 redeem1) = f.sellToken0 ? (unsold, bought) : (bought, unsold);
+        _redeem(_key.currency0, redeem0);
+        _redeem(_key.currency1, redeem1);
+        uint256 sold = f.sellStart - unsold;
+        uint256 valueSold = f.sellToken0 ? FullMath.mulDivRoundingUp(sold, f.priceWad, WAD) : sold;
+        uint256 valueBought = f.sellToken0 ? bought : FullMath.mulDiv(bought, f.priceWad, WAD);
+        uint256 loss = valueSold > valueBought ? valueSold - valueBought : 0;
+        (_sweptId, _sweptSold, _sweptBought, _flowLoss) = (f.id, sold, bought, loss);
+        emit FlowClosed(f.id, sold, bought, loss);
+    }
+
+    function _chargeFlowLoss() private {
+        uint256 loss = _flowLoss;
+        uint256 budget = remainingBudgetQuote;
+        remainingBudgetQuote = loss < budget ? budget - loss : 0;
+    }
+
     function _liquidityFor(uint160 price, uint160 lower, uint160 upper) private view returns (uint128) {
         uint256 balance0 = IERC20(token0).balanceOf(address(this));
         uint256 balance1 = IERC20(token1).balanceOf(address(this));
@@ -428,29 +648,40 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
 
     function _checkInventory() private view returns (uint256 totalValue) {
         (uint256 a0, uint256 a1) = totalAssets();
+        totalValue = _checkBase(a0, a1);
+        (uint256 idle0, uint256 idle1) = _idle();
+        if (_value(idle0, idle1) > FullMath.mulDiv(totalValue, _policy.maxIdleBps, BPS)) {
+            revert InventoryLimitExceeded();
+        }
+    }
+
+    function _checkBase(uint256 a0, uint256 a1) private view returns (uint256 totalValue) {
         uint256 baseValue = FullMath.mulDiv(a0, _referencePrice, WAD);
         totalValue = baseValue + a1;
-        uint256 idleValue = _value(IERC20(token0).balanceOf(address(this)), IERC20(token1).balanceOf(address(this)));
         if (
-            totalValue == 0 || idleValue > FullMath.mulDiv(totalValue, _policy.maxIdleBps, BPS)
-                || baseValue < FullMath.mulDivRoundingUp(totalValue, _policy.minBaseValueBps, BPS)
+            totalValue == 0 || baseValue < FullMath.mulDivRoundingUp(totalValue, _policy.minBaseValueBps, BPS)
                 || baseValue > FullMath.mulDiv(totalValue, _policy.maxBaseValueBps, BPS)
         ) revert InventoryLimitExceeded();
     }
 
     function _loadReference() private {
         (uint256 price, int24 referenceTick, uint64 timestamp) = IReferenceOracle(oracle).read();
+        if (!_referenceValid(price, referenceTick, timestamp)) revert InvalidReference();
+        _referencePrice = price;
+        _referenceTick = referenceTick;
+        _referenceTime = timestamp;
+    }
+
+    /// @dev The oracle's value is fresh, within maxSpotDeviation of spot, and coherent with its tick.
+    function _referenceValid(uint256 price, int24 referenceTick, uint64 timestamp) private view returns (bool) {
         (uint160 sqrtPrice, int24 spot,,) = StateLibrary.getSlot0(_manager, PoolId.wrap(poolId));
         if (
             price == 0 || sqrtPrice == 0 || timestamp == 0 || timestamp > block.timestamp
                 || block.timestamp - timestamp > _policy.oracleMaxAge || referenceTick < TickMath.MIN_TICK
                 || referenceTick >= TickMath.MAX_TICK
                 || _abs(int256(spot) - int256(referenceTick)) > uint256(int256(_policy.maxSpotDeviation))
-        ) revert InvalidReference();
-        if (!_coherentPrice(price, referenceTick)) revert InvalidReference();
-        _referencePrice = price;
-        _referenceTick = referenceTick;
-        _referenceTime = timestamp;
+        ) return false;
+        return _coherentPrice(price, referenceTick);
     }
 
     /// @dev Tick bounds use the same atomic token ratio as priceWad. Rounding
@@ -530,5 +761,6 @@ contract StrategyVault is ERC20, ReentrancyGuard, IUnlockCallback, IStrategyVaul
         _referencePrice = 0;
         _referenceTick = 0;
         _referenceTime = 0;
+        if (_sweptId != bytes32(0)) (_sweptId, _sweptSold, _sweptBought, _flowLoss) = (bytes32(0), 0, 0, 0);
     }
 }

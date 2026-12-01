@@ -1,6 +1,7 @@
 """Reconcile completed handler actions with Foundry's independent selector call counts."""
 ACTIONS = ("activate", "swap", "paired", "single", "donate", "transferShares",
-           "cancel", "replay", "partialExit", "finalExit")
+           "cancel", "replay", "partialExit", "finalExit", "openFlow", "flowSwap",
+           "settleFlowSingle", "settleFlowPair", "closeFlow", "exitWithFlow", "pause")
 
 
 def summarize(histories, campaign, config):

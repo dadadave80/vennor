@@ -1,0 +1,13 @@
+{
+  "pool": "WETH/USDC fixture",
+  "startUtc": "2026-11-30T00:00:00Z",
+  "windowSeconds": 3600,
+  "sizeUsdAtReference": 10000,
+  "managementCharges": null,
+  "intervals": [
+    { "start": 0, "end": 900, "buyBps": 18, "sellBps": 22 },
+    { "start": 900, "end": 1800, "buyBps": 14, "sellBps": 31 },
+    { "start": 2400, "end": 3000, "buyBps": 36, "sellBps": 19 },
+    { "start": 3000, "end": 3600, "buyBps": 24, "sellBps": 20 }
+  ]
+}

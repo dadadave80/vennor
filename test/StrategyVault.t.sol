@@ -21,6 +21,7 @@ import {Hooks} from "v4-core/src/libraries/Hooks.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "../src/VennorHook.sol";
 import {VennorTypes} from "../src/VennorTypes.sol";
 import {IReferenceOracle, IStrategyVault} from "../src/interfaces/IStrategyVault.sol";
+import {consentAndActivate, renewConsent} from "./helpers/OpenConsent.sol";
 
 contract VaultTestToken is ERC20 {
     uint8 private immutable _assetDecimals;
@@ -203,8 +204,8 @@ abstract contract StrategyVaultFixture is Test {
         _seed();
         manager.initialize(key, sqrtPrice);
         vm.warp(policy.depositClose);
-        IStrategyVault(address(vaultA)).activate(1);
-        IStrategyVault(address(vaultB)).activate(1);
+        consentAndActivate(vm, vaultA);
+        consentAndActivate(vm, vaultB);
     }
 
     function _advance() internal {
@@ -476,6 +477,7 @@ contract StrategyVaultTest is StrategyVaultFixture {
             new StrategyVault(manager, precisionKey, curatorA, address(executor), referenceOracle, wide, address(this));
         StrategyVault preciseB =
             new StrategyVault(manager, precisionKey, curatorB, address(executor), referenceOracle, wide, address(this));
+        renewConsent(vm, preciseA);
         precisionHook.registerVault(address(preciseA));
         precisionHook.registerVault(address(preciseB));
         precisionHook.seal();

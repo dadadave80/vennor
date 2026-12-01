@@ -18,6 +18,9 @@ import {VennorHook, VENNOR_HOOK_FLAGS} from "../../src/VennorHook.sol";
 import {VennorTypes} from "../../src/VennorTypes.sol";
 import {PairClearinghouse} from "../../src/PairClearinghouse.sol";
 import {IReferenceOracle} from "../../src/interfaces/IStrategyVault.sol";
+import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
+import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
+import {consentAndActivate} from "./OpenConsent.sol";
 
 /// @dev Test assets and an explicitly controlled test oracle. Neither is a
 /// production token or price adapter. Metadata is assigned after address sorting.
@@ -61,12 +64,28 @@ abstract contract NativeFixture is Test {
     address internal investor2 = address(0x2222);
 
     function setUp() public virtual {
+        _setUpActive();
+        _openTrading();
+    }
+
+    /// @dev Both vaults seeded and activated, the oracle fresh, trading not yet open.
+    function _setUpActive() internal {
         _setUpSeeded();
         vm.warp(block.timestamp + 11);
-        vault1.activate(1);
-        vault2.activate(1);
+        consentAndActivate(vm, vault1);
+        consentAndActivate(vm, vault2);
         vm.warp(block.timestamp + 61);
         refFeed.set(QUOTE, currentTick, uint64(block.timestamp));
+    }
+
+    /// @dev The first swap: 1 wei of token0 in, which the pool fee takes whole, so the price does not
+    /// move. It latches trading open, so orders can rest. The next block starts a fresh mark.
+    function _openTrading() internal {
+        PoolSwapTest opener = new PoolSwapTest(core);
+        coin0.mint(address(this), 1);
+        coin0.approve(address(opener), 1);
+        opener.swap(pool, SwapParams(true, -1, TickMath.MIN_SQRT_PRICE + 1), PoolSwapTest.TestSettings(false, false), "");
+        vm.roll(vm.getBlockNumber() + 1);
     }
 
     function _setUpSeeded() internal {
@@ -102,8 +121,8 @@ abstract contract NativeFixture is Test {
             maxIdleBps: 2000, minBaseValueBps: 1500, maxBaseValueBps: 8500,
             maxActionCostBps: 100, sessionBudgetQuote: 1000e6, roundingToleranceQuote: 10
         });
-        vault1 = new StrategyVault(core, pool, curatorAddress(true), address(clearing), refFeed, policy, address(this));
-        vault2 = new StrategyVault(core, pool, curatorAddress(false), address(clearing), refFeed, policy, address(this));
+        vault1 = new StrategyVault(core, pool, curatorAddress(true), address(clearing), refFeed, _mandate(true), address(this));
+        vault2 = new StrategyVault(core, pool, curatorAddress(false), address(clearing), refFeed, _mandate(false), address(this));
         liquidityHook.registerVault(address(vault1));
         liquidityHook.registerVault(address(vault2));
         liquidityHook.seal();
@@ -119,6 +138,11 @@ abstract contract NativeFixture is Test {
         coin1.approve(address(clearing), type(uint256).max);
         vault1.deposit(20 ether, 40_000e6, 1 ether, investor1);
         vault2.deposit(20 ether, 40_000e6, 1 ether, investor2);
+    }
+
+    /// @dev Lets a fixture give one vault a mandate other than `policy`.
+    function _mandate(bool) internal view virtual returns (VennorTypes.Mandate memory) {
+        return policy;
     }
 
     function curatorAddress(bool first) internal view virtual returns (address) {
@@ -147,6 +171,11 @@ abstract contract NativeFixture is Test {
 
     function sign(PairClearinghouse.Intent memory a, uint256 key) internal view returns (bytes memory) {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, clearing.hashIntent(a));
+        return abi.encodePacked(r, s, v);
+    }
+
+    function signFlow(PairClearinghouse.Intent memory a, uint256 key) internal view returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, clearing.hashFlowIntent(a));
         return abi.encodePacked(r, s, v);
     }
 

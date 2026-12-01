@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { type PublicClient } from "viem";
 import { type IntentDomain } from "@vennor/sdk";
+import { hashFlowIntent, hashIntent } from "@vennor/sdk";
 import { approvalTypedData, CuratorApprovalAuthority, type StrategyApproval } from "../src/custody";
 import { verifyCuratorSignature } from "../src/chain";
 import { managerFixture } from "./fixtures";
@@ -81,4 +82,38 @@ test("ERC-1271 validation uses the clearinghouse caller, pinned block, and full 
   expect(await check()).toBe(false);
   result += "ff".repeat(28);
   expect(await check()).toBe(false);
+});
+
+test("a standing approval grants the digest of the primary type being signed", async () => {
+  const owner = privateKeyToAccount(generatePrivateKey());
+  const { snapshot, config } = managerFixture();
+  snapshot.curator = owner.address;
+  const decision = decide(snapshot, config, "3");
+  const block = snapshot.market.block;
+  const domain: IntentDomain = {
+    name: "VennorClearinghouse",
+    version: "1",
+    verifyingContract: snapshot.market.clearinghouse,
+    chainId: BigInt(block.chainId),
+  };
+  const rpc = {
+    getBlock: async () => ({ ...block, number: BigInt(block.number), timestamp: BigInt(block.timestamp) }),
+    getChainId: async () => Number(domain.chainId),
+    call: async () => ({ data: "0x" }),
+  } as unknown as PublicClient;
+  const approval: StrategyApproval = {
+    action: "authorize-rebalance",
+    configHash: config.configHash,
+    curator: owner.address,
+    vault: snapshot.vault,
+    id: hashRecord("local-grant"),
+    notBefore: block.timestamp,
+    expiresAt: snapshot.policy.expiry,
+  };
+  const signature = await owner.signTypedData(approvalTypedData(domain, approval));
+  const authority = new CuratorApprovalAuthority(rpc, domain, async () => ({ config, approval, signature, revoked: false }));
+  expect((await authority.resolve(decision))?.grant.digest).toBe(hashIntent(decision.intent!, domain));
+  expect((await authority.resolve(decision, "FlowIntent"))?.grant.digest).toBe(
+    hashFlowIntent(decision.intent!, domain),
+  );
 });

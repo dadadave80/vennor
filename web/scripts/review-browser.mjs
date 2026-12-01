@@ -91,7 +91,28 @@ try {
       };
     }, { accounts });
     await page.goto(app);
+    await page.getByRole("heading", { name: "Vennor", exact: true }).waitFor();
+    assert(await page.getByRole("img", { name: /Folded cobalt fins/ }).isVisible());
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.getByRole("link", { name: "See how the vaults work", exact: true }).press("Enter");
+    await page.waitForURL(app + "/#how-it-works");
+    const receiptPreview = page.getByRole("figure", { name: /Recorded rebalance/ });
+    assert.deepEqual(await receiptPreview.locator("dd").allTextContents(), ["0.8 WETH", "0.2 WETH"]);
+    assert.equal(await receiptPreview.getByRole("link").getAttribute("href"), "/recordings/index-rehearsal");
+    await page.getByText("See each vault’s outcome").click();
+    await page.getByText("−43.52 USDC", { exact: true }).waitFor();
+    await page.getByRole("link", { name: "Replay a rebalance" }).click();
+    await page.waitForURL(app + "/replay");
+    await page.getByRole("link", { name: "Evidence console", exact: true }).click();
+    await page.waitForURL(app + "/evidence");
+    assert.equal(await page.getByRole("link", { name: "Vennor home" }).getAttribute("href"), "/");
     await page.getByRole("heading", { name: "Recorded execution", exact: true }).waitFor();
+    if (width === 390) {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.getByRole("region", { name: "Recorded vault balances and costs" }).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.setViewportSize({ width, height: 844 });
+    }
     await page.getByRole("combobox", { name: "Recorded transaction" }).selectOption("exit");
     await page.getByText(/This withdrawal followed management/).waitFor();
     await page.getByRole("combobox", { name: "Recorded transaction" }).selectOption("single");
@@ -106,6 +127,7 @@ try {
     await page.getByText("Incomplete comparison · net gain —").waitFor();
     await page.getByRole("button", { name: "Transition", exact: true }).click();
     await page.getByRole("link", { name: /Vault workspace/ }).click();
+    assert.equal(await page.getByRole("link", { name: "Evidence console" }).getAttribute("href"), "/evidence");
     await page.getByRole("button", { name: "Connect wallet" }).click();
     await page.getByText("Request cancelled.", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Connect wallet" }).click();
@@ -147,6 +169,13 @@ try {
       );
       await call("evm_setNextBlockTimestamp", [Number(manifest.vaults[0].policy.depositClose) + 1]);
       await call("evm_mine");
+      await page.evaluate((a) => window.testAccount(a), accounts[1]);
+      await page.getByRole("button", { name: "Curator & solver", exact: true }).click();
+      await page.getByRole("button", { name: "Approve opening for one hour" }).click();
+      await page.getByText(/^Confirmed in block/).waitFor();
+      assert.equal(writes.at(-1).from.toLowerCase(), manifest.vaults[0].curator.toLowerCase());
+      await page.evaluate((a) => window.testAccount(a), accounts[0]);
+      await page.getByRole("button", { name: "Liquidity provider", exact: true }).click();
       await page.getByRole("button", { name: "Refresh", exact: true }).click();
       await page.getByRole("button", { name: "Activate cohort" }).click();
       await until(
@@ -157,8 +186,8 @@ try {
       );
       assert.equal(
         writes.filter((w) => w.hash).length,
-        5,
-        "Expected two approvals, subscription, withdrawal and activation",
+        6,
+        "Expected two approvals, subscription, withdrawal, opening consent and activation",
       );
       const activated = await call("eth_getTransactionReceipt", [writes.at(-1).hash]);
       assert.equal(activated.status, "0x1");

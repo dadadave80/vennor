@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
+/*
+    \\\\         ////
+     \\\\       ////
+      \\\\             ___  _ __  _ __   ___  _ __
+       \\\\   ////    / _ \| '_ \| '_ \ / _ \| '__|
+        \\\\ ////    |  __/| | | | | | | (_) | |
+         \\\\///      \___||_| |_|_| |_|\___/|_|
+          \___/
+*/
+
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -132,7 +142,13 @@ contract VennorFactory is ReentrancyGuard {
         }
         for (uint256 i; i < 2; ++i) {
             StrategyVault vault = vaultDeployer.deploy(
-                _vaultSalt(id, i), manager, key, cfg.curators[i], address(clearinghouse), oracle, cfg.mandates[i]
+                _vaultSalt(id, i),
+                manager,
+                key,
+                cfg.curators[i],
+                address(clearinghouse),
+                _pairOracle(cfg, address(hook)),
+                cfg.mandates[i]
             );
             if (
                 address(vault) != deployment.vaults[i] || vault.policyHash() != deployment.policyHashes[i]
@@ -179,15 +195,23 @@ contract VennorFactory is ReentrancyGuard {
         returns (Deployment memory d, PoolKey memory key)
     {
         if (
-            cfg.manager != manager || cfg.currency0 != currency0 || cfg.currency1 != currency1 || cfg.oracle != oracle
-                || payer == address(0) || cfg.fee > 1_000_000 || cfg.tickSpacing < TickMath.MIN_TICK_SPACING
+            cfg.manager != manager || cfg.currency0 != currency0 || cfg.currency1 != currency1
+                || (address(cfg.oracle) != address(0) && cfg.oracle != oracle) || payer == address(0) || cfg.fee > 1_000_000 || cfg.tickSpacing < TickMath.MIN_TICK_SPACING
                 || cfg.tickSpacing > TickMath.MAX_TICK_SPACING || cfg.initialSqrtPriceX96 < TickMath.MIN_SQRT_PRICE
                 || cfg.initialSqrtPriceX96 >= TickMath.MAX_SQRT_PRICE
         ) revert InvalidConfiguration();
         for (uint256 i; i < 2; ++i) {
+            // A hook-referenced pair needs a fee of at least one tick (100 pips) and caps how far
+            // from its reference a rebalance may install at fee / 100 - 1 ticks. The vault compares
+            // whole ticks, so a cap of c admits a true displacement just under c + 1 ticks, which
+            // stays inside one fee width: the break-even when a new range edge lies between the
+            // reference and the displaced spot. A negative deviation is refused on any pair, as the
+            // vault constructor refuses it.
             if (
                 cfg.curators[i] == address(0) || seeds[i].receiver == address(0) || seeds[i].receiver == address(this)
-                    || seeds[i].amount0 == 0 || seeds[i].amount1 == 0
+                    || seeds[i].amount0 == 0 || seeds[i].amount1 == 0 || cfg.mandates[i].maxSpotDeviation < 0
+                    || (address(cfg.oracle) == address(0)
+                        && (cfg.fee < 100 || cfg.mandates[i].maxSpotDeviation > int24(uint24(cfg.fee / 100)) - 1))
             ) revert InvalidConfiguration();
         }
         bytes32 id =
@@ -201,9 +225,14 @@ contract VennorFactory is ReentrancyGuard {
         for (uint256 i; i < 2; ++i) {
             d.policyHashes[i] = keccak256(abi.encode(cfg.mandates[i]));
             d.vaults[i] = vaultDeployer.predict(
-                _vaultSalt(id, i), manager, key, cfg.curators[i], d.clearinghouse, oracle, cfg.mandates[i]
+                _vaultSalt(id, i), manager, key, cfg.curators[i], d.clearinghouse, _pairOracle(cfg, d.hook), cfg.mandates[i]
             );
         }
+    }
+
+    /// @dev A zero oracle selects the pair's own hook as its price reference.
+    function _pairOracle(PairConfig calldata cfg, address hook) private pure returns (IReferenceOracle) {
+        return address(cfg.oracle) == address(0) ? IReferenceOracle(hook) : cfg.oracle;
     }
 
     function _salt(bytes32 id, bytes32 component) private pure returns (bytes32) {

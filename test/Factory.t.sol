@@ -27,6 +27,7 @@ contract FactoryTest is BaseTest {
     using StateLibrary for IPoolManager;
 
     bytes32 constant BUILD_ID = keccak256("Vennor factory fixture");
+    uint24 constant CAP_DIVISOR = 100;
     IPoolManager core;
     NativeTestToken coin0;
     NativeTestToken coin1;
@@ -278,6 +279,64 @@ contract FactoryTest is BaseTest {
         cfg.currency1 = address(coin0);
         rejectConfig();
         assertEq(coin0.balanceOf(address(this)), 100 ether);
+    }
+
+    function test_zeroOracleWiresTheHookIntoBothVaults() public {
+        cfg.oracle = IReferenceOracle(address(0));
+        cfg.mandates[0].maxSpotDeviation = int24(uint24(cfg.fee / CAP_DIVISOR)) - 1;
+        cfg.mandates[1].maxSpotDeviation = cfg.mandates[0].maxSpotDeviation;
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorFactory.Deployment memory p = factory.predictPair(cfg, seeds, address(this));
+        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(keccak256(abi.encode(d)), keccak256(abi.encode(p)));
+        VennorHook hook = VennorHook(d.hook);
+        assertEq(hook.registeredOracle(), d.hook);
+        assertEq(hook.vaultCount(), 2);
+        assertTrue(hook.isSealed());
+        for (uint256 i; i < 2; ++i) {
+            assertEq(StrategyVault(d.vaults[i]).oracle(), d.hook);
+            assertTrue(hook.registeredVault(d.vaults[i]));
+        }
+        assertEq(address(factory.oracle()), address(oracle), "the factory's own oracle is untouched");
+    }
+
+    /// @dev Amendment 3.1: on a hook-referenced pair neither mandate may let a rebalance install
+    /// further from the reference than the displacement cap, fee / CAP_DIVISOR - 1 ticks.
+    function test_hookReferencedPairCapsTheSpotDeviation() public {
+        cfg.oracle = IReferenceOracle(address(0));
+        int24 cap = int24(uint24(cfg.fee / CAP_DIVISOR)) - 1;
+        for (uint256 i; i < 2; ++i) {
+            cfg.mandates[i].maxSpotDeviation = cap + 1;
+            vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
+            factory.predictPair(cfg, seeds, address(this));
+            rejectConfig();
+            cfg.mandates[i].maxSpotDeviation = cap;
+        }
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(StrategyVault(d.vaults[0]).mandate().maxSpotDeviation, cap);
+        assertEq(StrategyVault(d.vaults[1]).mandate().maxSpotDeviation, cap);
+        assertEq(StrategyVault(d.vaults[0]).oracle(), d.hook);
+    }
+
+    /// @dev On an external-oracle pair maxSpotDeviation keeps its meaning and is not capped.
+    function test_externalOraclePairIsNotCapped() public {
+        cfg.mandates[0].maxSpotDeviation = 600;
+        cfg.mandates[1].maxSpotDeviation = 600;
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(StrategyVault(d.vaults[0]).mandate().maxSpotDeviation, 600);
+        assertEq(StrategyVault(d.vaults[1]).mandate().maxSpotDeviation, 600);
+        assertEq(StrategyVault(d.vaults[1]).oracle(), address(oracle));
+    }
+
+    function test_foreignOracleRejected() public {
+        cfg.oracle = IReferenceOracle(address(core));
+        rejectConfig();
+        cfg.oracle = IReferenceOracle(address(new NativeTestOracle()));
+        rejectConfig();
+        vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
+        factory.predictPair(cfg, seeds, address(this));
     }
 
     function rejectConfig() private {

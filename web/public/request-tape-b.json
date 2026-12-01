@@ -1,0 +1,24 @@
+{
+  "schema": "vennor.overlap-tape.v1",
+  "origin": "synthetic",
+  "observedThroughUtc": "2026-11-01T10:05:00Z",
+  "chainId": "31337",
+  "poolId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "vault": "Birch",
+  "base": "WETH",
+  "quote": "USDC",
+  "requests": [
+    {
+      "id": "B-01", "side": "buy", "sizeWeth": "0.5", "limitUsdcPerWeth": "2001.5",
+      "readyAtUtc": "2026-11-01T10:00:10Z", "expiresAtUtc": "2026-11-01T10:00:45Z"
+    },
+    {
+      "id": "B-02", "side": "buy", "sizeWeth": "0.7", "limitUsdcPerWeth": "2000",
+      "readyAtUtc": "2026-11-01T10:00:25Z", "expiresAtUtc": "2026-11-01T10:01:10Z"
+    },
+    {
+      "id": "B-03", "side": "sell", "sizeWeth": "0.5", "limitUsdcPerWeth": "1980",
+      "readyAtUtc": "2026-11-01T10:02:10Z", "expiresAtUtc": "2026-11-01T10:02:30Z"
+    }
+  ]
+}

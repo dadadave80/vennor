@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type EIP1193Provider, formatEther, type Hash } from "viem";
 import type { WorkspaceDeployment } from "@/lib/deployment";
-import { openSession, walletMessage, type WorkspaceSession } from "@/lib/client";
+import { openSession, referenceLabel, walletMessage, type WorkspaceSession } from "@/lib/client";
 import { LPPanel } from "./lp-panel";
 import { CuratorPanel } from "./curator-panel";
 import { ActivityPanel } from "./activity-panel";
+import { AppHeader } from "./app-header";
 type Tx = { hash: Hash; state: string; fee?: string; block?: string; anchor: Hash };
 const short = (s: string) => s.slice(0, 8) + "…" + s.slice(-6);
 const roles = ["Liquidity provider", "Curator & solver", "Activity"] as const;
@@ -82,15 +83,7 @@ export function Workspace({ configuration }: { configuration: WorkspaceDeploymen
   return (
     <>
       <a className="skip-link" href="#workspace">Skip to vault workspace</a>
-      <header className="app-header">
-        <div className="header-inner desk-header">
-          <a href="/" className="wordmark">Vennor</a>
-          <nav aria-label="Application">
-            <a href="/">Recorded execution</a>
-            <a aria-current="page" href="/workspace">Vault workspace</a>
-          </nav>
-        </div>
-      </header>
+      <AppHeader current="/workspace" />
       <main id="workspace" className="main-shell desk">
         <div className="desk-title">
           <div>
@@ -145,6 +138,8 @@ export function Workspace({ configuration }: { configuration: WorkspaceDeploymen
                   <dd>{configuration.environment}</dd>
                   <dt>Network</dt>
                   <dd>Chain {d.chainId}</dd>
+                  <dt>Price reference</dt>
+                  <dd>{referenceLabel(d)}</dd>
                   <dt>Deployment</dt>
                   <dd>{session ? "Verified on wallet network" : "Awaiting wallet verification"}</dd>
                 </dl>

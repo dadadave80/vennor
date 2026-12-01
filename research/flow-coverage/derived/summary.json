@@ -1,0 +1,2856 @@
+{
+ "config": {
+  "chainId": 1,
+  "fromBlock": 26314000,
+  "toBlock": 26530000,
+  "windowsMinutes": [
+   1,
+   5,
+   30,
+   60
+  ]
+ },
+ "pools": {
+  "usdc-weth-500": {
+   "pool": "usdc-weth-500",
+   "candidateTxOwnerRows": {
+    "rebalance": 165,
+    "same_ranges": 102,
+    "excluded_owner": 42,
+    "mint_before_burn": 2
+   },
+   "rebalances": 165,
+   "rebalancesByLegSource": {
+    "same_pool": 83,
+    "implied": 25,
+    "v3_route": 33,
+    "none": 24
+   },
+   "noLegButOppositeSignedInventory": 2,
+   "managers": 32,
+   "managersWithLegs": 31,
+   "legs": {
+    "count": 141,
+    "totalUsd": 804056.788151413,
+    "sellWeth": {
+     "count": 106,
+     "usd": 558316.6110786977
+    },
+    "buyWeth": {
+     "count": 35,
+     "usd": 245740.1770727152
+    },
+    "usdQuantiles": {
+     "min": 0.11377624747447332,
+     "p25": 245.8187759570753,
+     "p50": 1696.2886426730165,
+     "p75": 13019.112051970877,
+     "p90": 16286.135736082075,
+     "max": 20071.86556
+    },
+    "usdMean": 5702.530412421369
+   },
+   "byManager": {
+    "Revert": {
+     "rebalances": 74,
+     "legs": 74,
+     "usd": 765501.5376673195,
+     "class": "automation contract"
+    },
+    "Beefy CLM": {
+     "rebalances": 19,
+     "legs": 7,
+     "usd": 77.1835984168606,
+     "class": "direct vault"
+    },
+    "WADZ CLM": {
+     "rebalances": 11,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "direct vault"
+    },
+    "0x87244c67ea2d349054b5124564dd224989e16903": {
+     "rebalances": 7,
+     "legs": 6,
+     "usd": 26.637796821991277,
+     "class": "automation contract"
+    },
+    "0x143776de0248246cf4c3e4d8a7cbd065c5d5528c": {
+     "rebalances": 6,
+     "legs": 6,
+     "usd": 1951.8582698953885,
+     "class": "user via position manager"
+    },
+    "0xecc29c2a25a25be1ee98c36bdf31a1885061db68": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 1969.4191074525206,
+     "class": "user via position manager"
+    },
+    "0x13178b5e07cfe0d7552d15cd6165176db40c6c56": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 1300.7153199501588,
+     "class": "user via position manager"
+    },
+    "0xcf4a342aeb5f8dac2224ecf3383ddf4dc02fb8dc": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 800.199352,
+     "class": "user via position manager"
+    },
+    "0x2e475ce8090f0d92d699cde4eebb370fa5f91438": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 1247.5608360500205,
+     "class": "user via position manager"
+    },
+    "0x0fb6e8ecd8ca55c79122f4e114fb46afe1924089": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 268.99170024517997,
+     "class": "automation contract"
+    },
+    "0x41c06906435e9f072ef6fd8e463dd84cc6c28dff": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 325.1785115693248,
+     "class": "automation contract"
+    },
+    "0x6ed60864fb8fb610a65af5d16cef272548bc64d6": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 8200.000892025504,
+     "class": "automation contract"
+    },
+    "0x2be250612790d1df5ebfea46c2346654cd7a0afa": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 0.5386752474744733,
+     "class": "user via position manager"
+    },
+    "0x347fa1c6e1ada4e7f240acf44e6fef0498843186": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 68.47223767035857,
+     "class": "user via position manager"
+    },
+    "0x1d0f6d7ebf2c4717b80962710135919ccdb59ae3": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 454.50704322112585,
+     "class": "user via position manager"
+    },
+    "0x80f60eb11d6ddc3c720fa16487fb1cf6f6ede16d": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 737.5026125160364,
+     "class": "user via position manager"
+    },
+    "0x27d5b5a907654df396bbbe4979f868e76786001a": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 830.1337599720356,
+     "class": "automation contract"
+    },
+    "0x3bdde5eeb969c7bc0a7f1b8869fcd2f291aaedc6": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 2589.1285640000006,
+     "class": "automation contract"
+    },
+    "0xdb9b1e94b5b69df7e401ddbede43491141047db3": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 302.5174191915484,
+     "class": "automation contract"
+    },
+    "0xa3bf25d7cd2e12e272c5e35ee22758ebe59c9a65": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 49.354589000000004,
+     "class": "user via position manager"
+    },
+    "0xa3bf5f7428f0d01c43b9a3da21fae233163bf8fe": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 324.346441,
+     "class": "user via position manager"
+    },
+    "0x1bdc9e7a6a76b268c3163351ed317b1261534004": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 202.53008774973387,
+     "class": "user via position manager"
+    },
+    "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 4815.181452483297,
+     "class": "user via position manager"
+    },
+    "0xbaf34cb5c5bb2bd85824ceaca19705b3542c260c": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 1453.9891450000002,
+     "class": "user via position manager"
+    },
+    "0xf77d1145d1a5140e07e59e31831e611dcd25ef18": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 10.752029067887193,
+     "class": "user via position manager"
+    },
+    "0x371d98623613ef5e9bb04014b999e2b7da4d3739": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 6671.562175823694,
+     "class": "user via position manager"
+    },
+    "0xb6af32c435d494616b8c88e29db6c76ca46e5229": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 202.01578577240855,
+     "class": "user via position manager"
+    },
+    "0x7a92181a906b927c536f282cb511fc9b577fd073": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 12.438637311737644,
+     "class": "user via position manager"
+    },
+    "0x0fcee23b472f29322d31dc77dddec09ed3538477": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 28.155447502938813,
+     "class": "user via position manager"
+    },
+    "0x830f9ea4727300f3a6fbf472c5eb8fabac997049": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 2678.602442,
+     "class": "user via position manager"
+    },
+    "0xbed90928fafa80223231121ab110ca7470046440": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 254.73954513608118,
+     "class": "user via position manager"
+    },
+    "0x0e4ef3554d2934db0dee8b757b78616277a6cfbf": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 701.03701,
+     "class": "user via position manager"
+    }
+   },
+   "byClass": {
+    "automation contract": {
+     "managers": 8,
+     "rebalances": 92,
+     "legs": 91,
+     "usd": 778044.1263111451
+    },
+    "user via position manager": {
+     "managers": 22,
+     "rebalances": 43,
+     "legs": 43,
+     "usd": 25935.47824185087
+    },
+    "direct vault": {
+     "managers": 2,
+     "rebalances": 30,
+     "legs": 7,
+     "usd": 77.1835984168606
+    }
+   },
+   "mintedShareOfActiveLiquidityLegBearing": {
+    "n": 141,
+    "p50": 0.0007670822474565446,
+    "p90": 0.03118890432769415,
+    "max": 0.049337557490739516
+   },
+   "mintedShareOfActiveLiquidityAllRebalances": {
+    "n": 165,
+    "p50": 0.0007253545939494888,
+    "p90": 0.020016207096849793,
+    "max": 0.049337557490739516
+   },
+   "largestManagerShareOfLegUsd": 0.9520490952228202,
+   "legsWithFullWindow": 141,
+   "publicSwapsInTape": 181444,
+   "flow": {
+    "1": {
+     "partialShare": 0.8793448927634135,
+     "partialShareNetOfOwnLeg": 0.7846534993240145,
+     "partialSharePreWindowPlacebo": 0.6445141946996918,
+     "allOrNothingShare": 0.7871338006482181,
+     "legsFullyCovered": 116,
+     "legsFullyCoveredNet": 107,
+     "legsAllOrNothing": 112,
+     "partialShareSharedCapacity": 0.8793448927634139
+    },
+    "5": {
+     "partialShare": 0.9994612759027505,
+     "partialShareNetOfOwnLeg": 0.9994612759027505,
+     "partialSharePreWindowPlacebo": 0.9234354034931478,
+     "allOrNothingShare": 0.9815995967299563,
+     "legsFullyCovered": 138,
+     "legsFullyCoveredNet": 138,
+     "legsAllOrNothing": 137,
+     "partialShareSharedCapacity": 0.9994612759027506
+    },
+    "30": {
+     "partialShare": 1.0,
+     "partialShareNetOfOwnLeg": 1.0,
+     "partialSharePreWindowPlacebo": 1.0,
+     "allOrNothingShare": 1.0,
+     "legsFullyCovered": 141,
+     "legsFullyCoveredNet": 141,
+     "legsAllOrNothing": 141,
+     "partialShareSharedCapacity": 1.0
+    },
+    "60": {
+     "partialShare": 1.0,
+     "partialShareNetOfOwnLeg": 1.0,
+     "partialSharePreWindowPlacebo": 1.0,
+     "allOrNothingShare": 1.0,
+     "legsFullyCovered": 141,
+     "legsFullyCoveredNet": 141,
+     "legsAllOrNothing": 141,
+     "partialShareSharedCapacity": 1.0
+    }
+   },
+   "ttfSeconds": {
+    "filled": 141,
+    "censored": 0,
+    "p25": 12.0,
+    "p50": 24.0,
+    "p75": 60.0,
+    "p90": 108.0,
+    "p99": 434.3999999999995,
+    "max": 504
+   },
+   "ttfNetSeconds": {
+    "filled": 141,
+    "censored": 0,
+    "p25": 12.0,
+    "p50": 36.0,
+    "p75": 60.0,
+    "p90": 120.0,
+    "p99": 434.3999999999995,
+    "max": 504
+   },
+   "peer": {
+    "1": {
+     "share": 0.0,
+     "legsWithMatch": 0,
+     "legs": 141,
+     "matchedUsd": 0.0,
+     "totalUsd": 804056.788151413
+    },
+    "5": {
+     "share": 1.2144017865267047e-05,
+     "legsWithMatch": 2,
+     "legs": 141,
+     "matchedUsd": 9.76448,
+     "totalUsd": 804056.788151413
+    },
+    "30": {
+     "share": 2.7172458863547006e-05,
+     "legsWithMatch": 4,
+     "legs": 141,
+     "matchedUsd": 21.8482,
+     "totalUsd": 804056.788151413
+    },
+    "60": {
+     "share": 6.39728727889167e-05,
+     "legsWithMatch": 8,
+     "legs": 141,
+     "matchedUsd": 51.437822623475284,
+     "totalUsd": 804056.788151413
+    }
+   },
+   "peerAnyManager": {
+    "1": {
+     "share": 7.24317911855042e-05,
+     "legsWithMatch": 2,
+     "legs": 141,
+     "matchedUsd": 58.23927338067033,
+     "totalUsd": 804056.788151413
+    },
+    "5": {
+     "share": 8.457580905077125e-05,
+     "legsWithMatch": 4,
+     "legs": 141,
+     "matchedUsd": 68.00375338067033,
+     "totalUsd": 804056.788151413
+    },
+    "30": {
+     "share": 9.960425004905121e-05,
+     "legsWithMatch": 6,
+     "legs": 141,
+     "matchedUsd": 80.08747338067033,
+     "totalUsd": 804056.788151413
+    },
+    "60": {
+     "share": 0.03517717215092029,
+     "legsWithMatch": 15,
+     "legs": 141,
+     "matchedUsd": 28284.4440559183,
+     "totalUsd": 804056.788151413
+    }
+   },
+   "peerDirectionCeiling": 0.6112507989334692,
+   "legUsdBySource": {
+    "same_pool": 763169.6720965116,
+    "v3_route": 27207.988363186163,
+    "implied": 13679.127691715175
+   },
+   "flowUnweightedMean": {
+    "1": 0.8471267417728705,
+    "5": 0.9823416311965799,
+    "30": 1.0,
+    "60": 1.0
+   },
+   "peerPairsAt60": [
+    {
+     "dtSeconds": 132,
+     "usd": 4.88224,
+     "a": "0x0f9e68e313637b3deec2714350c4b30e55a43ef46e7c3b03af729ce39ee824d9",
+     "b": "0x2295434dde09c74578b2f14ed0e60aac552ae396ba5346da1eafaef81254ffaa",
+     "managers": [
+      "Revert",
+      "Beefy CLM"
+     ]
+    },
+    {
+     "dtSeconds": 1776,
+     "usd": 6.04186,
+     "a": "0x99aeacc1fba10748088b28ddc93243d91c41139c44ad2bbf5362f42d4c9fd05b",
+     "b": "0xb11124c5dfc463a3a332e6b36b299529ffcd5c06a95799864f118677888c97d5",
+     "managers": [
+      "0xcf4a342aeb5f8dac2224ecf3383ddf4dc02fb8dc",
+      "Beefy CLM"
+     ]
+    },
+    {
+     "dtSeconds": 2112,
+     "usd": 12.438637311737644,
+     "a": "0x364d37e332c7f54e9ef19dd7997c587d860f1ae300c2ffe1a67c7fa12daad869",
+     "b": "0xb630b1e8e872df96e6e05d74f251a1d8c41960cef6d3dee021199e288fbfa4e8",
+     "managers": [
+      "Revert",
+      "0x7a92181a906b927c536f282cb511fc9b577fd073"
+     ]
+    },
+    {
+     "dtSeconds": 3420,
+     "usd": 2.356174,
+     "a": "0x47929d55f13db3128320c9f89bf1aa232204c54228c2cb8375e0dace6e31f235",
+     "b": "0x8dd6ee9fc4b81abc0b502d40feb1ea92f2f95b9498a0f3171605fd44b973efd8",
+     "managers": [
+      "Beefy CLM",
+      "0x41c06906435e9f072ef6fd8e463dd84cc6c28dff"
+     ]
+    }
+   ],
+   "cost": {
+    "same_pool": {
+     "reference": "own pool mid before the swap",
+     "legs": 83,
+     "usd": 763169.6720965116,
+     "costUsd": 497.1287895607735,
+     "notionalWeightedBps": 6.51400085376959,
+     "medianBps": 5.814434648521161,
+     "p90Bps": 8.340982752334636,
+     "maxBps": 9.888544818160705,
+     "minBps": 5.000530008534287
+    },
+    "v3_route": {
+     "reference": "USDC/WETH 0.05% pool mid before the tx",
+     "legs": 33,
+     "usd": 27207.988363186163,
+     "costUsd": 100.07875332511948,
+     "notionalWeightedBps": 36.78285656007237,
+     "medianBps": 0.8020564980881772,
+     "p90Bps": 13.319900520091473,
+     "maxBps": 104.81484717289158,
+     "minBps": -5.6373244957264035
+    }
+   },
+   "impliedMethodCheck": {
+    "exactLegsWithPositiveImplied": 109,
+    "exactLegs": 116,
+    "ratioP10": 0.9674587032253197,
+    "ratioP50": 0.9970028339143874,
+    "ratioP90": 0.999494851354837
+   },
+   "poolSwapVolumeUsd": 3150608019.917481,
+   "legUsdShareOfPoolVolume": 0.0002552068626336044,
+   "window": {
+    "firstBlockWithPoolLog": 26314003,
+    "lastBlockWithPoolLog": 26529998,
+    "fromUtc": "2026-10-31T16:41:23Z",
+    "toUtc": "2026-11-30T18:50:11Z",
+    "days": 30.089444444444446,
+    "swapLogs": 182359
+   }
+  },
+  "weth-usdt-3000": {
+   "pool": "weth-usdt-3000",
+   "candidateTxOwnerRows": {
+    "rebalance": 654,
+    "same_ranges": 99,
+    "mint_before_burn": 1
+   },
+   "rebalances": 654,
+   "rebalancesByLegSource": {
+    "none": 240,
+    "implied": 282,
+    "v3_route": 116,
+    "same_pool": 16
+   },
+   "noLegButOppositeSignedInventory": 6,
+   "managers": 72,
+   "managersWithLegs": 67,
+   "legs": {
+    "count": 414,
+    "totalUsd": 728689.4438683728,
+    "sellWeth": {
+     "count": 325,
+     "usd": 483512.64311492175
+    },
+    "buyWeth": {
+     "count": 89,
+     "usd": 245176.800753451
+    },
+    "usdQuantiles": {
+     "min": 0.013730780129723263,
+     "p25": 152.92651016644248,
+     "p50": 623.2332922247588,
+     "p75": 1289.7531248749224,
+     "p90": 3108.9104364000004,
+     "max": 40723.29993999999
+    },
+    "usdMean": 1760.1194296337508
+   },
+   "byManager": {
+    "Sickle Automation": {
+     "rebalances": 192,
+     "legs": 192,
+     "usd": 212134.29237476783,
+     "class": "automation contract"
+    },
+    "Proxy vault 0x264a": {
+     "rebalances": 156,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "direct vault"
+    },
+    "0x8ca7898b13947b84e75707b7c56384ee751efafa": {
+     "rebalances": 52,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "user via position manager"
+    },
+    "OwnedStorageProxy 0xd2d1": {
+     "rebalances": 24,
+     "legs": 16,
+     "usd": 10127.753830581125,
+     "class": "automation contract"
+    },
+    "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a": {
+     "rebalances": 23,
+     "legs": 23,
+     "usd": 21608.43900046975,
+     "class": "user via position manager"
+    },
+    "Revert": {
+     "rebalances": 20,
+     "legs": 20,
+     "usd": 31845.821040565057,
+     "class": "automation contract"
+    },
+    "0xdfc1666d2753195eb3ce1b897209ff8275afa289": {
+     "rebalances": 13,
+     "legs": 13,
+     "usd": 1113.3873266615226,
+     "class": "automation contract"
+    },
+    "Beefy CLM": {
+     "rebalances": 12,
+     "legs": 3,
+     "usd": 11.72856,
+     "class": "direct vault"
+    },
+    "0x2d44d186273118b984f84aed78cb461e69d87fbd": {
+     "rebalances": 9,
+     "legs": 8,
+     "usd": 1095.0979309756153,
+     "class": "user via position manager"
+    },
+    "WADZ CLM": {
+     "rebalances": 8,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "direct vault"
+    },
+    "0xc1a5e91dcae5b689db63d989ad4d0bc258ce4237": {
+     "rebalances": 8,
+     "legs": 8,
+     "usd": 1803.6883406507009,
+     "class": "automation contract"
+    },
+    "0xf968a5de2019de1f0a8f53758dd137ae5c9efbc9": {
+     "rebalances": 7,
+     "legs": 7,
+     "usd": 175482.15895488596,
+     "class": "user via position manager"
+    },
+    "0x544d7e998072d0735f8718f6c25a946db7a4f2ed": {
+     "rebalances": 6,
+     "legs": 6,
+     "usd": 5227.899711417786,
+     "class": "user via position manager"
+    },
+    "0x9eabf19fb43df36a961739e86fb5a684526fe61d": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 6565.214418,
+     "class": "user via position manager"
+    },
+    "0xe62a42a7faedc049652b5391c6b5ce89c308a2a8": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 472.82982336280566,
+     "class": "automation contract"
+    },
+    "UniCLStrat": {
+     "rebalances": 5,
+     "legs": 3,
+     "usd": 4306.556790999987,
+     "class": "direct vault"
+    },
+    "0x16e80a318730c4980987fe4b0bd245b844bcec5c": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 416.13161655071076,
+     "class": "user via position manager"
+    },
+    "0x4c81c20b3c1dd9ecc262b81ec93341e38b9a69c3": {
+     "rebalances": 4,
+     "legs": 4,
+     "usd": 12704.541076078465,
+     "class": "user via position manager"
+    },
+    "0xe09568554ba1820af4cf5dbacbc4db1575167452": {
+     "rebalances": 4,
+     "legs": 4,
+     "usd": 13047.909403000001,
+     "class": "user via position manager"
+    },
+    "0xf8e9babafd2da6c21ac0dabe9f516f8c138ac6cf": {
+     "rebalances": 4,
+     "legs": 4,
+     "usd": 4.501870819583189,
+     "class": "user via position manager"
+    },
+    "0x2f79722c11741f6966363f77ca1d9c71c6531170": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 234.8048781650513,
+     "class": "user via position manager"
+    },
+    "0x71f4b3d2f93fb843086c0d67ced8c96f74fecdf1": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 1130.373896,
+     "class": "automation contract"
+    },
+    "0x7228cb0a10aef7e09e4f43b418fbd8f410a9b360": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 52785.11128670855,
+     "class": "user via position manager"
+    },
+    "0xd9bec57a58a508feae299c6677e0a0491e7757f3": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 6058.771946348763,
+     "class": "user via position manager"
+    },
+    "0x64900f8561c3edec577a6ab8199885bfff087d50": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 30.55559590312876,
+     "class": "user via position manager"
+    },
+    "0x5e33f6b314c81815054a4ff004d548338287bdb9": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 2392.332114,
+     "class": "automation contract"
+    },
+    "0xa2f26f9af78781f52b00609e70dc124640128c3a": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 933.870685,
+     "class": "user via position manager"
+    },
+    "0x1676ff4279f035170bf2ebff92f8b64d1925637d": {
+     "rebalances": 3,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "automation contract"
+    },
+    "0x83e995ec43fffc6082faa33eaf68a888f89fb0be": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 143.3687337707901,
+     "class": "user via position manager"
+    },
+    "0x95719729e13b093f546544b1e7028639829ef357": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 68945.15240624013,
+     "class": "user via position manager"
+    },
+    "0x0fb6e8ecd8ca55c79122f4e114fb46afe1924089": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 323.39600889316273,
+     "class": "automation contract"
+    },
+    "0xb2b9038cd9f4dece5655a8fa42140e11995bdc50": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 6712.788718999999,
+     "class": "automation contract"
+    },
+    "0xb62b279a162b604503bb0441c93906813c8c6361": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 170.80129100000002,
+     "class": "user via position manager"
+    },
+    "0xb89a10d92ba349a0b1a36c16f7708780110cadce": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 228.84965732934214,
+     "class": "user via position manager"
+    },
+    "0x72691247c848177f9cf13f7c3594ad0634981c8d": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 3294.515808704864,
+     "class": "user via position manager"
+    },
+    "0x0cae9a87475de092b0917a9896769045923bd5e0": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 173.42514837216686,
+     "class": "user via position manager"
+    },
+    "0xa3a179230115bf7e62709c4570ef323727c2a958": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 491.90833399999997,
+     "class": "user via position manager"
+    },
+    "0xcfb998ae2a742372d6304e4dbe77910f11cd2a25": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 2507.4275303324757,
+     "class": "user via position manager"
+    },
+    "0x952c6fcae432c0f98bfcf6180f5d75165f0e0ea7": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 9140.985689,
+     "class": "automation contract"
+    },
+    "0x27d5b5a907654df396bbbe4979f868e76786001a": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 74.68580661603298,
+     "class": "automation contract"
+    },
+    "0xd4bad723ceac8ba2d71fd47f9c8159c7ade08809": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 8.15595,
+     "class": "user via position manager"
+    },
+    "0xe779db1308007ab5638ba9ff5cc6796ee59e495a": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 3987.5682430000006,
+     "class": "user via position manager"
+    },
+    "0x90fdcd443f7323220c6fa9da95dabe533aed312d": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 108.64708099999999,
+     "class": "user via position manager"
+    },
+    "0x4edee4c4bbfaefa294bcf61d7c45f72dcc47b141": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 12156.857806,
+     "class": "automation contract"
+    },
+    "0x8b6043301952ef7c68f7117f2f0f485c644ed7dd": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 680.858771122679,
+     "class": "user via position manager"
+    },
+    "0xc7bae85d029efc685be5569e85b2bb2acdf6135a": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 87.799727,
+     "class": "user via position manager"
+    },
+    "0x16d1ffe4f8a5d957f8b3935658b86a4322b6914b": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 48.06858630227502,
+     "class": "user via position manager"
+    },
+    "0x028d5ffc7fe4d81e18b9b971fcb3891391532d7c": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 126.41699184810984,
+     "class": "user via position manager"
+    },
+    "0x94bb80230de02d34d2afb4fa8f8d7781985afb35": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 767.4251397050168,
+     "class": "user via position manager"
+    },
+    "0xf3dcf08ddce36387f176b9cfc56561287cfca6c6": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 473.1647295524331,
+     "class": "automation contract"
+    },
+    "0x6e0066ef300b00baff798e946380e94c2206abbf": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 4.412515999999999,
+     "class": "user via position manager"
+    },
+    "0xd43125ce80944f227d674fdef6d75bb3487cd72c": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 7.604361,
+     "class": "user via position manager"
+    },
+    "0x87f8589c5d22b4027d13fddf19c55714516a8e8d": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 678.431899,
+     "class": "user via position manager"
+    },
+    "0x6fca0e048362ef9d1b8fff0a9baa7a0088199486": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 291.65826699999997,
+     "class": "user via position manager"
+    },
+    "0xf5bc6160fa70fa21f5fafefd93d9455312f6cf25": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 20.054676999999998,
+     "class": "user via position manager"
+    },
+    "0x729bd07f8658cdc780a891d7c61262295568230e": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 1030.353981,
+     "class": "user via position manager"
+    },
+    "0xe5f4b5bffc08d90e3cd2cf3bdd7b24310645c9c8": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 81.53773000000001,
+     "class": "user via position manager"
+    },
+    "0x96a1909430e794356f09fd3024da685bf530942e": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 33.798666252412275,
+     "class": "user via position manager"
+    },
+    "0xc0f7c3f17e243703f93d810de804812e715f56f9": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 4.485931,
+     "class": "user via position manager"
+    },
+    "0x85798829ad7c4e5e3b1a0e632736bdf04f05c649": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 58.761751,
+     "class": "user via position manager"
+    },
+    "0x52cb8b57d8e90218a4c47d4261122087d1083241": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 29.151284,
+     "class": "user via position manager"
+    },
+    "0xec844ec5f9e8ac33e2c251d1f62c622d43e24d71": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 903.7442602920544,
+     "class": "user via position manager"
+    },
+    "0xb4ee8f08a6ca9192ea176eda4f839ff4eb6f6136": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 10781.967653,
+     "class": "automation contract"
+    },
+    "0x26c121f897eb4fc0c9fc4b0321ff5a36815bc794": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 0.432886,
+     "class": "user via position manager"
+    },
+    "0x302812f3922ccbd14f48e9ea0e8c8bec0a4db358": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 706.469659,
+     "class": "user via position manager"
+    },
+    "0x0f13745b77ca953cbdaf50b6dfd03cf24699e583": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 14.387770999999999,
+     "class": "user via position manager"
+    },
+    "0x8facd5bc702da642da00156d7da5b95edef180b2": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 7.096304000000001,
+     "class": "user via position manager"
+    },
+    "0xd050536f4292169f5b4972453d50e05cd87e072c": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 40723.29993999999,
+     "class": "automation contract"
+    },
+    "0x357302cfa42723160f2e1f2bac6637df50d90bcb": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 1123.8122853018847,
+     "class": "user via position manager"
+    },
+    "0x44efc58781fd7e111d30f59fff5ebf39711c85a6": {
+     "rebalances": 1,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "user via position manager"
+    },
+    "0x55734df99a3e5e1aeba1a5d21aeea8696ce7afec": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 1.9276850445758698,
+     "class": "user via position manager"
+    },
+    "0x10223890f6a0731129fd044df1677fd746fb0a59": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 0.013730780129723263,
+     "class": "automation contract"
+    }
+   },
+   "byClass": {
+    "direct vault": {
+     "managers": 4,
+     "rebalances": 181,
+     "legs": 6,
+     "usd": 4318.285350999987
+    },
+    "automation contract": {
+     "managers": 18,
+     "rebalances": 287,
+     "legs": 276,
+     "usd": 341407.63882943074
+    },
+    "user via position manager": {
+     "managers": 50,
+     "rebalances": 186,
+     "legs": 132,
+     "usd": 382963.5196879422
+    }
+   },
+   "mintedShareOfActiveLiquidityLegBearing": {
+    "n": 414,
+    "p50": 0.0005131312926209776,
+    "p90": 0.0019640979307714262,
+    "max": 0.007267848805395134
+   },
+   "mintedShareOfActiveLiquidityAllRebalances": {
+    "n": 654,
+    "p50": 7.43069670886972e-05,
+    "p90": 0.0016828800640815212,
+    "max": 0.007267848805395134
+   },
+   "largestManagerShareOfLegUsd": 0.2911175592837143,
+   "legsWithFullWindow": 414,
+   "publicSwapsInTape": 23391,
+   "flow": {
+    "1": {
+     "partialShare": 0.16142384710545446,
+     "partialShareNetOfOwnLeg": 0.16142128673449574,
+     "partialSharePreWindowPlacebo": 0.07635668030733274,
+     "allOrNothingShare": 0.1585400416382838,
+     "legsFullyCovered": 58,
+     "legsFullyCoveredNet": 58,
+     "legsAllOrNothing": 58,
+     "partialShareSharedCapacity": 0.16111004486438768
+    },
+    "5": {
+     "partialShare": 0.37578537524480987,
+     "partialShareNetOfOwnLeg": 0.3755685985892279,
+     "partialSharePreWindowPlacebo": 0.2654246234608612,
+     "allOrNothingShare": 0.3345221821964659,
+     "legsFullyCovered": 139,
+     "legsFullyCoveredNet": 139,
+     "legsAllOrNothing": 138,
+     "partialShareSharedCapacity": 0.3492926338007427
+    },
+    "30": {
+     "partialShare": 0.8206090959636495,
+     "partialShareNetOfOwnLeg": 0.8205819210239965,
+     "partialSharePreWindowPlacebo": 0.7465864292943377,
+     "allOrNothingShare": 0.8143684056474159,
+     "legsFullyCovered": 310,
+     "legsFullyCoveredNet": 310,
+     "legsAllOrNothing": 309,
+     "partialShareSharedCapacity": 0.7520419856042401
+    },
+    "60": {
+     "partialShare": 0.8882924232289139,
+     "partialShareNetOfOwnLeg": 0.8882803317683298,
+     "partialSharePreWindowPlacebo": 0.9064433924672668,
+     "allOrNothingShare": 0.8858633834784219,
+     "legsFullyCovered": 375,
+     "legsFullyCoveredNet": 375,
+     "legsAllOrNothing": 374,
+     "partialShareSharedCapacity": 0.8871077341796471
+    }
+   },
+   "ttfSeconds": {
+    "filled": 414,
+    "censored": 0,
+    "p25": 195.0,
+    "p50": 642.0,
+    "p75": 1806.0,
+    "p90": 3260.3999999999987,
+    "p99": 10840.320000000007,
+    "max": 14148
+   },
+   "ttfNetSeconds": {
+    "filled": 414,
+    "censored": 0,
+    "p25": 195.0,
+    "p50": 642.0,
+    "p75": 1806.0,
+    "p90": 3260.3999999999987,
+    "p99": 10840.320000000007,
+    "max": 14148
+   },
+   "peer": {
+    "1": {
+     "share": 0.0,
+     "legsWithMatch": 0,
+     "legs": 414,
+     "matchedUsd": 0.0,
+     "totalUsd": 728689.4438683728
+    },
+    "5": {
+     "share": 0.0001630194659735702,
+     "legsWithMatch": 2,
+     "legs": 414,
+     "matchedUsd": 118.790564,
+     "totalUsd": 728689.4438683728
+    },
+    "30": {
+     "share": 0.01683581299527929,
+     "legsWithMatch": 22,
+     "legs": 414,
+     "matchedUsd": 12268.07920860199,
+     "totalUsd": 728689.4438683728
+    },
+    "60": {
+     "share": 0.03386948739015335,
+     "legsWithMatch": 49,
+     "legs": 414,
+     "matchedUsd": 24680.337930437712,
+     "totalUsd": 728689.4438683728
+    }
+   },
+   "peerAnyManager": {
+    "1": {
+     "share": 0.0021900754079464744,
+     "legsWithMatch": 4,
+     "legs": 414,
+     "matchedUsd": 1595.884831046316,
+     "totalUsd": 728689.4438683728
+    },
+    "5": {
+     "share": 0.003530226984621376,
+     "legsWithMatch": 7,
+     "legs": 414,
+     "matchedUsd": 2572.4391381528735,
+     "totalUsd": 728689.4438683728
+    },
+    "30": {
+     "share": 0.046364712866964045,
+     "legsWithMatch": 47,
+     "legs": 414,
+     "matchedUsd": 33785.47683414482,
+     "totalUsd": 728689.4438683728
+    },
+    "60": {
+     "share": 0.07869519201756708,
+     "legsWithMatch": 86,
+     "legs": 414,
+     "matchedUsd": 57344.35570639577,
+     "totalUsd": 728689.4438683728
+    }
+   },
+   "peerDirectionCeiling": 0.6729253533628481,
+   "legUsdBySource": {
+    "same_pool": 23607.769766122252,
+    "v3_route": 65724.11324679952,
+    "implied": 639357.560855451
+   },
+   "flowUnweightedMean": {
+    "1": 0.14825806897748245,
+    "5": 0.35414908637614856,
+    "30": 0.7777933290632898,
+    "60": 0.9231993613468246
+   },
+   "peerPairsAt60": [
+    {
+     "dtSeconds": 180,
+     "usd": 59.395282,
+     "a": "0x5cfc42cd5399d375c8ed5172ff6e5f2e4104c5588ea64b8774a25152c1a920ee",
+     "b": "0xe799c15f0df759d559fa1f06f68218a813c69b015970a88a9c863d1f6624378d",
+     "managers": [
+      "Revert",
+      "0xb89a10d92ba349a0b1a36c16f7708780110cadce"
+     ]
+    },
+    {
+     "dtSeconds": 384,
+     "usd": 43.108736234576256,
+     "a": "0x02539c13e6b99e9bc2e1eef60578ebb697379d6b55edb2fbe79828b3dcbebb8c",
+     "b": "0x14a4af24f2a040eac014841eb3dddb5b0b6dd7451c438e6ea1340aaa791c97be",
+     "managers": [
+      "Sickle Automation",
+      "0xdfc1666d2753195eb3ce1b897209ff8275afa289"
+     ]
+    },
+    {
+     "dtSeconds": 432,
+     "usd": 33.028222,
+     "a": "0xb39abd38687ffba8005991ea749df2cc6c9a767fda572a3bea5342219579efdf",
+     "b": "0xd2cee211971b953279a1f1c47a7f829663ce09adbf7344aa4bb0e28c0de92f53",
+     "managers": [
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a",
+      "0x544d7e998072d0735f8718f6c25a946db7a4f2ed"
+     ]
+    },
+    {
+     "dtSeconds": 516,
+     "usd": 145.47320400305108,
+     "a": "0x6ec7bddbc83919afdd67079241212778b4215dd79292988b167b7867f7ce81b4",
+     "b": "0xd2cee211971b953279a1f1c47a7f829663ce09adbf7344aa4bb0e28c0de92f53",
+     "managers": [
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a",
+      "0x544d7e998072d0735f8718f6c25a946db7a4f2ed"
+     ]
+    },
+    {
+     "dtSeconds": 840,
+     "usd": 94.76696794850147,
+     "a": "0xa081c1ca13002d000ed2885f8899825c962be127ca640102dc04100cd589a184",
+     "b": "0xf0d7d5819a0c0513990e45b4071dfd85fa1c474dd534477b93aadae19b09b101",
+     "managers": [
+      "Revert",
+      "0x9eabf19fb43df36a961739e86fb5a684526fe61d"
+     ]
+    },
+    {
+     "dtSeconds": 876,
+     "usd": 1097.0436389541812,
+     "a": "0x2a2ff1289e4d6bd7b68d879a8a55e0fa62ca4d1c7664072e14046e3a928f304e",
+     "b": "0x60b3cb0c4791bf683c7648e16bb346ca8fe3d7435cb95ef20c06bb19077e7852",
+     "managers": [
+      "Revert",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 1020,
+     "usd": 4.280945,
+     "a": "0x9950a98406ce5114e69c9786e864d320badcb1fea9484321af749f8a3d158b31",
+     "b": "0xa25ebbcdc5a364dab6ed7d9ba40eb6954661c36e35d3ba0b9dbbc353fb8d0cce",
+     "managers": [
+      "Beefy CLM",
+      "0x71f4b3d2f93fb843086c0d67ced8c96f74fecdf1"
+     ]
+    },
+    {
+     "dtSeconds": 1296,
+     "usd": 1633.0984939999998,
+     "a": "0x5a3dc0bd6840a00a0106a1dfbf0093d12192925acbea12e721719e225595d6c6",
+     "b": "0xd6f900500b4517669ddba0c6f58d950da8d4ada74fb943d1cabf15d32cbfc56e",
+     "managers": [
+      "0x9eabf19fb43df36a961739e86fb5a684526fe61d",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 1440,
+     "usd": 74.799607,
+     "a": "0x59e94f6305406aab170e3cba837f809ac1014110dd2f2ad93c9e2ac31480dc38",
+     "b": "0xcf1c338c7408f262535277cd3a3317dabc2a3ca26610b5365e8448e602d3765f",
+     "managers": [
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a",
+      "0xb89a10d92ba349a0b1a36c16f7708780110cadce"
+     ]
+    },
+    {
+     "dtSeconds": 1452,
+     "usd": 32.431094,
+     "a": "0x09649d4f179eb177403ea2456d5b414a653bf4f67691f544de396df334db5341",
+     "b": "0x489342a98c166bc526ebdace0fe25555cf65e5ce1b01cfdcfb040a5c677988b0",
+     "managers": [
+      "0x0cae9a87475de092b0917a9896769045923bd5e0",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 1488,
+     "usd": 879.0173179999999,
+     "a": "0x57b121bd7675e4b8138d09a84bf4cbea66d0285960ebe8f2a5231857e35e8631",
+     "b": "0x59e94f6305406aab170e3cba837f809ac1014110dd2f2ad93c9e2ac31480dc38",
+     "managers": [
+      "0x544d7e998072d0735f8718f6c25a946db7a4f2ed",
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a"
+     ]
+    },
+    {
+     "dtSeconds": 1800,
+     "usd": 2037.5960951606853,
+     "a": "0x1e3b0f9c27522e49db6de057c5827b6b924103c10da4bc964f9f1c69bc0930d6",
+     "b": "0x81bfa29c862497b5dd82aa54c3be0b5fc16c21702e43571bd01e4b8350cedbb9",
+     "managers": [
+      "0xd9bec57a58a508feae299c6677e0a0491e7757f3",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 1836,
+     "usd": 662.8573263742896,
+     "a": "0x1e3b0f9c27522e49db6de057c5827b6b924103c10da4bc964f9f1c69bc0930d6",
+     "b": "0x6684659b435aaef726ecf983f34eb3bb652c236e395b680a8f5ff0107ff77e27",
+     "managers": [
+      "0xd9bec57a58a508feae299c6677e0a0491e7757f3",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 2052,
+     "usd": 1.013865,
+     "a": "0xc6337ae8bbf721c91e573aa2f757b9374bc9fc71b0ac3fb5216a74ffc1f8b0b4",
+     "b": "0xd6f900500b4517669ddba0c6f58d950da8d4ada74fb943d1cabf15d32cbfc56e",
+     "managers": [
+      "0xf8e9babafd2da6c21ac0dabe9f516f8c138ac6cf",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 2124,
+     "usd": 428.8818715532787,
+     "a": "0x3b55cf6fe7ea481ae4c2d1e60a1563c1bf53524f6c8075ebffef87fb09fcfe45",
+     "b": "0xafb22065e3c3339f11ead84d8b19fc333bba9b470cfb18caaf6950c90ddecc6e",
+     "managers": [
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a",
+      "Sickle Automation"
+     ]
+    },
+    {
+     "dtSeconds": 2160,
+     "usd": 50.640832670421375,
+     "a": "0x602c439ec899ff63b2efd215361a0d7baeb96bb3e22a352a6145ba4855e3649c",
+     "b": "0xb6ec002fb451a22498d98cd7eec968a5f073160c413711e8ab926734177ea4c8",
+     "managers": [
+      "0xdfc1666d2753195eb3ce1b897209ff8275afa289",
+      "0x16e80a318730c4980987fe4b0bd245b844bcec5c"
+     ]
+    },
+    {
+     "dtSeconds": 2472,
+     "usd": 359.88079000000005,
+     "a": "0x70c69255a066f53990372ec68822823567f77e28d4554589a24f46294bec536c",
+     "b": "0xa25ebbcdc5a364dab6ed7d9ba40eb6954661c36e35d3ba0b9dbbc353fb8d0cce",
+     "managers": [
+      "Sickle Automation",
+      "0x71f4b3d2f93fb843086c0d67ced8c96f74fecdf1"
+     ]
+    },
+    {
+     "dtSeconds": 2604,
+     "usd": 503.1929489388544,
+     "a": "0x997c14f6d9bdf5206d4d4aa208eb9c95e1147653b820df8409ce934093538b84",
+     "b": "0x9e94a58489fdb177cf08a39fb552fa704ecb402c34cc43fe65516e645dcff61e",
+     "managers": [
+      "0x9eabf19fb43df36a961739e86fb5a684526fe61d",
+      "OwnedStorageProxy 0xd2d1"
+     ]
+    },
+    {
+     "dtSeconds": 2760,
+     "usd": 0.013730780129723263,
+     "a": "0x5b11c437b4a0507f00eeb961103dc90b2743dd2c1415b8dcb0ebc88ad94e0ea6",
+     "b": "0xfdbcd2d5143bdb0025b20271bf568676f10d0f8d6439fcfa08d2db31bcc37fb8",
+     "managers": [
+      "Sickle Automation",
+      "0x10223890f6a0731129fd044df1677fd746fb0a59"
+     ]
+    },
+    {
+     "dtSeconds": 3012,
+     "usd": 49.679475,
+     "a": "0x038d9604379d8010d3938c6185fecb87e04f559cd997d8883e4cffb8e134dd3c",
+     "b": "0x5748fafdb55f6f59108d0f6a00a3fb30eb3831a2b16147e618332610bfd4a3d9",
+     "managers": [
+      "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a",
+      "0x90fdcd443f7323220c6fa9da95dabe533aed312d"
+     ]
+    },
+    {
+     "dtSeconds": 3108,
+     "usd": 18.0316,
+     "a": "0x06fdfa2967959051f0e0040d4d3725082ee85a4d8c4b5ebf5c7eb40083ff31f9",
+     "b": "0xfadd58110189cbd854c238f83ab0a973492693f74ea3b49ee48d9f285df69e86",
+     "managers": [
+      "0x028d5ffc7fe4d81e18b9b971fcb3891391532d7c",
+      "0x2d44d186273118b984f84aed78cb461e69d87fbd"
+     ]
+    },
+    {
+     "dtSeconds": 3144,
+     "usd": 1600.1058413469095,
+     "a": "0x0d09ca7621582f5d533f1aae5d34d7ad0f7340fb3c43a4c24322b72d279801ab",
+     "b": "0xf5c1dcca2cab8598baa0206e1ec62d80c4f14ac4bd95f771ffa3a5002782503f",
+     "managers": [
+      "Sickle Automation",
+      "0x4edee4c4bbfaefa294bcf61d7c45f72dcc47b141"
+     ]
+    },
+    {
+     "dtSeconds": 3180,
+     "usd": 2317.4418512761054,
+     "a": "0x1b130f8ed88946e3faa1ce3e84b37ec220e39c64f4c7ecf42f4320363e938ff5",
+     "b": "0xf5c1dcca2cab8598baa0206e1ec62d80c4f14ac4bd95f771ffa3a5002782503f",
+     "managers": [
+      "Sickle Automation",
+      "0x4edee4c4bbfaefa294bcf61d7c45f72dcc47b141"
+     ]
+    },
+    {
+     "dtSeconds": 3192,
+     "usd": 108.38539184810985,
+     "a": "0x06fdfa2967959051f0e0040d4d3725082ee85a4d8c4b5ebf5c7eb40083ff31f9",
+     "b": "0x984918fcea8563f08695ad1012c8be03271f4d76e03b905713af90a3523abcd9",
+     "managers": [
+      "0x028d5ffc7fe4d81e18b9b971fcb3891391532d7c",
+      "OwnedStorageProxy 0xd2d1"
+     ]
+    },
+    {
+     "dtSeconds": 3192,
+     "usd": 49.07575573316992,
+     "a": "0x76f27eb3652a11c348804dcce43347a23fc812017c40f1a971bf94857d769236",
+     "b": "0xdbc3544bd527bee51efd1f2d5d0d48912c0d9d98e32717bde8c6a4af066b2f65",
+     "managers": [
+      "0x83e995ec43fffc6082faa33eaf68a888f89fb0be",
+      "0x357302cfa42723160f2e1f2bac6637df50d90bcb"
+     ]
+    },
+    {
+     "dtSeconds": 3252,
+     "usd": 50.172861396592864,
+     "a": "0x3300b13e432cc19ae3aae685327fde0f554b51ead0cc41358df6b2ed9d8342ba",
+     "b": "0xadbc760e868ce52d7145856ab164eab7e4e46cae6a2e6e65ca79c1db0a09b8d2",
+     "managers": [
+      "Sickle Automation",
+      "0xdfc1666d2753195eb3ce1b897209ff8275afa289"
+     ]
+    },
+    {
+     "dtSeconds": 3516,
+     "usd": 0.432886,
+     "a": "0x5b0a6642fd0064faebb16881e5d825b6a84d4703b7b902bb65216195bbfaaae9",
+     "b": "0xada7e2e933d6e5d6ef75d3919c90f477ff089f953f917f7025217458a0b00aed",
+     "managers": [
+      "0x87f8589c5d22b4027d13fddf19c55714516a8e8d",
+      "0x26c121f897eb4fc0c9fc4b0321ff5a36815bc794"
+     ]
+    },
+    {
+     "dtSeconds": 3576,
+     "usd": 6.322333,
+     "a": "0x4db49fba88b6040d9c443ccdc54df49bcddb92cb482f57776674bb1a5885c806",
+     "b": "0xb550a1c8fa9a92b3613f9c93eb20c67f335194b9052d097b004b6afc4a0ef373",
+     "managers": [
+      "Beefy CLM",
+      "0xb62b279a162b604503bb0441c93906813c8c6361"
+     ]
+    }
+   ],
+   "cost": {
+    "same_pool": {
+     "reference": "own pool mid before the swap",
+     "legs": 16,
+     "usd": 23607.769766122252,
+     "costUsd": 71.39933183234089,
+     "notionalWeightedBps": 30.24399701440699,
+     "medianBps": 30.112776964800748,
+     "p90Bps": 30.419571365145615,
+     "maxBps": 30.483306560161736,
+     "minBps": 30.002052804678492
+    },
+    "v3_route": {
+     "reference": "USDC/WETH 0.05% pool mid before the tx",
+     "legs": 116,
+     "usd": 65724.11324679952,
+     "costUsd": 26.38535522618898,
+     "notionalWeightedBps": 4.014562376385326,
+     "medianBps": -3.7247189068090325,
+     "p90Bps": 18.523642011349374,
+     "maxBps": 40.69606667105874,
+     "minBps": -24.832182015495086
+    }
+   },
+   "impliedMethodCheck": {
+    "exactLegsWithPositiveImplied": 129,
+    "exactLegs": 132,
+    "ratioP10": 0.974655537070567,
+    "ratioP50": 0.996492652259958,
+    "ratioP90": 1.0
+   },
+   "poolSwapVolumeUsd": 673988096.900653,
+   "legUsdShareOfPoolVolume": 0.0010811607018273246,
+   "window": {
+    "firstBlockWithPoolLog": 26314039,
+    "lastBlockWithPoolLog": 26529990,
+    "fromUtc": "2026-10-31T16:48:35Z",
+    "toUtc": "2026-11-30T18:48:35Z",
+    "days": 30.083333333333332,
+    "swapLogs": 23451
+   }
+  },
+  "usdc-weth-3000": {
+   "pool": "usdc-weth-3000",
+   "candidateTxOwnerRows": {
+    "rebalance": 156,
+    "same_ranges": 2
+   },
+   "rebalances": 156,
+   "rebalancesByLegSource": {
+    "none": 54,
+    "implied": 23,
+    "v3_route": 54,
+    "same_pool": 25
+   },
+   "noLegButOppositeSignedInventory": 26,
+   "managers": 22,
+   "managersWithLegs": 21,
+   "legs": {
+    "count": 102,
+    "totalUsd": 251666.65236847984,
+    "sellWeth": {
+     "count": 75,
+     "usd": 214294.43817349226
+    },
+    "buyWeth": {
+     "count": 27,
+     "usd": 37372.214194987595
+    },
+    "usdQuantiles": {
+     "min": 0.9322874452946723,
+     "p25": 93.95501410026986,
+     "p50": 504.2804731498431,
+     "p75": 1536.5210766922519,
+     "p90": 6019.488405002168,
+     "max": 93389.782582
+    },
+    "usdMean": 2467.3201212596064
+   },
+   "byManager": {
+    "Proxy 0x9089": {
+     "rebalances": 52,
+     "legs": 0,
+     "usd": 0.0,
+     "class": "automation contract"
+    },
+    "Revert": {
+     "rebalances": 33,
+     "legs": 33,
+     "usd": 196535.6888446848,
+     "class": "automation contract"
+    },
+    "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2": {
+     "rebalances": 22,
+     "legs": 22,
+     "usd": 2023.1924596633355,
+     "class": "automation contract"
+    },
+    "UniCLStrat": {
+     "rebalances": 9,
+     "legs": 7,
+     "usd": 8207.366814405186,
+     "class": "direct vault"
+    },
+    "0x4535401b85f754657722729f3941b4360dabaa67": {
+     "rebalances": 6,
+     "legs": 6,
+     "usd": 601.7176057572244,
+     "class": "automation contract"
+    },
+    "0x67c1b9040f2574c84f2ad7ac6ee50856003e3897": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 65.22664329402555,
+     "class": "user via position manager"
+    },
+    "0x13bf70a47fba81ce9c056358786500b8bea247e1": {
+     "rebalances": 5,
+     "legs": 5,
+     "usd": 1949.9523662031802,
+     "class": "user via position manager"
+    },
+    "0x57d60b8cff60e3852b7ac4e97c0ea0468376323c": {
+     "rebalances": 4,
+     "legs": 4,
+     "usd": 7342.337313,
+     "class": "automation contract"
+    },
+    "0xd3d34361b75933b28fe972a73071795ed368958c": {
+     "rebalances": 4,
+     "legs": 4,
+     "usd": 5594.0608568244215,
+     "class": "user via position manager"
+    },
+    "Sickle Automation": {
+     "rebalances": 3,
+     "legs": 3,
+     "usd": 3320.1373937057465,
+     "class": "automation contract"
+    },
+    "0xd445bd8962087cfb8635844cc1fc28fecd4fe57a": {
+     "rebalances": 2,
+     "legs": 2,
+     "usd": 9243.762858992024,
+     "class": "automation contract"
+    },
+    "0x07c74d8a5fb752303a99936151eedc39c6529d97": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 6.243564249871573,
+     "class": "user via position manager"
+    },
+    "0x44683b59da173cf0df2be05bde6495092fff0c66": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 30.197223763188173,
+     "class": "user via position manager"
+    },
+    "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 9065.827796806943,
+     "class": "user via position manager"
+    },
+    "0xb35ed6ccf0f6cd1d5fe724043e2f5436abe89283": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 143.06612800000002,
+     "class": "user via position manager"
+    },
+    "0x7a92181a906b927c536f282cb511fc9b577fd073": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 18.343437,
+     "class": "user via position manager"
+    },
+    "0x2da89790ae3719823aa07b8bffccdd402440c994": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 7.582440238639166,
+     "class": "user via position manager"
+    },
+    "0x389de9ac94edff38127749c6ccb255c5b8fe09e9": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 6709.6849790000015,
+     "class": "user via position manager"
+    },
+    "0xe779db1308007ab5638ba9ff5cc6796ee59e495a": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 760.042184,
+     "class": "user via position manager"
+    },
+    "0x2c218dcc062cec79dc71c6c161079ffcd7e5ac17": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 25.85147444598948,
+     "class": "direct vault"
+    },
+    "0xf403970040e27613a45699c3a32d6be3751f0184": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 0.9322874452946723,
+     "class": "direct vault"
+    },
+    "0x1c212607c734d7e3129c8e5d90fe575a89280be6": {
+     "rebalances": 1,
+     "legs": 1,
+     "usd": 15.437696999999998,
+     "class": "user via position manager"
+    }
+   },
+   "byClass": {
+    "automation contract": {
+     "managers": 7,
+     "rebalances": 122,
+     "legs": 70,
+     "usd": 219066.8364758031
+    },
+    "user via position manager": {
+     "managers": 12,
+     "rebalances": 23,
+     "legs": 23,
+     "usd": 24365.665316380277
+    },
+    "direct vault": {
+     "managers": 3,
+     "rebalances": 11,
+     "legs": 9,
+     "usd": 8234.150576296472
+    }
+   },
+   "mintedShareOfActiveLiquidityLegBearing": {
+    "n": 102,
+    "p50": 0.00026583700991068154,
+    "p90": 0.004201546666335266,
+    "max": 0.03638257791992833
+   },
+   "mintedShareOfActiveLiquidityAllRebalances": {
+    "n": 156,
+    "p50": 0.00013228141074340765,
+    "p90": 0.0036522134694524575,
+    "max": 0.03638257791992833
+   },
+   "largestManagerShareOfLegUsd": 0.7809365563337546,
+   "legsWithFullWindow": 102,
+   "publicSwapsInTape": 17436,
+   "flow": {
+    "1": {
+     "partialShare": 0.16173988306164594,
+     "partialShareNetOfOwnLeg": 0.16169828515157836,
+     "partialSharePreWindowPlacebo": 0.18363705613194584,
+     "allOrNothingShare": 0.1546279767604011,
+     "legsFullyCovered": 16,
+     "legsFullyCoveredNet": 16,
+     "legsAllOrNothing": 16,
+     "partialShareSharedCapacity": 0.16173988306164594
+    },
+    "5": {
+     "partialShare": 0.3215224166407458,
+     "partialShareNetOfOwnLeg": 0.3201480446290643,
+     "partialSharePreWindowPlacebo": 0.29934446262150677,
+     "allOrNothingShare": 0.3188095980725197,
+     "legsFullyCovered": 41,
+     "legsFullyCoveredNet": 41,
+     "legsAllOrNothing": 41,
+     "partialShareSharedCapacity": 0.3215141312805567
+    },
+    "30": {
+     "partialShare": 0.577121556948467,
+     "partialShareNetOfOwnLeg": 0.5765743347678762,
+     "partialSharePreWindowPlacebo": 0.7939526798694847,
+     "allOrNothingShare": 0.566799428468736,
+     "legsFullyCovered": 84,
+     "legsFullyCoveredNet": 84,
+     "legsAllOrNothing": 84,
+     "partialShareSharedCapacity": 0.5771215569484671
+    },
+    "60": {
+     "partialShare": 0.7181610444472197,
+     "partialShareNetOfOwnLeg": 0.7180537733835033,
+     "partialSharePreWindowPlacebo": 0.8753315669064979,
+     "allOrNothingShare": 0.6050280726892522,
+     "legsFullyCovered": 94,
+     "legsFullyCoveredNet": 94,
+     "legsAllOrNothing": 94,
+     "partialShareSharedCapacity": 0.7181610444472198
+    }
+   },
+   "ttfSeconds": {
+    "filled": 102,
+    "censored": 0,
+    "p25": 132.0,
+    "p50": 492.0,
+    "p75": 1053.0,
+    "p90": 3042.000000000001,
+    "p99": 7284.959999999988,
+    "max": 10344
+   },
+   "ttfNetSeconds": {
+    "filled": 102,
+    "censored": 0,
+    "p25": 132.0,
+    "p50": 492.0,
+    "p75": 1053.0,
+    "p90": 3042.000000000001,
+    "p99": 7284.959999999988,
+    "max": 10344
+   },
+   "peer": {
+    "1": {
+     "share": 0.0,
+     "legsWithMatch": 0,
+     "legs": 102,
+     "matchedUsd": 0.0,
+     "totalUsd": 251666.65236847984
+    },
+    "5": {
+     "share": 4.961773195703343e-05,
+     "legsWithMatch": 2,
+     "legs": 102,
+     "matchedUsd": 12.487128499743147,
+     "totalUsd": 251666.65236847984
+    },
+    "30": {
+     "share": 0.00031125740245096546,
+     "legsWithMatch": 4,
+     "legs": 102,
+     "matchedUsd": 78.33310849974315,
+     "totalUsd": 251666.65236847984
+    },
+    "60": {
+     "share": 0.058690314312422984,
+     "legsWithMatch": 14,
+     "legs": 102,
+     "matchedUsd": 14770.394929461372,
+     "totalUsd": 251666.65236847984
+    }
+   },
+   "peerAnyManager": {
+    "1": {
+     "share": 0.0,
+     "legsWithMatch": 0,
+     "legs": 102,
+     "matchedUsd": 0.0,
+     "totalUsd": 251666.65236847984
+    },
+    "5": {
+     "share": 4.961773195703343e-05,
+     "legsWithMatch": 2,
+     "legs": 102,
+     "matchedUsd": 12.487128499743147,
+     "totalUsd": 251666.65236847984
+    },
+    "30": {
+     "share": 0.00031125740245096546,
+     "legsWithMatch": 4,
+     "legs": 102,
+     "matchedUsd": 78.33310849974315,
+     "totalUsd": 251666.65236847984
+    },
+    "60": {
+     "share": 0.058690314312422984,
+     "legsWithMatch": 14,
+     "legs": 102,
+     "matchedUsd": 14770.394929461372,
+     "totalUsd": 251666.65236847984
+    }
+   },
+   "peerDirectionCeiling": 0.2969977455755143,
+   "legUsdBySource": {
+    "same_pool": 82286.78852927535,
+    "v3_route": 59905.46743721691,
+    "implied": 109474.39640198759
+   },
+   "flowUnweightedMean": {
+    "1": 0.16790152351246837,
+    "5": 0.41544045256511625,
+    "30": 0.8496792694161459,
+    "60": 0.9275667403009349
+   },
+   "peerPairsAt60": [
+    {
+     "dtSeconds": 204,
+     "usd": 6.243564249871573,
+     "a": "0x17d48dc35062e8d386de8ebba0595a8d72c2b4bd6d7770b7a93cb8d26de1ea1d",
+     "b": "0x754f022c62b4617ea9235b200cf66e9050c8949884a6df11eaf218394cbd89f1",
+     "managers": [
+      "0x07c74d8a5fb752303a99936151eedc39c6529d97",
+      "0x389de9ac94edff38127749c6ccb255c5b8fe09e9"
+     ]
+    },
+    {
+     "dtSeconds": 1668,
+     "usd": 32.92299,
+     "a": "0x0431372fd3737898e45a7d38d614917e9e4aa456dfcf576508b94aee99286158",
+     "b": "0xdad9edde142bd2ec220c03bbbed25c5e56d06d55aa063b87ad9a157d9b4b854f",
+     "managers": [
+      "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2",
+      "Revert"
+     ]
+    },
+    {
+     "dtSeconds": 1920,
+     "usd": 63.568717,
+     "a": "0x5101e6204a763ef4a3f8bc57cc21638949d3a51142122bb67da63ca86504afb1",
+     "b": "0x8fdcf61ccf0de5bf830220a2f4a263c83b0ea1f7d68dda297b1e2de53a1b2c24",
+     "managers": [
+      "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2",
+      "UniCLStrat"
+     ]
+    },
+    {
+     "dtSeconds": 1968,
+     "usd": 68.27475518678904,
+     "a": "0x5f3e1630ad5541655760ce6a5923247523156c65cb212f401496d34434d76a9b",
+     "b": "0x707b69025d355626b6ddaced25de0719a6ee135f1ea36765188e7d439ae938b4",
+     "managers": [
+      "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2",
+      "Revert"
+     ]
+    },
+    {
+     "dtSeconds": 2208,
+     "usd": 917.136427,
+     "a": "0x5b66fbfac30fe95ffb864642aa2b651f12a476747ac6768b118c975534dcdcef",
+     "b": "0xf9b3585447d1c6815e32e09cd8eccbeedc8919494f537d87ff1230bd24468c67",
+     "managers": [
+      "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d",
+      "0x13bf70a47fba81ce9c056358786500b8bea247e1"
+     ]
+    },
+    {
+     "dtSeconds": 2484,
+     "usd": 13.028129,
+     "a": "0x0335aa7cac2ed493173b9e0981dcbc42df3e8b02870fabe3af548c09572f433a",
+     "b": "0xf5f92fd59b6d9ebe8248839c875b974605683bdaab8e3b97281044b604620b86",
+     "managers": [
+      "0x67c1b9040f2574c84f2ad7ac6ee50856003e3897",
+      "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2"
+     ]
+    },
+    {
+     "dtSeconds": 2868,
+     "usd": 13.673058294025543,
+     "a": "0x5b66fbfac30fe95ffb864642aa2b651f12a476747ac6768b118c975534dcdcef",
+     "b": "0x638bab9d976ea5f3bef5c114bc0947ef1b5943a575333a9d46aa4ea247e4f620",
+     "managers": [
+      "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d",
+      "0x67c1b9040f2574c84f2ad7ac6ee50856003e3897"
+     ]
+    },
+    {
+     "dtSeconds": 3072,
+     "usd": 6270.349824,
+     "a": "0x058a9a29f6624de934671546e48902e77eb277c8e0f4d973f550a995de9fe4a8",
+     "b": "0x5b66fbfac30fe95ffb864642aa2b651f12a476747ac6768b118c975534dcdcef",
+     "managers": [
+      "Revert",
+      "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d"
+     ]
+    }
+   ],
+   "cost": {
+    "same_pool": {
+     "reference": "own pool mid before the swap",
+     "legs": 25,
+     "usd": 82286.78852927535,
+     "costUsd": 255.2826881461311,
+     "notionalWeightedBps": 31.0235327819737,
+     "medianBps": 30.506941795627185,
+     "p90Bps": 31.56983506282951,
+     "maxBps": 32.18637011495274,
+     "minBps": 30.051290618432482
+    },
+    "v3_route": {
+     "reference": "USDC/WETH 0.05% pool mid before the tx",
+     "legs": 54,
+     "usd": 59905.46743721691,
+     "costUsd": 44.06573793059888,
+     "notionalWeightedBps": 7.35587915690356,
+     "medianBps": 3.003401059734623,
+     "p90Bps": 5.245037802923624,
+     "maxBps": 46.051924705572404,
+     "minBps": -16.059072238705507
+    }
+   },
+   "impliedMethodCheck": {
+    "exactLegsWithPositiveImplied": 79,
+    "exactLegs": 79,
+    "ratioP10": 0.9753371095487803,
+    "ratioP50": 0.995450973000531,
+    "ratioP90": 0.9999012204175342
+   },
+   "poolSwapVolumeUsd": 243288544.376014,
+   "legUsdShareOfPoolVolume": 0.0010344369193952556,
+   "window": {
+    "firstBlockWithPoolLog": 26314020,
+    "lastBlockWithPoolLog": 26529963,
+    "fromUtc": "2026-10-31T16:44:47Z",
+    "toUtc": "2026-11-30T18:43:11Z",
+    "days": 30.08222222222222,
+    "swapLogs": 17462
+   }
+  }
+ },
+ "crossPoolPeer": {
+  "1": {
+   "share": 0.0012595877278561024,
+   "legsWithMatch": 2,
+   "legs": 657,
+   "matchedUsd": 2247.6245706037694,
+   "totalUsd": 1784412.8843882657
+  },
+  "5": {
+   "share": 0.0014517810550646636,
+   "legsWithMatch": 10,
+   "legs": 657,
+   "matchedUsd": 2590.576819968176,
+   "totalUsd": 1784412.8843882657
+  },
+  "30": {
+   "share": 0.014267929905208799,
+   "legsWithMatch": 67,
+   "legs": 657,
+   "matchedUsd": 25459.877956403227,
+   "totalUsd": 1784412.8843882657
+  },
+  "60": {
+   "share": 0.03256232670247913,
+   "legsWithMatch": 113,
+   "legs": 657,
+   "matchedUsd": 58104.63531356383,
+   "totalUsd": 1784412.8843882657
+  }
+ },
+ "crossPoolPeerAnyManager": {
+  "1": {
+   "share": 0.0021865727989115913,
+   "legsWithMatch": 8,
+   "legs": 657,
+   "matchedUsd": 3901.7486750307557,
+   "totalUsd": 1784412.8843882657
+  },
+  "5": {
+   "share": 0.0028594641476436954,
+   "legsWithMatch": 17,
+   "legs": 657,
+   "matchedUsd": 5102.46466750172,
+   "totalUsd": 1784412.8843882657
+  },
+  "30": {
+   "share": 0.026073008598698582,
+   "legsWithMatch": 92,
+   "legs": 657,
+   "matchedUsd": 46525.01247828379,
+   "totalUsd": 1784412.8843882657
+  },
+  "60": {
+   "share": 0.06371133082840018,
+   "legsWithMatch": 146,
+   "legs": 657,
+   "matchedUsd": 113687.3196117206,
+   "totalUsd": 1784412.8843882657
+  }
+ },
+ "allPools": {
+  "pool": "all",
+  "candidateTxOwnerRows": {
+   "rebalance": 975,
+   "same_ranges": 203,
+   "excluded_owner": 42,
+   "mint_before_burn": 3
+  },
+  "rebalances": 975,
+  "rebalancesByLegSource": {
+   "same_pool": 124,
+   "implied": 330,
+   "v3_route": 203,
+   "none": 318
+  },
+  "noLegButOppositeSignedInventory": 34,
+  "managers": 115,
+  "managersWithLegs": 109,
+  "legs": {
+   "count": 657,
+   "totalUsd": 1784412.8843882657,
+   "sellWeth": {
+    "count": 506,
+    "usd": 1256123.6923671118
+   },
+   "buyWeth": {
+    "count": 151,
+    "usd": 528289.1920211538
+   },
+   "usdQuantiles": {
+    "min": 0.013730780129723263,
+    "p25": 129.4205894414713,
+    "p50": 634.0214760739723,
+    "p75": 1825.3936033436737,
+    "p90": 6464.825075399996,
+    "max": 93389.782582
+   },
+   "usdMean": 2716.001346100861
+  },
+  "byManager": {
+   "Sickle Automation": {
+    "rebalances": 195,
+    "legs": 195,
+    "usd": 215454.42976847355,
+    "class": "automation contract"
+   },
+   "Proxy vault 0x264a": {
+    "rebalances": 156,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "direct vault"
+   },
+   "Revert": {
+    "rebalances": 127,
+    "legs": 127,
+    "usd": 993883.0475525693,
+    "class": "automation contract"
+   },
+   "0x8ca7898b13947b84e75707b7c56384ee751efafa": {
+    "rebalances": 52,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "user via position manager"
+   },
+   "Proxy 0x9089": {
+    "rebalances": 52,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "automation contract"
+   },
+   "Beefy CLM": {
+    "rebalances": 31,
+    "legs": 10,
+    "usd": 88.9121584168606,
+    "class": "direct vault"
+   },
+   "OwnedStorageProxy 0xd2d1": {
+    "rebalances": 24,
+    "legs": 16,
+    "usd": 10127.753830581125,
+    "class": "automation contract"
+   },
+   "0x5631e51fd24226eccbe09b672ce7fdf612f0ae1a": {
+    "rebalances": 23,
+    "legs": 23,
+    "usd": 21608.43900046975,
+    "class": "user via position manager"
+   },
+   "0xc2e8deb5a70cff8c6c03b9021df6a10fae05d0a2": {
+    "rebalances": 22,
+    "legs": 22,
+    "usd": 2023.1924596633355,
+    "class": "automation contract"
+   },
+   "WADZ CLM": {
+    "rebalances": 19,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "direct vault"
+   },
+   "UniCLStrat": {
+    "rebalances": 14,
+    "legs": 10,
+    "usd": 12513.923605405173,
+    "class": "direct vault"
+   },
+   "0xdfc1666d2753195eb3ce1b897209ff8275afa289": {
+    "rebalances": 13,
+    "legs": 13,
+    "usd": 1113.3873266615226,
+    "class": "automation contract"
+   },
+   "0x2d44d186273118b984f84aed78cb461e69d87fbd": {
+    "rebalances": 9,
+    "legs": 8,
+    "usd": 1095.0979309756153,
+    "class": "user via position manager"
+   },
+   "0xc1a5e91dcae5b689db63d989ad4d0bc258ce4237": {
+    "rebalances": 8,
+    "legs": 8,
+    "usd": 1803.6883406507009,
+    "class": "automation contract"
+   },
+   "0x87244c67ea2d349054b5124564dd224989e16903": {
+    "rebalances": 7,
+    "legs": 6,
+    "usd": 26.637796821991277,
+    "class": "automation contract"
+   },
+   "0xf968a5de2019de1f0a8f53758dd137ae5c9efbc9": {
+    "rebalances": 7,
+    "legs": 7,
+    "usd": 175482.15895488596,
+    "class": "user via position manager"
+   },
+   "0x0fb6e8ecd8ca55c79122f4e114fb46afe1924089": {
+    "rebalances": 6,
+    "legs": 6,
+    "usd": 592.3877091383426,
+    "class": "automation contract"
+   },
+   "0x143776de0248246cf4c3e4d8a7cbd065c5d5528c": {
+    "rebalances": 6,
+    "legs": 6,
+    "usd": 1951.8582698953885,
+    "class": "user via position manager"
+   },
+   "0x544d7e998072d0735f8718f6c25a946db7a4f2ed": {
+    "rebalances": 6,
+    "legs": 6,
+    "usd": 5227.899711417786,
+    "class": "user via position manager"
+   },
+   "0x4535401b85f754657722729f3941b4360dabaa67": {
+    "rebalances": 6,
+    "legs": 6,
+    "usd": 601.7176057572244,
+    "class": "automation contract"
+   },
+   "0xecc29c2a25a25be1ee98c36bdf31a1885061db68": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 1969.4191074525206,
+    "class": "user via position manager"
+   },
+   "0x13178b5e07cfe0d7552d15cd6165176db40c6c56": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 1300.7153199501588,
+    "class": "user via position manager"
+   },
+   "0x9eabf19fb43df36a961739e86fb5a684526fe61d": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 6565.214418,
+    "class": "user via position manager"
+   },
+   "0xe62a42a7faedc049652b5391c6b5ce89c308a2a8": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 472.82982336280566,
+    "class": "automation contract"
+   },
+   "0x16e80a318730c4980987fe4b0bd245b844bcec5c": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 416.13161655071076,
+    "class": "user via position manager"
+   },
+   "0x67c1b9040f2574c84f2ad7ac6ee50856003e3897": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 65.22664329402555,
+    "class": "user via position manager"
+   },
+   "0x13bf70a47fba81ce9c056358786500b8bea247e1": {
+    "rebalances": 5,
+    "legs": 5,
+    "usd": 1949.9523662031802,
+    "class": "user via position manager"
+   },
+   "0x4c81c20b3c1dd9ecc262b81ec93341e38b9a69c3": {
+    "rebalances": 4,
+    "legs": 4,
+    "usd": 12704.541076078465,
+    "class": "user via position manager"
+   },
+   "0xe09568554ba1820af4cf5dbacbc4db1575167452": {
+    "rebalances": 4,
+    "legs": 4,
+    "usd": 13047.909403000001,
+    "class": "user via position manager"
+   },
+   "0xf8e9babafd2da6c21ac0dabe9f516f8c138ac6cf": {
+    "rebalances": 4,
+    "legs": 4,
+    "usd": 4.501870819583189,
+    "class": "user via position manager"
+   },
+   "0x57d60b8cff60e3852b7ac4e97c0ea0468376323c": {
+    "rebalances": 4,
+    "legs": 4,
+    "usd": 7342.337313,
+    "class": "automation contract"
+   },
+   "0xd3d34361b75933b28fe972a73071795ed368958c": {
+    "rebalances": 4,
+    "legs": 4,
+    "usd": 5594.0608568244215,
+    "class": "user via position manager"
+   },
+   "0xcf4a342aeb5f8dac2224ecf3383ddf4dc02fb8dc": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 800.199352,
+    "class": "user via position manager"
+   },
+   "0x27d5b5a907654df396bbbe4979f868e76786001a": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 904.8195665880686,
+    "class": "automation contract"
+   },
+   "0x2e475ce8090f0d92d699cde4eebb370fa5f91438": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 1247.5608360500205,
+    "class": "user via position manager"
+   },
+   "0x41c06906435e9f072ef6fd8e463dd84cc6c28dff": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 325.1785115693248,
+    "class": "automation contract"
+   },
+   "0x2f79722c11741f6966363f77ca1d9c71c6531170": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 234.8048781650513,
+    "class": "user via position manager"
+   },
+   "0x71f4b3d2f93fb843086c0d67ced8c96f74fecdf1": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 1130.373896,
+    "class": "automation contract"
+   },
+   "0x7228cb0a10aef7e09e4f43b418fbd8f410a9b360": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 52785.11128670855,
+    "class": "user via position manager"
+   },
+   "0xd9bec57a58a508feae299c6677e0a0491e7757f3": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 6058.771946348763,
+    "class": "user via position manager"
+   },
+   "0x64900f8561c3edec577a6ab8199885bfff087d50": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 30.55559590312876,
+    "class": "user via position manager"
+   },
+   "0x5e33f6b314c81815054a4ff004d548338287bdb9": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 2392.332114,
+    "class": "automation contract"
+   },
+   "0xa2f26f9af78781f52b00609e70dc124640128c3a": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 933.870685,
+    "class": "user via position manager"
+   },
+   "0x1676ff4279f035170bf2ebff92f8b64d1925637d": {
+    "rebalances": 3,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "automation contract"
+   },
+   "0x83e995ec43fffc6082faa33eaf68a888f89fb0be": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 143.3687337707901,
+    "class": "user via position manager"
+   },
+   "0x95719729e13b093f546544b1e7028639829ef357": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 68945.15240624013,
+    "class": "user via position manager"
+   },
+   "0xe779db1308007ab5638ba9ff5cc6796ee59e495a": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 4747.6104270000005,
+    "class": "user via position manager"
+   },
+   "0xb2b9038cd9f4dece5655a8fa42140e11995bdc50": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 6712.788718999999,
+    "class": "automation contract"
+   },
+   "0xb62b279a162b604503bb0441c93906813c8c6361": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 170.80129100000002,
+    "class": "user via position manager"
+   },
+   "0xb89a10d92ba349a0b1a36c16f7708780110cadce": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 228.84965732934214,
+    "class": "user via position manager"
+   },
+   "0x72691247c848177f9cf13f7c3594ad0634981c8d": {
+    "rebalances": 3,
+    "legs": 3,
+    "usd": 3294.515808704864,
+    "class": "user via position manager"
+   },
+   "0x6ed60864fb8fb610a65af5d16cef272548bc64d6": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 8200.000892025504,
+    "class": "automation contract"
+   },
+   "0x2be250612790d1df5ebfea46c2346654cd7a0afa": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 0.5386752474744733,
+    "class": "user via position manager"
+   },
+   "0x347fa1c6e1ada4e7f240acf44e6fef0498843186": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 68.47223767035857,
+    "class": "user via position manager"
+   },
+   "0xe5661c3ad2a9716415aebf37a8e6ec263451ca8d": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 13881.00924929024,
+    "class": "user via position manager"
+   },
+   "0x1d0f6d7ebf2c4717b80962710135919ccdb59ae3": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 454.50704322112585,
+    "class": "user via position manager"
+   },
+   "0x7a92181a906b927c536f282cb511fc9b577fd073": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 30.782074311737645,
+    "class": "user via position manager"
+   },
+   "0x80f60eb11d6ddc3c720fa16487fb1cf6f6ede16d": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 737.5026125160364,
+    "class": "user via position manager"
+   },
+   "0x0cae9a87475de092b0917a9896769045923bd5e0": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 173.42514837216686,
+    "class": "user via position manager"
+   },
+   "0xa3a179230115bf7e62709c4570ef323727c2a958": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 491.90833399999997,
+    "class": "user via position manager"
+   },
+   "0xcfb998ae2a742372d6304e4dbe77910f11cd2a25": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 2507.4275303324757,
+    "class": "user via position manager"
+   },
+   "0x952c6fcae432c0f98bfcf6180f5d75165f0e0ea7": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 9140.985689,
+    "class": "automation contract"
+   },
+   "0xd4bad723ceac8ba2d71fd47f9c8159c7ade08809": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 8.15595,
+    "class": "user via position manager"
+   },
+   "0x90fdcd443f7323220c6fa9da95dabe533aed312d": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 108.64708099999999,
+    "class": "user via position manager"
+   },
+   "0x4edee4c4bbfaefa294bcf61d7c45f72dcc47b141": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 12156.857806,
+    "class": "automation contract"
+   },
+   "0x8b6043301952ef7c68f7117f2f0f485c644ed7dd": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 680.858771122679,
+    "class": "user via position manager"
+   },
+   "0xd445bd8962087cfb8635844cc1fc28fecd4fe57a": {
+    "rebalances": 2,
+    "legs": 2,
+    "usd": 9243.762858992024,
+    "class": "automation contract"
+   },
+   "0x3bdde5eeb969c7bc0a7f1b8869fcd2f291aaedc6": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 2589.1285640000006,
+    "class": "automation contract"
+   },
+   "0xdb9b1e94b5b69df7e401ddbede43491141047db3": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 302.5174191915484,
+    "class": "automation contract"
+   },
+   "0xa3bf25d7cd2e12e272c5e35ee22758ebe59c9a65": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 49.354589000000004,
+    "class": "user via position manager"
+   },
+   "0xa3bf5f7428f0d01c43b9a3da21fae233163bf8fe": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 324.346441,
+    "class": "user via position manager"
+   },
+   "0x1bdc9e7a6a76b268c3163351ed317b1261534004": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 202.53008774973387,
+    "class": "user via position manager"
+   },
+   "0xbaf34cb5c5bb2bd85824ceaca19705b3542c260c": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 1453.9891450000002,
+    "class": "user via position manager"
+   },
+   "0xf77d1145d1a5140e07e59e31831e611dcd25ef18": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 10.752029067887193,
+    "class": "user via position manager"
+   },
+   "0x371d98623613ef5e9bb04014b999e2b7da4d3739": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 6671.562175823694,
+    "class": "user via position manager"
+   },
+   "0xb6af32c435d494616b8c88e29db6c76ca46e5229": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 202.01578577240855,
+    "class": "user via position manager"
+   },
+   "0x0fcee23b472f29322d31dc77dddec09ed3538477": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 28.155447502938813,
+    "class": "user via position manager"
+   },
+   "0x830f9ea4727300f3a6fbf472c5eb8fabac997049": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 2678.602442,
+    "class": "user via position manager"
+   },
+   "0xbed90928fafa80223231121ab110ca7470046440": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 254.73954513608118,
+    "class": "user via position manager"
+   },
+   "0x0e4ef3554d2934db0dee8b757b78616277a6cfbf": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 701.03701,
+    "class": "user via position manager"
+   },
+   "0xc7bae85d029efc685be5569e85b2bb2acdf6135a": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 87.799727,
+    "class": "user via position manager"
+   },
+   "0x16d1ffe4f8a5d957f8b3935658b86a4322b6914b": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 48.06858630227502,
+    "class": "user via position manager"
+   },
+   "0x028d5ffc7fe4d81e18b9b971fcb3891391532d7c": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 126.41699184810984,
+    "class": "user via position manager"
+   },
+   "0x94bb80230de02d34d2afb4fa8f8d7781985afb35": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 767.4251397050168,
+    "class": "user via position manager"
+   },
+   "0xf3dcf08ddce36387f176b9cfc56561287cfca6c6": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 473.1647295524331,
+    "class": "automation contract"
+   },
+   "0x6e0066ef300b00baff798e946380e94c2206abbf": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 4.412515999999999,
+    "class": "user via position manager"
+   },
+   "0xd43125ce80944f227d674fdef6d75bb3487cd72c": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 7.604361,
+    "class": "user via position manager"
+   },
+   "0x87f8589c5d22b4027d13fddf19c55714516a8e8d": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 678.431899,
+    "class": "user via position manager"
+   },
+   "0x6fca0e048362ef9d1b8fff0a9baa7a0088199486": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 291.65826699999997,
+    "class": "user via position manager"
+   },
+   "0xf5bc6160fa70fa21f5fafefd93d9455312f6cf25": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 20.054676999999998,
+    "class": "user via position manager"
+   },
+   "0x729bd07f8658cdc780a891d7c61262295568230e": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 1030.353981,
+    "class": "user via position manager"
+   },
+   "0xe5f4b5bffc08d90e3cd2cf3bdd7b24310645c9c8": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 81.53773000000001,
+    "class": "user via position manager"
+   },
+   "0x96a1909430e794356f09fd3024da685bf530942e": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 33.798666252412275,
+    "class": "user via position manager"
+   },
+   "0xc0f7c3f17e243703f93d810de804812e715f56f9": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 4.485931,
+    "class": "user via position manager"
+   },
+   "0x85798829ad7c4e5e3b1a0e632736bdf04f05c649": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 58.761751,
+    "class": "user via position manager"
+   },
+   "0x52cb8b57d8e90218a4c47d4261122087d1083241": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 29.151284,
+    "class": "user via position manager"
+   },
+   "0xec844ec5f9e8ac33e2c251d1f62c622d43e24d71": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 903.7442602920544,
+    "class": "user via position manager"
+   },
+   "0xb4ee8f08a6ca9192ea176eda4f839ff4eb6f6136": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 10781.967653,
+    "class": "automation contract"
+   },
+   "0x26c121f897eb4fc0c9fc4b0321ff5a36815bc794": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 0.432886,
+    "class": "user via position manager"
+   },
+   "0x302812f3922ccbd14f48e9ea0e8c8bec0a4db358": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 706.469659,
+    "class": "user via position manager"
+   },
+   "0x0f13745b77ca953cbdaf50b6dfd03cf24699e583": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 14.387770999999999,
+    "class": "user via position manager"
+   },
+   "0x8facd5bc702da642da00156d7da5b95edef180b2": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 7.096304000000001,
+    "class": "user via position manager"
+   },
+   "0xd050536f4292169f5b4972453d50e05cd87e072c": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 40723.29993999999,
+    "class": "automation contract"
+   },
+   "0x357302cfa42723160f2e1f2bac6637df50d90bcb": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 1123.8122853018847,
+    "class": "user via position manager"
+   },
+   "0x44efc58781fd7e111d30f59fff5ebf39711c85a6": {
+    "rebalances": 1,
+    "legs": 0,
+    "usd": 0.0,
+    "class": "user via position manager"
+   },
+   "0x55734df99a3e5e1aeba1a5d21aeea8696ce7afec": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 1.9276850445758698,
+    "class": "user via position manager"
+   },
+   "0x10223890f6a0731129fd044df1677fd746fb0a59": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 0.013730780129723263,
+    "class": "automation contract"
+   },
+   "0x07c74d8a5fb752303a99936151eedc39c6529d97": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 6.243564249871573,
+    "class": "user via position manager"
+   },
+   "0x44683b59da173cf0df2be05bde6495092fff0c66": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 30.197223763188173,
+    "class": "user via position manager"
+   },
+   "0xb35ed6ccf0f6cd1d5fe724043e2f5436abe89283": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 143.06612800000002,
+    "class": "user via position manager"
+   },
+   "0x2da89790ae3719823aa07b8bffccdd402440c994": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 7.582440238639166,
+    "class": "user via position manager"
+   },
+   "0x389de9ac94edff38127749c6ccb255c5b8fe09e9": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 6709.6849790000015,
+    "class": "user via position manager"
+   },
+   "0x2c218dcc062cec79dc71c6c161079ffcd7e5ac17": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 25.85147444598948,
+    "class": "direct vault"
+   },
+   "0xf403970040e27613a45699c3a32d6be3751f0184": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 0.9322874452946723,
+    "class": "direct vault"
+   },
+   "0x1c212607c734d7e3129c8e5d90fe575a89280be6": {
+    "rebalances": 1,
+    "legs": 1,
+    "usd": 15.437696999999998,
+    "class": "user via position manager"
+   }
+  },
+  "byClass": {
+   "automation contract": {
+    "managers": 28,
+    "rebalances": 501,
+    "legs": 437,
+    "usd": 1338518.6016163796
+   },
+   "user via position manager": {
+    "managers": 81,
+    "rebalances": 252,
+    "legs": 198,
+    "usd": 433264.66324617324
+   },
+   "direct vault": {
+    "managers": 6,
+    "rebalances": 222,
+    "legs": 22,
+    "usd": 12629.619525713319
+   }
+  },
+  "mintedShareOfActiveLiquidityLegBearing": {
+   "n": 657,
+   "p50": 0.0004916788346876188,
+   "p90": 0.004160516501570675,
+   "max": 0.049337557490739516
+  },
+  "mintedShareOfActiveLiquidityAllRebalances": {
+   "n": 975,
+   "p50": 0.00012054636180371994,
+   "p90": 0.0026738497561252694,
+   "max": 0.049337557490739516
+  },
+  "largestManagerShareOfLegUsd": 0.5569804254654288,
+  "legsWithFullWindow": 657,
+  "publicSwapsInTape": null,
+  "flow": {
+   "1": {
+    "partialShare": 0.4849637805368844,
+    "partialShareNetOfOwnLeg": 0.44228890811091387,
+    "partialSharePreWindowPlacebo": 0.3474989722443753,
+    "allOrNothingShare": 0.44123276766778613,
+    "legsFullyCovered": 190,
+    "legsFullyCoveredNet": 181,
+    "legsAllOrNothing": 186,
+    "partialShareSharedCapacity": null
+   },
+   "5": {
+    "partialShare": 0.6491608191562689,
+    "partialShareNetOfOwnLeg": 0.6488784593569777,
+    "partialSharePreWindowPlacebo": 0.5667083293989681,
+    "allOrNothingShare": 0.6238793476181878,
+    "legsFullyCovered": 318,
+    "legsFullyCoveredNet": 318,
+    "legsAllOrNothing": 316,
+    "partialShareSharedCapacity": null
+   },
+   "30": {
+    "partialShare": 0.8671021363420802,
+    "partialShareNetOfOwnLeg": 0.8670138609954203,
+    "partialSharePreWindowPlacebo": 0.8674549846270397,
+    "allOrNothingShare": 0.8630978721170144,
+    "legsFullyCovered": 535,
+    "legsFullyCoveredNet": 535,
+    "legsAllOrNothing": 534,
+    "partialShareSharedCapacity": null
+   },
+   "60": {
+    "partialShare": 0.9146332108577969,
+    "partialShareNetOfOwnLeg": 0.9146131440506676,
+    "partialSharePreWindowPlacebo": 0.9442121269147684,
+    "allOrNothingShare": 0.8976854449207038,
+    "legsFullyCovered": 610,
+    "legsFullyCoveredNet": 610,
+    "legsAllOrNothing": 609,
+    "partialShareSharedCapacity": null
+   }
+  },
+  "ttfSeconds": {
+   "filled": 657,
+   "censored": 0,
+   "p25": 48.0,
+   "p50": 360.0,
+   "p75": 1284.0,
+   "p90": 2625.5999999999995,
+   "p99": 9282.239999999976,
+   "max": 14148
+  },
+  "ttfNetSeconds": {
+   "filled": 657,
+   "censored": 0,
+   "p25": 60.0,
+   "p50": 360.0,
+   "p75": 1284.0,
+   "p90": 2625.5999999999995,
+   "p99": 9282.239999999976,
+   "max": 14148
+  },
+  "peerDirectionCeiling": 0.5921154197474453,
+  "legUsdBySource": {
+   "same_pool": 869064.2303919093,
+   "v3_route": 152837.5690472026,
+   "implied": 762511.0849491538
+  },
+  "cost": {
+   "same_pool": {
+    "reference": "own pool mid before the swap",
+    "legs": 124,
+    "usd": 869064.2303919093,
+    "costUsd": 823.8108095392455,
+    "notionalWeightedBps": 9.479285658411502,
+    "medianBps": 6.274758037941308,
+    "p90Bps": 30.49985122498755,
+    "maxBps": 32.18637011495274,
+    "minBps": 5.000530008534287
+   },
+   "v3_route": {
+    "reference": "USDC/WETH 0.05% pool mid before the tx",
+    "legs": 203,
+    "usd": 152837.5690472026,
+    "costUsd": 170.52984648190733,
+    "notionalWeightedBps": 11.15758694311872,
+    "medianBps": -0.4665270718096082,
+    "p90Bps": 14.642222327581283,
+    "maxBps": 104.81484717289158,
+    "minBps": -24.832182015495086
+   }
+  },
+  "impliedMethodCheck": {
+   "exactLegsWithPositiveImplied": 317,
+   "exactLegs": 327,
+   "ratioP10": 0.9713832731460741,
+   "ratioP50": 0.996492652259958,
+   "ratioP90": 0.9999230286371763
+  }
+ }
+}

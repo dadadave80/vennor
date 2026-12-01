@@ -13,7 +13,7 @@ import { strategyVaultAbi, verifyDeployment } from "@vennor/sdk";
 import { VaultReader } from "../src/chain";
 import { configHashFor, decide } from "../src/manager";
 import { AgentStore } from "../src/store";
-import { BoundedSigner } from "../src/signer";
+import { BoundedSigner, type PrimaryType } from "../src/signer";
 import { hashRecord } from "../src/hash";
 import {
   approvalTypedData,
@@ -21,6 +21,11 @@ import {
   eoaCustody,
   type StrategyApproval,
 } from "../src/custody";
+
+export const mockOperators = [
+  { name: "Arrakish Treasury", targetBaseBps: "4500", maxSellToken1: "2000000000" },
+  { name: "KeyPebble Capital", targetBaseBps: "5500", maxSellToken1: "1600000000" },
+] as const;
 
 export async function localContext(url: string, file: string, paired = false) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) throw Error("local Anvil required");
@@ -77,6 +82,17 @@ export async function localContext(url: string, file: string, paired = false) {
   await testClient.setNextBlockTimestamp({ timestamp: BigInt(vault.policy.depositClose) + 1n });
   await testClient.mine({ blocks: 1 });
   for (const v of (paired ? d.vaults : [vault])) {
+    const { timestamp } = await client.getBlock();
+    await mined(
+      wallet.writeContract({
+        gas: 8_000_000n,
+        account: v.curator,
+        address: v.vault,
+        abi: strategyVaultAbi,
+        functionName: "approveOpen",
+        args: [Number(timestamp) + 3600],
+      }),
+    );
     await mined(
       wallet.writeContract({
         gas: 8_000_000n,
@@ -96,11 +112,21 @@ export async function localContext(url: string, file: string, paired = false) {
     execution: "local-canonical",
   });
   const store = new AgentStore(":memory:");
-  async function authorizeInventory(index: 0 | 1) {
+  async function authorizeInventory(
+    index: 0 | 1,
+    validForSeconds = "600",
+    primaryType: PrimaryType = "Intent",
+    priceBandBps = "0",
+    outsidePriceWad?: string,
+  ) {
     const vault = d.vaults[index];
     const curator = accounts[1 + index];
     if (curator.toLowerCase() !== vault.curator.toLowerCase()) throw Error("wrong demo curator");
-    const s = await chain.snapshot(vault.vault);
+    const read = await chain.snapshot(vault.vault);
+    // On a hook-referenced pair the band centres on an outside price, stamped at the snapshot's chain time.
+    const s = outsidePriceWad
+      ? { ...read, outside: { priceWad: outsidePriceWad, observedAt: read.market.block.timestamp } }
+      : read;
     const approvalId = hashRecord({
       demo: "local curator approval",
       curator: vault.curator,
@@ -113,16 +139,17 @@ export async function localContext(url: string, file: string, paired = false) {
       vault: vault.vault,
       policyHash: vault.policyHash,
       maxMatchWaitMs: "10000",
-      validForSeconds: "600",
+      validForSeconds,
       maxActionCostQuote: "10000000",
       maxExplicitFeeQuote: "10000",
       minLiquidity: "1",
       maxSlippageBps: "20",
-      priceBandBps: "0",
-      targetBaseBps: index === 0 ? "4500" : "5500",
+      priceBandBps,
+      targetBaseBps: mockOperators[index].targetBaseBps,
       toleranceBps: "100",
       maxSellToken0: "1000000000000000000",
-      maxSellToken1: index === 0 ? "2000000000" : "1600000000",
+      maxSellToken1: mockOperators[index].maxSellToken1,
+      ...(outsidePriceWad ? { outsidePriceMaxAge: "30" } : {}),
       authority: {
         pathOrUri: "local-operator://approvals/" + approvalId,
         sha256: hashRecord(control).slice(2),
@@ -159,7 +186,7 @@ export async function localContext(url: string, file: string, paired = false) {
       custody: eoaCustody(wallet, curator),
       nowSeconds: async () => (await client.getBlock()).timestamp,
     });
-    const signed = await signer.authorize(decision, s);
+    const signed = await signer.authorize(decision, s, primaryType);
     return {
       decision,
       signature: signed.signature,

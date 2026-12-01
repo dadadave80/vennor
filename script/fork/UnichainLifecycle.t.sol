@@ -138,6 +138,11 @@ contract UnichainLifecycleTest is NativeFixture {
         emit log_named_bytes32("fork deployment ID", d.deploymentId);
         emit log_named_bytes32("fork pool ID", d.poolId);
         vm.warp(vm.getBlockTimestamp() + 11);
+        // Each curator consents to opening at the creation price for the next hour.
+        vm.prank(cfg.curators[0]);
+        vault1.approveOpen(uint48(vm.getBlockTimestamp() + 1 hours));
+        vm.prank(cfg.curators[1]);
+        vault2.approveOpen(uint48(vm.getBlockTimestamp() + 1 hours));
         _activate(vault1, investor1, "A");
         _activate(vault2, investor2, "B");
         coin0.approve(address(clearing), type(uint256).max);

@@ -49,7 +49,9 @@ export interface QueuePolicy {
   rules: QueueRules;
   configHash: Hash;
   block: BlockRef;
-  states: Record<string, { snapshot: VaultSnapshot; nonceUsed: boolean }>;
+  /** `flowOpen`: the nonce was spent by `openFlow` and this intent's flow is open, so it can resume.
+   * `flowForeign`: another intent's flow is open on the vault, so this one cannot settle. */
+  states: Record<string, { snapshot: VaultSnapshot; nonceUsed: boolean; flowOpen?: boolean; flowForeign?: boolean }>;
   routes: QueueRoute[];
 }
 type Request = DecisionRecord & {
@@ -59,7 +61,13 @@ type Request = DecisionRecord & {
   readyAt: UTC;
   maxMatchWaitMs: string;
 };
-type Candidate = { request: Request; snapshot: VaultSnapshot; limits: QueueLimits; waitUntil: bigint };
+type Candidate = {
+  request: Request;
+  snapshot: VaultSnapshot;
+  limits: QueueLimits;
+  waitUntil: bigint;
+  resume: boolean;
+};
 function signedGain(value: unknown) {
   if (typeof value !== "string" || value.length > 79 || !/^(0|-?[1-9][0-9]*)$/.test(value)) return false;
   const n = BigInt(value);
@@ -77,7 +85,15 @@ function millis(date: string) {
   }
   return BigInt(time);
 }
-function stateError(r: Request, s: VaultSnapshot, used: boolean, b: BlockRef, now: bigint, margin: bigint) {
+function stateError(
+  r: Request,
+  s: VaultSnapshot,
+  state: QueuePolicy["states"][string],
+  b: BlockRef,
+  now: bigint,
+  margin: bigint,
+) {
+  const used = state.nonceUsed;
   const { market, policy } = s, i = r.intent;
   if (
     !validateMarketContext(market).ok || hashRecord(b) !== hashRecord(market.block) ||
@@ -88,7 +104,8 @@ function stateError(r: Request, s: VaultSnapshot, used: boolean, b: BlockRef, no
     !same(market.poolId, i.poolId) || !same(s.vault, i.vault) || !same(s.policyHash, i.policyHash) ||
     !same(encodePolicyHash(policy), i.policyHash)
   ) return "state-binding";
-  if (used !== false) return "nonce-consumed";
+  if (used !== false && state.flowOpen !== true) return "nonce-consumed";
+  if (state.flowForeign === true) return "flow-active";
   if (s.phase !== "Active" || s.managementPaused !== false) return "management-unavailable";
   if (s.positionEpoch !== i.positionEpoch) return "stale-epoch";
   const price = BigInt(market.priceWad), blockTime = BigInt(b.timestamp);
@@ -174,7 +191,7 @@ function select(
         !Array.isArray(limits.requiredAlternativeVenues) ||
         !limits.requiredAlternativeVenues.every((v) => typeof v === "string" && v.length > 0)
       ) return reject("invalid-operator-limits");
-      const error = stateError(r as Request, state.snapshot, state.nonceUsed, block, t, margin);
+      const error = stateError(r as Request, state.snapshot, state, block, t, margin);
       if (error) {
         invalidatedPeer = true;
         reasons.add(error);
@@ -184,11 +201,15 @@ function select(
         millis(r.readyAt) + min(BigInt(r.maxMatchWaitMs!), BigInt(rules.maxMatchWaitMs)),
         min(BigInt(r.intent.deadline), BigInt(state.snapshot.policy.expiry)) * 1000n - margin,
       );
-      candidates.push({ request: r, snapshot: state.snapshot, limits, waitUntil });
+      const resume = state.nonceUsed === true && state.flowOpen === true;
+      candidates.push({ request: r, snapshot: state.snapshot, limits, waitUntil, resume });
     }
+    // An open flow rests a live order, so its settlement goes first and alone (spec 3.5, paired resume).
     candidates.sort((a, b) =>
-      lex(a.request.readyAt, b.request.readyAt) || lex(a.request.requestId, b.request.requestId)
+      Number(b.resume) - Number(a.resume) || lex(a.request.readyAt, b.request.readyAt) ||
+      lex(a.request.requestId, b.request.requestId)
     );
+    if (candidates.some((c) => c.resume)) reasons.add("flow-resume-single");
     if (!candidates.length) {
       if (future !== undefined && BigInt(rules.maxMatchWaitMs) > 0n) {
         reasons.add("not-ready");
@@ -291,7 +312,8 @@ function select(
       if (missing.size) reasons.add("missing-operator-alternative");
       return { bestSingle, external, complete: !unknown && !missing.size };
     }
-    const [head, ...peers] = candidates, base = baselines(head), id = head.request.requestId;
+    const [head, ...others] = candidates, base = baselines(head), id = head.request.requestId;
+    const peers = head.resume ? [] : others;
     const pairs = quotes.filter((q) => q.scope === "paired-residual" && q.requestId === id);
     function enough(cost: bigint, c: Candidate, alts: ReturnType<typeof baselines>) {
       const independent = alts.bestSingle?.cost;
@@ -350,7 +372,7 @@ function select(
     let wake = head.waitUntil;
     if (single) wake = min(wake, millis(single.quote.expiresAt) - margin - 1n);
     if (future !== undefined) wake = min(wake, future);
-    if (!standalone && t < wake && !peers.length && !invalidatedPeer) {
+    if (!standalone && !head.resume && t < wake && !peers.length && !invalidatedPeer) {
       reasons.add("awaiting-counterparty");
       return result({ kind: "wait", reconsiderAt: new Date(Number(wake)).toISOString() });
     }

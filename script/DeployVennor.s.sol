@@ -184,7 +184,8 @@ contract DeployVennor is BaseScript {
         require(factoryAddress.code.length > 0 && factoryAddress.codehash == stagedFactoryHash, "factory code");
         require(
             address(cfg.manager) == env.contracts[0] && cfg.currency0 == env.contracts[1]
-                && cfg.currency1 == env.contracts[2] && address(cfg.oracle) == env.contracts[3],
+                && cfg.currency1 == env.contracts[2]
+                && (address(cfg.oracle) == address(0) || address(cfg.oracle) == env.contracts[3]),
             "seed environment"
         );
         factory = VennorFactory(factoryAddress);
@@ -232,7 +233,8 @@ contract DeployVennor is BaseScript {
             require(
                 hook.registeredVault(address(v)) && v.curator() == cfg.curators[i] && v.poolId() == deployment.poolId
                     && v.policyHash() == deployment.policyHashes[i] && v.bootstrapper() == address(factory)
-                    && v.clearinghouse() == address(clearing),
+                    && v.clearinghouse() == address(clearing)
+                    && v.oracle() == (address(cfg.oracle) == address(0) ? deployment.hook : address(cfg.oracle)),
                 "seed vault identity"
             );
             require(v.balanceOf(seeds[i].receiver) == 1 ether && v.totalSupply() == 1 ether, "seed cohort shares");

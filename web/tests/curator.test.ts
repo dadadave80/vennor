@@ -174,3 +174,125 @@ test("signing from the wrong account is blocked; declining typed data leaves no 
   expect(signs).toBe(1);
   expect(approvals).toBe(0);
 });
+
+import { consentWindowEnd, flowGate, flowValidAfterFloor } from "../lib/curator";
+
+test("a foreign open flow is reported as flow active and blocks settlement; a matching one passes its sold amount", () => {
+  expect(() => flowGate({ status: "foreign", sold: 0n }, false)).toThrow("Flow active");
+  expect(() => flowGate({ status: "foreign", sold: 0n }, true)).toThrow("Flow active");
+  expect(flowGate({ status: "open", sold: 3n }, true)).toBe(3n);
+  expect(flowGate({ status: "open", sold: 0n }, true)).toBe(0n);
+  expect(() => flowGate({ status: "open", sold: null }, true)).toThrow("filled amount");
+  expect(() => flowGate({ status: "spent", sold: null }, true)).toThrow("filled or cancelled");
+  expect(() => flowGate(null, true)).toThrow("filled or cancelled");
+  expect(flowGate({ status: "unopened", sold: 0n }, false)).toBeNull();
+  expect(flowGate(null, false)).toBeNull();
+});
+
+test("a resumed flow settles only the unfilled part; the plan keeps the whole-leg quote and the solver funds the scaled residual", () => {
+  const { d, rows, solver } = fixture(), price = 2000000000n, row = rows[0];
+  const sellAmount = BigInt(row.intent.sellAmount), flowSold = sellAmount * 3n / 10n;
+  const plain = quoteSettlement(d, [row], solver, price);
+  const resumed = quoteSettlement(d, [row], solver, price, new Map([[row.digest, flowSold]]));
+  const [leg] = resumed.legs;
+  expect(leg.flowSold).toBe(flowSold);
+  expect(leg.matchedSell).toBe(0n);
+  expect(leg.residualSell).toBe(sellAmount - flowSold);
+  if (resumed.call.mode !== "single" || plain.call.mode !== "single") throw Error("mode");
+  expect(resumed.call.plan.residualBuy).toBe(plain.call.plan.residualBuy);
+  const scaled = (plain.legs[0].residualBuy * (sellAmount - flowSold) + sellAmount - 1n) / sellAmount;
+  expect(leg.residualBuy).toBe(scaled);
+  expect(resumed.needed).toEqual([0n, scaled]);
+  expect(leg.buyAmountGross).toBe(scaled);
+  expect(plain.legs[0].flowSold).toBe(0n);
+  expect(plain.legs[0].residualSell).toBe(sellAmount);
+});
+
+test("a resting flow settles singly, never in a pair", () => {
+  const { d, rows, solver } = fixture();
+  expect(() => quoteSettlement(d, rows, solver, 2000000000n, new Map([[rows[0].digest, 1n]]))).toThrow(
+    "settles singly",
+  );
+});
+
+test("a resumed instruction is checked against the inventory it still has to sell", () => {
+  const { d, rows, snapshots } = fixture(), [s] = snapshots, i = rows[0].intent;
+  const sellAmount = BigInt(i.sellAmount), flowSold = sellAmount / 2n;
+  const held = { ...s, assets: [sellAmount - flowSold, s.assets[1]] as const };
+  expect(() => checkInstruction(i, held, d)).toThrow("sell quantity exceeds");
+  expect(() => checkInstruction(i, held, d, flowSold)).not.toThrow();
+});
+
+test("opening consent lasts at most an hour from the pinned block and never past the mandate expiry", () => {
+  expect(consentWindowEnd(1800000000n, 1900000000n)).toBe(1800003600n);
+  expect(consentWindowEnd(1800000000n, 1800000600n)).toBe(1800000600n);
+  expect(() => consentWindowEnd(1800000601n, 1800000600n)).toThrow("expired");
+});
+
+test("the FlowIntent validAfter floor is the second after the opening on a hook-referenced pair only", async () => {
+  const { d } = fixture();
+  let reads = 0, opened = 0;
+  const c = { readContract: async () => (reads++, opened) } as unknown as PublicClient;
+  expect(await flowValidAfterFloor(c, d, d.blockHash)).toBeNull();
+  expect(reads).toBe(0);
+  const hook = { ...d, referenceSource: "hook" as const };
+  expect(await flowValidAfterFloor(c, hook, d.blockHash)).toBeNull();
+  opened = 1_700_000_000;
+  expect(await flowValidAfterFloor(c, hook, d.blockHash)).toBe(1_700_000_001n);
+});
+
+import { hashFlowIntent } from "@vennor/sdk";
+import { reviewInstruction } from "../lib/curator";
+
+test("the curator review resumes its own open flow on a spent nonce and shows flow active for a foreign one", async () => {
+  const { d, rows, snapshots } = fixture(), s = snapshots[0], row = rows[0], i = row.intent;
+  const flowDigest = hashFlowIntent(i, d.domain), sellAmount = BigInt(i.sellAmount);
+  const unsold = sellAmount - sellAmount * 3n / 10n, sellId = BigInt(d.currencies[0]);
+  const client = (flowId: string, used: boolean) => ({
+    getChainId: async () => 31337,
+    getBlock: async () => ({ number: 20n, hash: d.blockHash, timestamp: s.time }),
+    readContract: async (r: { functionName: string; args?: readonly unknown[] }) => {
+      const open = flowId !== "none";
+      const replies: Record<string, unknown> = {
+        hashIntent: row.digest,
+        hashFlowIntent: flowDigest,
+        phase: s.phase,
+        managementPaused: s.paused,
+        positionEpoch: s.epoch,
+        remainingBudgetQuote: s.budget,
+        position: s.position,
+        totalAssets: s.assets,
+        lastRebalanceAt: s.last,
+        read: s.reference,
+        nonceUsed: used,
+        mark: [0, 1, 1, true],
+        vaults: r.args?.[0] === 0n ? d.vaults[0].vault : d.vaults[1].vault,
+        orders: [open, true, 2n, 1n],
+        flow: [open, true, 2n, open ? sellAmount : 0n, 1n, open ? flowId : "0x" + "00".repeat(32)],
+        sessionFlow: ["0x" + "00".repeat(32), 0n, 0n],
+        balanceOf: r.args?.[1] === sellId ? unsold : 0n,
+        allowance: r.args?.[2] === sellId ? unsold : 0n,
+      };
+      if (!(r.functionName in replies)) throw Error(r.functionName);
+      return replies[r.functionName];
+    },
+  }) as unknown as PublicClient;
+  const own = await reviewInstruction(client(flowDigest, true), d, i);
+  expect(own.flowSold).toBe(sellAmount * 3n / 10n);
+  const foreign = client("0x" + "ab".repeat(32), false);
+  await expect(reviewInstruction(foreign, d, i, true)).rejects.toThrow("Flow active");
+  expect((await reviewInstruction(foreign, d, i)).flowSold).toBeNull();
+  await expect(reviewInstruction(client("none", true), d, i, true)).rejects.toThrow("filled or cancelled");
+  expect((await reviewInstruction(client("none", false), d, i, true)).flowSold).toBeNull();
+});
+
+test("a fully filled flow settles with a zero residual and the whole-leg plan", () => {
+  const { d, rows, solver } = fixture(), row = rows[0], sellAmount = BigInt(row.intent.sellAmount);
+  const plain = quoteSettlement(d, [row], solver, 2000000000n);
+  const full = quoteSettlement(d, [row], solver, 2000000000n, new Map([[row.digest, sellAmount]]));
+  if (full.call.mode !== "single" || plain.call.mode !== "single") throw Error("mode");
+  expect(full.legs[0]).toMatchObject({ residualSell: 0n, residualBuy: 0n, buyAmountGross: 0n, resumed: true });
+  expect(full.needed).toEqual([0n, 0n]);
+  expect(full.call.plan.residualBuy).toBe(plain.call.plan.residualBuy);
+  expect(plain.legs[0].resumed).toBe(false);
+});

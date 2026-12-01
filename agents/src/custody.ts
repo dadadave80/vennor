@@ -3,6 +3,7 @@ import {
   type Address,
   type DecisionRecord,
   type Hash,
+  hashFlowIntent,
   hashIntent,
   type IntentDomain,
   isHash,
@@ -10,7 +11,7 @@ import {
 } from "@vennor/sdk";
 import { verifyCuratorSignature } from "./chain";
 import { type StrategyConfig, validateStrategyConfig } from "./manager";
-import type { AuthoritySource, CustodyRequest, OperatorGrant } from "./signer";
+import type { AuthoritySource, CustodyRequest, OperatorGrant, PrimaryType } from "./signer";
 
 /** Standing, revocable permission for one deterministic version/configuration on one vault. */
 export interface StrategyApproval {
@@ -61,7 +62,7 @@ export class CuratorApprovalAuthority implements AuthoritySource {
     private readonly domain: IntentDomain,
     private readonly lookup: (configHash: Hash) => Promise<CustodyApprovalRecord | null>,
   ) {}
-  async resolve(decision: DecisionRecord) {
+  async resolve(decision: DecisionRecord, primaryType: PrimaryType = "Intent") {
     if (!decision.intent || !decision.operatorAuthorization) return null;
     const found = await this.lookup(decision.configHash);
     if (!found || found.revoked !== false) return null;
@@ -96,7 +97,7 @@ export class CuratorApprovalAuthority implements AuthoritySource {
       ...approval,
       chainId: blockRef.chainId,
       clearinghouse: this.domain.verifyingContract,
-      digest: hashIntent(decision.intent, this.domain),
+      digest: (primaryType === "FlowIntent" ? hashFlowIntent : hashIntent)(decision.intent, this.domain),
       revoked: false,
     };
     return { config, grant };
@@ -107,14 +108,15 @@ export class CuratorApprovalAuthority implements AuthoritySource {
 export function eoaCustody(wallet: WalletClient, account: Address) {
   return {
     async sign(request: CustodyRequest): Promise<Hex> {
+      const typedData = request.typedData as Parameters<typeof hashTypedData>[0];
       if (
         request.curator.toLowerCase() !== account.toLowerCase() ||
         BigInt(await wallet.getChainId()) !== request.typedData.domain.chainId ||
-        hashTypedData(request.typedData) !== request.digest
+        hashTypedData(typedData) !== request.digest
       ) {
         throw Error("custody-account-or-domain-mismatch");
       }
-      return wallet.signTypedData({ ...request.typedData, account });
+      return wallet.signTypedData({ ...typedData, account });
     },
   };
 }

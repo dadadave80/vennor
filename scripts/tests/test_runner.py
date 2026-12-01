@@ -36,6 +36,8 @@ class RunnerTests(unittest.TestCase):
             "model/fixtures.json",
             "research/study-config.json",
             "evidence/sdk-parity.json",
+            "research/results/controls.json",
+            "research/results/summary.json",
         ]:
             self.assertTrue(source_input(name), name)
 

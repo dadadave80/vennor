@@ -5,6 +5,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorHook} from "src/VennorHook.sol";
 
 /// @dev Every exported quantity comes from the measured call, its receipt or a ledger read.
 /// Solvers in these deterministic Foundry fixtures are the calling test contracts.
@@ -57,6 +58,17 @@ abstract contract BenchmarkEvidence is NativeFixture {
         string producer;
     }
 
+    /// @dev A leg's resting order: what the settlement call reports (FlowSettled, FlowClosed) and
+    /// the open-and-fill logs recorded before it, which carry every OrderFilled.
+    struct FlowLeg {
+        bytes32 id;
+        uint256 sell;
+        uint256 buy;
+        uint256 loss;
+        bool settled;
+        bool closed;
+    }
+
     function setUp() public virtual override {
         super.setUp();
         (uint256 a0, uint256 a1) = vault1.totalAssets();
@@ -106,22 +118,43 @@ abstract contract BenchmarkEvidence is NativeFixture {
     function _readReceipt(Vm.Log[] memory logs, bytes32 batchId, PairClearinghouse.Intent[] memory intents)
         private
         view
-        returns (Leg[] memory legs, Completion memory terminal)
+        returns (Leg[] memory legs, Completion memory terminal, FlowLeg[] memory flows)
     {
         legs = new Leg[](intents.length);
+        flows = new FlowLeg[](intents.length);
         uint256 count;
         bool completed;
         for (uint256 i; i < logs.length; ++i) {
             Vm.Log memory entry = logs[i];
+            if (entry.topics.length != 0 && entry.topics[0] == StrategyVault.FlowClosed.selector) {
+                for (uint256 j; j < intents.length; ++j) {
+                    if (entry.emitter != intents[j].vault) continue;
+                    assertFalse(flows[j].closed, "second flow close");
+                    flows[j].closed = true;
+                    flows[j].id = entry.topics[1];
+                    (flows[j].sell, flows[j].buy, flows[j].loss) = abi.decode(entry.data, (uint256, uint256, uint256));
+                }
+                continue;
+            }
             if (entry.emitter != address(clearing)) continue;
             assertFalse(completed, "trailing clearinghouse event");
             assertEq(entry.topics[1], batchId);
-            if (entry.topics[0] == PairClearinghouse.VaultSettled.selector) {
+            if (entry.topics[0] == PairClearinghouse.FlowSettled.selector) {
+                assertLt(count, intents.length);
+                assertEq(uint256(entry.topics[2]), uint256(uint160(intents[count].vault)));
+                FlowLeg memory f = flows[count];
+                assertTrue(f.closed && !f.settled, "flow settled without its close");
+                assertEq(f.id, clearing.hashFlowIntent(intents[count]));
+                (uint256 sell, uint256 buy) = abi.decode(entry.data, (uint256, uint256));
+                assertEq(sell, f.sell);
+                assertEq(buy, f.buy);
+                flows[count].settled = true;
+            } else if (entry.topics[0] == PairClearinghouse.VaultSettled.selector) {
                 assertLt(count, intents.length);
                 assertEq(uint256(entry.topics[2]), uint256(uint160(intents[count].vault)));
                 legs[count] = abi.decode(entry.data, (Leg));
                 assertEq(legs[count].nonce, intents[count].nonce);
-                assertEq(legs[count].sold, intents[count].sellAmount);
+                assertEq(legs[count].sold + flows[count].sell, intents[count].sellAmount);
                 assertEq(legs[count].sold, legs[count].matchedSell + legs[count].residualSell);
                 ++count;
             } else {
@@ -147,6 +180,35 @@ abstract contract BenchmarkEvidence is NativeFixture {
         }
         assertTrue(completed, "missing completion");
         assertEq(terminal.price, QUOTE);
+        for (uint256 j; j < flows.length; ++j) assertEq(flows[j].closed, flows[j].settled, "flow close without settlement");
+    }
+
+    /// @dev Every OrderFilled for the vault in the open-and-fill window, summed, is what the settlement credited.
+    function _checkFills(Vm.Log[] memory logs, PairClearinghouse.Intent memory intent_, FlowLeg memory f)
+        private
+        view
+    {
+        uint256 sold;
+        uint256 bought;
+        uint256 opened;
+        for (uint256 i; i < logs.length; ++i) {
+            Vm.Log memory e = logs[i];
+            if (e.topics.length == 0) continue;
+            if (e.emitter == address(liquidityHook) && e.topics[0] == VennorHook.OrderFilled.selector) {
+                assertEq(uint256(e.topics[1]), uint256(uint160(intent_.vault)), "fill for another vault");
+                (uint256 s, uint256 b) = abi.decode(e.data, (uint256, uint256));
+                sold += s;
+                bought += b;
+            } else if (e.emitter == address(clearing) && e.topics[0] == PairClearinghouse.FlowOpened.selector) {
+                assertEq(e.topics[1], f.id);
+                assertEq(uint256(e.topics[2]), uint256(uint160(intent_.vault)));
+                ++opened;
+            }
+        }
+        assertEq(opened, 1, "one flow opened in the window");
+        assertGt(sold, 0, "no fill in the window");
+        assertEq(sold, f.sell);
+        assertEq(bought, f.buy);
     }
 
     function _checkTransfers(
@@ -255,12 +317,30 @@ abstract contract BenchmarkEvidence is NativeFixture {
         internal
         returns (Leg[] memory legs, Completion memory terminal)
     {
+        FlowLeg[] memory flows;
+        (legs, terminal, flows) = _record(m, intents, beforeState, new Vm.Log[](0));
+        assertFalse(flows[0].settled, "unexpected flow");
+    }
+
+    /// @dev `fillLogs` is the recorded open-and-fill window before the measured call; empty when no flow ran.
+    function _record(
+        Measurement memory m,
+        PairClearinghouse.Intent[] memory intents,
+        Balances memory beforeState,
+        Vm.Log[] memory fillLogs
+    ) internal returns (Leg[] memory legs, Completion memory terminal, FlowLeg[] memory flows) {
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        (legs, terminal) = _readReceipt(logs, m.batchId, intents);
+        (legs, terminal, flows) = _readReceipt(logs, m.batchId, intents);
+        bool flowRan = flows[0].settled;
+        assertEq(flowRan, fillLogs.length != 0, "fill window without a settled flow");
+        if (flowRan) {
+            assertEq(intents.length, 1, "flow scenario is single");
+            _checkFills(fillLogs, intents[0], flows[0]);
+        }
         Balances memory afterState = _balances();
         _checkTransfers(logs, intents, legs, beforeState, afterState);
         string memory run = vm.envOr("VENNOR_RUN_ID", string(""));
-        if (bytes(run).length == 0) return (legs, terminal);
+        if (bytes(run).length == 0) return (legs, terminal, flows);
         string memory id = m.id;
         string memory path = string.concat("evidence/", id, ".json");
         require(!vm.exists(path), "benchmark output already exists");
@@ -283,15 +363,27 @@ abstract contract BenchmarkEvidence is NativeFixture {
         for (uint256 i; i < intents.length; ++i) {
             objectives[i] = clearing.hashIntent(intents[i]);
             externalSold[intents[i].sellToken0 ? 0 : 1] += legs[i].residualSell;
-            grossBase += intents[i].sellToken0 ? legs[i].sold : legs[i].sold * 1e18 / terminal.price;
+            // The signed size, so readers check sold + flowSell against it rather than against itself.
+            grossBase += intents[i].sellToken0 ? intents[i].sellAmount : intents[i].sellAmount * 1e18 / terminal.price;
             _leg(id, i == 0 ? "A" : "B", intents[i], legs[i]);
+        }
+        if (flowRan) {
+            _amount(id, "flowSellA", flows[0].sell);
+            _amount(id, "flowBuyA", flows[0].buy);
+            _amount(id, "flowLossAQuote", flows[0].loss);
+            vm.serializeBytes32(id, "flowId", flows[0].id);
+            vm.serializeBytes32(id, "flowIntentDigest", clearing.hashFlowIntent(intents[0]));
+            bytes memory rawFills = abi.encode(fillLogs);
+            vm.serializeBytes(id, "flowLogsAbi", rawFills);
+            vm.serializeBytes32(id, "flowLogDigest", keccak256(rawFills));
         }
         vm.serializeBytes32(id, "objectiveDigests", objectives);
         vm.serializeString(id, "evidenceLevel", "local-canonical-core-synthetic-quotes");
         vm.serializeString(id, "tokenScope", "total-vault-entitlement");
         vm.serializeString(id, "gasScope", "clearinghouse-call-execution-only");
         vm.serializeUint(id, "gasUsed", m.gasUsed);
-        vm.serializeUint(id, "settlementLogCount", legs.length + 1);
+        // FlowSettled and the vault's FlowClosed join VaultSettled and the completion event.
+        vm.serializeUint(id, "settlementLogCount", legs.length + 1 + (flowRan ? 2 : 0));
         vm.serializeBool(id, "transfersReconciled", true);
         vm.serializeBool(id, "ledgerReconciled", true);
         vm.serializeBool(id, "crossingEnabled", terminal.crossing);

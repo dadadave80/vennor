@@ -30,11 +30,12 @@ class ExportTests(unittest.TestCase):
             "label": "Independent execution",
             "vaults": d["scenarios"][1]["vaults"][:1],
         }
-        d["scenarios"].append(sole)
+        flow = {**sole, "id": "flow-then-settle", "label": "Flow, then settlement", "comparisonGroup": "single"}
+        d["scenarios"] += [sole, flow]
         for row in d["scenarios"]:
             row.update(
                 runId=d["runId"],
-                executionMode="single" if row is sole else "paired",
+                executionMode="single" if row in (sole, flow) else "paired",
                 openingStateDigest="0x" + "ab" * 32,
                 objectiveDigests=["0x" + "12" * 32, "0x" + "34" * 32][: len(row["vaults"])],
             )
@@ -43,6 +44,7 @@ class ExportTests(unittest.TestCase):
                 for key in ("sold", "matchedSell", "matchedBuy", "residualSell", "residualBuy"):
                     row[key + suffix] = "0"
                 row["explicitFee" + suffix + "Quote"] = "0"
+        flow.update(flowSellA="250", flowBuyA="500", flowLossAQuote="0")
         with TemporaryDirectory() as temp:
             root = Path(temp)
             manifest = root / "run.json"
@@ -79,12 +81,34 @@ class ExportTests(unittest.TestCase):
                 ),
                 raw,
             )
-            self.assertEqual(rendered.count('class="panel scenario"'), 5)
+            self.assertEqual(rendered.count('class="panel scenario"'), len(d["scenarios"]))
             self.assertIn("Independent execution", rendered)
+            self.assertIn("<h3>Flow, then settlement</h3>", rendered)
             release = release_note(d, raw, manifest, root / "release.md")
             self.assertIn("Verified run export-unit", release)
             self.assertIn("| Independent execution | Vault A", release)
             self.assertNotIn("| Independent execution | Vault B", release)
+            self.assertIn("| Flow, then settlement | Vault A", release)
             with patch("scripts.assemble_evidence.assemble", return_value={**d, "runId": "different-run"}):
                 with self.assertRaisesRegex(ValueError, "recomputed"):
                     load_manifest(manifest)
+
+    def test_published_run_without_the_flow_scenario_is_recomputed_by_its_own_recorded_scripts(self):
+        import shutil
+
+        run = ROOT / "evidence/runs/vennor-solar-release"
+        raw, data = load_manifest(run / "run.json")
+        self.assertNotIn("flow-then-settle", {s["id"] for s in data["scenarios"]})
+        self.assertIn("Independent execution", Report(data, raw, run / "review.html", run / "run.json").render())
+        for edit, error in (
+            (lambda f: f.update({"scripts/assemble_evidence.py": "00" * 32}), "differs from the run's recorded source"),
+            (lambda f: f.update({"test/FlowBenchmark.t.sol": "00" * 32}), "must include the flow scenario"),
+        ):
+            with TemporaryDirectory() as temp:
+                copy = Path(temp) / run.name
+                shutil.copytree(run, copy)
+                before = json.loads((copy / "source-before.json").read_text())
+                edit(before["files"])
+                (copy / "source-before.json").write_text(json.dumps(before))
+                with self.assertRaisesRegex(ValueError, error):
+                    load_manifest(copy / "run.json")

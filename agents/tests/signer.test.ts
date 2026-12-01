@@ -1,8 +1,14 @@
 import { expect, test } from "bun:test";
 import { type DecisionRecord, type Hash, hashIntent, type Intent, type IntentDomain } from "@vennor/sdk";
+import { flowIntentTypedData, hashFlowIntent } from "@vennor/sdk";
+import { type Hex, recoverAddress, zeroHash } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { BoundedSigner, type OperatorGrant, type PreflightOutcome, type SignerChain } from "../src/signer";
+import type { CustodyRequest, PrimaryType } from "../src/signer";
 import { AgentStore } from "../src/store";
 import { decide } from "../src/manager";
+import { configHashFor } from "../src/manager";
+import { hashRecord } from "../src/hash";
 import { managerFixture } from "./fixtures";
 
 function signingFixture() {
@@ -195,4 +201,143 @@ test("grant revocation during signature verification prevents release", async ()
   };
   await expect(f.signer.authorize(f.decision, f.snapshot)).rejects.toThrow();
   expect(f.calls()).toBe(1);
+});
+
+function flowFixture() {
+  const f = signingFixture();
+  const domain: IntentDomain = {
+    name: "VennorClearinghouse",
+    version: "1",
+    chainId: BigInt(f.snapshot.market.block.chainId),
+    verifyingContract: f.snapshot.market.clearinghouse,
+  };
+  const live = {
+    nonceUsed: false,
+    flow: { open: false, id: zeroHash as Hash },
+    openedAt: null as bigint | null,
+  };
+  const digests = () => ({
+    Intent: hashIntent(f.decision.intent!, domain),
+    FlowIntent: hashFlowIntent(f.decision.intent!, domain),
+  });
+  const signatures = { Intent: "0x1234", FlowIntent: "0xf10f" } as const;
+  const requests: CustodyRequest[] = [];
+  const opened: Hex[] = [];
+  f.chain.read = async (_intent: Intent, type: PrimaryType = "Intent") => ({
+    ...structuredClone(f.readback),
+    ...structuredClone(live),
+    onchainDigest: digests()[type],
+  });
+  f.chain.verifySignature = async (_curator, candidate, signature) =>
+    (candidate === digests().Intent && signature === signatures.Intent) ||
+    (candidate === digests().FlowIntent && signature === signatures.FlowIntent);
+  f.chain.preflightFlow = async () => ({
+    blockHash: f.snapshot.market.block.hash,
+    priceWad: f.snapshot.market.priceWad,
+  });
+  f.chain.simulateOpenFlow = async (_intent, signature) => {
+    opened.push(signature);
+    return { ok: true, flowId: digests().FlowIntent };
+  };
+  f.authority.resolve = async (_decision: DecisionRecord, type: PrimaryType = "Intent") => ({
+    config: f.config,
+    grant: { ...f.grant, configHash: f.config.configHash, digest: digests()[type] },
+  });
+  Object.assign(f.custody, {
+    sign: async (request: CustodyRequest) => {
+      requests.push(structuredClone(request));
+      return signatures[request.primaryType];
+    },
+  });
+  return { ...f, domain, live, digests, requests, opened };
+}
+
+test("a FlowIntent decision is signed once, stored with its type, and is not also signed as a fresh Intent", async () => {
+  const f = flowFixture();
+  const rested = await f.signer.authorize(f.decision, f.snapshot, "FlowIntent");
+  expect(rested).toMatchObject({ digest: f.digests().FlowIntent, signature: "0xf10f", primaryType: "FlowIntent" });
+  expect(f.requests.map((r) => [r.primaryType, r.typedData.primaryType, r.digest])).toEqual([
+    ["FlowIntent", "FlowIntent", f.digests().FlowIntent],
+  ]);
+  expect(f.opened).toEqual(["0xf10f"]);
+  expect(f.store.getDecision(f.decision.decisionId)?.primaryType).toBe("FlowIntent");
+  expect(await f.signer.authorize(f.decision, f.snapshot, "FlowIntent")).toEqual(rested);
+  await expect(f.signer.authorize(f.decision, f.snapshot)).rejects.toThrow();
+  expect(f.requests).toHaveLength(1);
+});
+
+test("the resume Intent is released only while this decision's flow is open on chain", async () => {
+  const f = flowFixture();
+  await f.signer.authorize(f.decision, f.snapshot, "FlowIntent");
+  f.live.nonceUsed = true;
+  await expect(f.signer.authorize(f.decision, f.snapshot)).rejects.toThrow();
+  f.live.flow = { open: true, id: hashRecord("another flow") };
+  await expect(f.signer.authorize(f.decision, f.snapshot)).rejects.toThrow();
+  expect(f.requests).toHaveLength(1);
+  f.live.flow = { open: true, id: f.digests().FlowIntent };
+  const resumed = await f.signer.authorize(f.decision, f.snapshot);
+  expect(resumed).toMatchObject({ digest: f.digests().Intent, signature: "0x1234", primaryType: "Intent" });
+  expect(f.requests.map((r) => [r.primaryType, r.typedData.primaryType])).toEqual([
+    ["FlowIntent", "FlowIntent"],
+    ["Intent", "Intent"],
+  ]);
+  expect(await f.signer.authorize(f.decision, f.snapshot)).toEqual(resumed);
+  expect(f.requests).toHaveLength(2);
+});
+
+test("a plain Intent decision cannot be rested, and no FlowIntent is signed over an open flow or a failed open", async () => {
+  const plain = flowFixture();
+  await plain.signer.authorize(plain.decision, plain.snapshot);
+  await expect(plain.signer.authorize(plain.decision, plain.snapshot, "FlowIntent")).rejects.toThrow();
+  expect(plain.requests.map((r) => r.primaryType)).toEqual(["Intent"]);
+  const busy = flowFixture();
+  busy.live.flow = { open: true, id: hashRecord("another flow") };
+  await expect(busy.signer.authorize(busy.decision, busy.snapshot, "FlowIntent")).rejects.toThrow();
+  const closed = flowFixture();
+  closed.chain.preflightFlow = async () => {
+    throw Error("PoolNotOpen");
+  };
+  await expect(closed.signer.authorize(closed.decision, closed.snapshot, "FlowIntent")).rejects.toThrow();
+  expect([...busy.requests, ...closed.requests]).toEqual([]);
+  const refused = flowFixture();
+  refused.chain.simulateOpenFlow = async () => ({ ok: false, reason: "pool-not-open" });
+  await expect(refused.signer.authorize(refused.decision, refused.snapshot, "FlowIntent")).rejects.toThrow();
+  expect(refused.store.getDecision(refused.decision.decisionId)?.status).toBe("uncertain");
+});
+
+test("on a hook-referenced pair a FlowIntent must become valid after the opening second", async () => {
+  const f = flowFixture();
+  f.snapshot.market.oracle = f.snapshot.market.hook;
+  f.snapshot.openedAt = "1";
+  Object.assign(f.config, { priceBandBps: "700", outsidePriceMaxAge: "30" });
+  f.config.configHash = configHashFor(f.config);
+  // The chain read carries no outside price; the signer takes the operator's from the supplied snapshot.
+  const supplied = {
+    ...f.snapshot,
+    outside: { priceWad: f.snapshot.market.priceWad, observedAt: f.snapshot.market.block.timestamp },
+  };
+  const decision = decide(supplied, f.config, "7");
+  expect(decision.action).toBe("propose-rebalance");
+  Object.assign(f.decision, decision);
+  f.projected.digest = f.digests().Intent;
+  f.live.openedAt = BigInt(decision.intent!.validAfter);
+  await expect(f.signer.authorize(f.decision, supplied, "FlowIntent")).rejects.toThrow("opening");
+  expect(f.requests).toEqual([]);
+  f.live.openedAt -= 1n;
+  await expect(f.signer.authorize(f.decision, f.snapshot, "FlowIntent")).rejects.toThrow("decision mismatch");
+  expect((await f.signer.authorize(f.decision, supplied, "FlowIntent")).primaryType).toBe("FlowIntent");
+});
+
+test("a FlowIntent signature does not verify as the curator's Intent signature", async () => {
+  const curator = privateKeyToAccount(generatePrivateKey());
+  const { decision, snapshot } = signingFixture();
+  const domain: IntentDomain = {
+    name: "VennorClearinghouse",
+    version: "1",
+    chainId: BigInt(snapshot.market.block.chainId),
+    verifyingContract: snapshot.market.clearinghouse,
+  };
+  const signature = await curator.signTypedData(flowIntentTypedData(decision.intent!, domain));
+  expect(await recoverAddress({ hash: hashFlowIntent(decision.intent!, domain), signature })).toBe(curator.address);
+  expect(await recoverAddress({ hash: hashIntent(decision.intent!, domain), signature })).not.toBe(curator.address);
 });

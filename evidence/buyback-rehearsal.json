@@ -1,0 +1,81 @@
+{
+  "environment": "Local Anvil; synthetic outside routes; both quoting wallets funded by the fixture.",
+  "chainId": 31337,
+  "sourceRevision": "10bf14dbf51968c270eceaa92dcb88ec113f82c5",
+  "sourceDirty": true,
+  "observedBlock": "0x5ddb7e9d7750db568fa90dcf91ff4e260d19d3166508240bf530df29bef36c3e",
+  "quotedAt": "1800000677",
+  "expiresAt": "1800000707",
+  "operator": "Arrakish Treasury",
+  "curator": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "vault": "0xA2cbbeb85AEddfD1cf4cA8d0430baf6e69a12535",
+  "clearinghouse": "0x45950eBA83Ce7e8F67ed11f5F2C047cC8c4CbbC8",
+  "buyer": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+  "configHash": "0xb6017a6febd911c0643dc095df19097730b0b274247273dd7022f3935fb012bb",
+  "intentDigest": "0xaffebd7d12bdb1b7add06e24736ef32045d45135f2cab58550ec98b8b4db2003",
+  "baseToken": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+  "quoteToken": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+  "baseDecimals": 18,
+  "quoteDecimals": 6,
+  "baseAmount": "1000000000000000000",
+  "signedMinimumGrossQuote": "1996000000",
+  "signedDeadline": "1800000706",
+  "expiryCheck": {
+    "lastValidTimestamp": "1800000706",
+    "firstRejectedTimestamp": "1800000707",
+    "revert": "IntentNotLive"
+  },
+  "sellerFallback": {
+    "desk": "0x976EA74026E726554dB657fA54763abd0C3a0aa9",
+    "netQuote": "1997000000",
+    "simulatedBatchId": "0x6de596b407c5309bb780482de53cd6a7866c8747f04a2d550fbd0f85b73d801e"
+  },
+  "buyerOutsideCost": "2005000000",
+  "buyerBudget": "2004000000",
+  "networkPayer": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+  "nativePriceInQuoteAtoms": "2000000000",
+  "costs": "Both seller paths charge zero explicit fee. Desk pays fallback gas. Buyer pays selected fill gas. Synthetic buyer outside cost is all-in; pre-funded setup and approvals excluded.",
+  "initial": {
+    "proceeds": "2003000000",
+    "networkCost": "3200000",
+    "buyerSpend": "2006200000",
+    "sellerGain": "6000000",
+    "buyerGain": "-1200000",
+    "accepted": false
+  },
+  "revised": {
+    "proceeds": "1999000000",
+    "networkCost": "3200000",
+    "buyerSpend": "2002200000",
+    "sellerGain": "2000000",
+    "buyerGain": "2800000",
+    "accepted": true
+  },
+  "settlement": {
+    "transactionHash": "0x3749c6c457ee7cdb06ffb0ceb45a55c035690160535f7882db52c8ee6154b14d",
+    "blockHash": "0xa171faf1aba3f7bdc64f4284047462f714fcdac926814294b90c0973fc0c9432",
+    "batchId": "0x3b59925f911f275fec5731b3baf4f7b9fe39f0865c49f13ecc9ba466be8ee4b5",
+    "includedAt": "1800000678",
+    "receivedBase": "1000000000000000000",
+    "paidQuote": "1999000000",
+    "gasUsed": "637284",
+    "networkWei": "637284000000000",
+    "realized": {
+      "proceeds": "1999000000",
+      "networkCost": "1274568",
+      "buyerSpend": "2000274568",
+      "sellerGain": "2000000",
+      "buyerGain": "4725432",
+      "accepted": true
+    },
+    "chargedCostQuote": "1000001",
+    "positionLiquidity": "14939710438759009",
+    "lower": -201540,
+    "upper": -199140,
+    "reconciliation": {
+      "status": "reconciled",
+      "missing": []
+    },
+    "nativeDebited": "637284000000000"
+  }
+}

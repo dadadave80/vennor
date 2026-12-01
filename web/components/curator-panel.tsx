@@ -159,6 +159,24 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction }: 
       {state && (
         <p>{issue ?? "Active mandate"} · Remaining budget {amount(state.budget, d.decimals[1])} token1</p>
       )}
+      {owns && state?.phase === 0 && (
+        <div>
+          <p>
+            Activation and the pool’s first swap need your consent to open at the current price. It lasts
+            one hour at most; approve again to extend it.
+          </p>
+          <button
+            className="outline-button"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await mined(await curatorControl(client, wallet, d, account, vault, "approve-open"));
+              })}
+          >
+            Approve opening for one hour
+          </button>
+        </div>
+      )}
       {owns && draft && state && (
         <>
           <h3>Curator instruction</h3>
@@ -224,7 +242,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction }: 
               disabled={!isAddress(solver)}
               onClick={() =>
                 run(async () => {
-                  setReview(await reviewInstruction(client, d, draft));
+                  setReview(await reviewInstruction(client, d, draft, true));
                 })}
             >
               Review update
@@ -440,6 +458,13 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction }: 
               {fill.legs.map((l) => (
                 <div key={l.row.digest}>
                   <strong>Vault {compact(l.row.intent.vault)}</strong>
+                  {l.resumed && (
+                    <p>
+                      Flow already sold {amount(l.flowSold, d.decimals[l.row.intent.sellToken0 ? 0 : 1])}{" "}
+                      {unit(l.row.intent.sellToken0)}. The residual is the solver’s risk: fills that land
+                      before inclusion shrink it, and the payment scales with it.
+                    </p>
+                  )}
                   <p>
                     Matched sale {amount(l.matchedSell, d.decimals[l.row.intent.sellToken0 ? 0 : 1])}{" "}
                     · Residual sale {amount(l.residualSell, d.decimals[l.row.intent.sellToken0 ? 0 : 1])}{" "}

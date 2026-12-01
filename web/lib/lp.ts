@@ -1,4 +1,4 @@
-import { currentDeployment } from "./client";
+import { currentDeployment, sendWithMargin } from "./client";
 import { referenceOracleAbi, strategyVaultAbi, type VerifiedDeployment } from "@vennor/sdk";
 import {
   type Address,
@@ -98,7 +98,7 @@ export async function readLP(ctx: LPContext) {
   const block = await client.getBlock({ blockHash: latest.verifiedBlockHash }),
     pin = { blockHash: block.hash, requireCanonical: true } as const;
   const v = { abi: strategyVaultAbi, address: vault, ...pin } as const;
-  const [phase, supply, shares, assets, position, budget, paused, epoch, reference, tokens] = await Promise
+  const [phase, supply, shares, assets, position, budget, paused, epoch, reference, tokens, consent] = await Promise
     .all([
       client.readContract({ ...v, functionName: "phase" }),
       client.readContract({ ...v, functionName: "totalSupply" }),
@@ -120,6 +120,7 @@ export async function readLP(ctx: LPContext) {
         ]);
         return { idle, balance, allowance, symbol, address };
       })),
+      client.readContract({ ...v, functionName: "openConsentUntil" }),
     ]);
   const fees = await positionFees(ctx, block.hash, position).catch(() => null);
   const closed = phase === 2, setup = phase === 0, now = block.timestamp, policy = identity.policy;
@@ -136,6 +137,8 @@ export async function readLP(ctx: LPContext) {
     ? "Management paused."
     : expired
     ? "The mandate has expired."
+    : now >= consent
+    ? "Waiting for the curator to approve opening."
     : stale
     ? "The reference price is stale or unavailable."
     : null;
@@ -160,6 +163,7 @@ export async function readLP(ctx: LPContext) {
         InventoryLimitExceeded: "The resulting asset mix exceeds the mandate.",
         UnreconciledLoss: "Activation exceeds the rounding allowance.",
         HookNotSealed: "Cohort getting ready.",
+        OpenNotApproved: "Waiting for the curator to approve opening.",
       };
       activationBlocker = Object.entries(blockers).find(([code]) => message.includes(code))?.[1] ??
         "Activation simulation failed. Refresh before starting.";
@@ -178,6 +182,7 @@ export async function readLP(ctx: LPContext) {
     epoch,
     reference,
     tokens,
+    openConsentUntil: consent,
     fees,
     closed,
     setup,
@@ -229,7 +234,9 @@ export async function sendLP(ctx: WalletContext, action: LPAction, valid = () =>
   async function send(request: Parameters<WalletClient["writeContract"]>[0]) {
     await Promise.all([walletBinding(ctx), currentDeployment(client, ctx.deployment)]);
     if (!valid()) throw Error("Vault or account changed. Review again.");
-    return wallet.writeContract({ ...request, account, chain: wallet.chain ?? null });
+    const { address: to, abi, functionName, args } = request;
+    const data = encodeFunctionData({ abi, functionName, args } as Parameters<typeof encodeFunctionData>[0]);
+    return sendWithMargin(client, wallet, { account, chain: wallet.chain ?? null, to, data });
   }
   if (action.kind === "exit") {
     if (action.shares > s.shares || s.closed) throw Error("Insufficient shares or closed cohort.");
