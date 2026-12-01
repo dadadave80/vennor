@@ -7,7 +7,6 @@ import {NativeFixture, NativeTestToken} from "test/helpers/NativeFixture.sol";
 import {SelfReferenceFixture} from "test/Flow.t.sol";
 import {consentAndActivate, renewConsent} from "test/helpers/OpenConsent.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {BaseHook} from "@openzeppelin/uniswap-hooks/src/base/BaseHook.sol";
@@ -551,7 +550,7 @@ abstract contract FlowHookBase is SelfReferenceFixture, IUnlockCallback {
         for (uint256 i; i < 2; ++i) {
             bool first = i == 0;
             StrategyVault v = first ? vault1 : vault2;
-            PairClearinghouse.Intent memory a = intent(first, true, 1e9, 1);
+            VennorTypes.Intent memory a = intent(first, true, 1e9, 1);
             a.nonce = nonce;
             a.minPriceWad = price * 999 / 1000;
             a.maxPriceWad = price * 1001 / 1000 + 1;
@@ -795,10 +794,10 @@ contract FlowHookTest is FlowHookBase {
         (, int24 spot) = _spot();
         assertLt(refTick, spot, "the reference lags the pushed spot");
         assertEq(at, vm.getBlockTimestamp());
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.minPriceWad = b.minPriceWad = price * 995 / 1000;
         a.maxPriceWad = b.maxPriceWad = price * 1005 / 1000;
-        executePair(a, b, PairClearinghouse.FillPlan(true, 400e6, 0, 0, 0));
+        executePair(a, b, VennorTypes.FillPlan(true, 400e6, 0, 0, 0));
         assertTrue(clearing.nonceUsed(a.vault, a.nonce));
         assertTrue(clearing.nonceUsed(b.vault, b.nonce));
         (uint256 pa, int24 ta, uint64 ua) = vault1.sessionReference();
@@ -1279,7 +1278,7 @@ contract FlowHookGasTest is FlowHookBase, GasAcceptance {
         _setUpCrossing();
         (uint256 price,,) = liquidityHook.read();
         for (uint256 i; i < 2; ++i) {
-            PairClearinghouse.Intent memory a = intent(i == 0, true, 0.2 ether, 1);
+            VennorTypes.Intent memory a = intent(i == 0, true, 0.2 ether, 1);
             a.nonce = 2;
             a.minPriceWad = price * 999 / 1000;
             a.maxPriceWad = price * 1001 / 1000 + 1;

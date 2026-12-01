@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {FlowHookBase} from "test/FlowHook.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 
 /// @notice VennorHook.read() returns the stored mark in the block a swap wrote it, and reads
 /// slot0 and in-range liquidity in any later block. A settlement estimated in the mark's block
@@ -27,7 +27,7 @@ contract HookReadGasTest is FlowHookBase {
     }
 
     /// @dev A flow filled by a public swap in this block, ready to resume with its Intent signature.
-    function _filledFlow() internal returns (PairClearinghouse.Intent memory a, bytes memory sig) {
+    function _filledFlow() internal returns (VennorTypes.Intent memory a, bytes memory sig) {
         _activateBoth();
         _next(1);
         a = intent(true, true, 1 ether, 1990e6);
@@ -44,15 +44,15 @@ contract HookReadGasTest is FlowHookBase {
         assertEq(markBlock, vm.getBlockNumber(), "the fill marked this block");
     }
 
-    function _settleGas(PairClearinghouse.Intent memory a, bytes memory sig) internal returns (uint256) {
+    function _settleGas(VennorTypes.Intent memory a, bytes memory sig) internal returns (uint256) {
         _cool();
         vm.prank(SOLVER);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(1994e6, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(1994e6, 0));
         return vm.lastCallGas().gasTotalUsed;
     }
 
     function test_readCostsMoreInABlockTheHookHasNotMarked() public {
-        (PairClearinghouse.Intent memory a, bytes memory sig) = _filledFlow();
+        (VennorTypes.Intent memory a, bytes memory sig) = _filledFlow();
         coin1.mint(SOLVER, 10_000e6);
         vm.prank(SOLVER);
         coin1.approve(address(clearing), type(uint256).max);

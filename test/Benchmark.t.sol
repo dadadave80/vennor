@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {BenchmarkEvidence} from "test/helpers/BenchmarkEvidence.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 
 contract BenchmarkTest is BenchmarkEvidence {
     function testBenchmarkCrossed() public {
@@ -22,12 +22,12 @@ contract BenchmarkTest is BenchmarkEvidence {
     }
 
     function _benchmark(bool crossing, bool sameDirection, string memory testName) private {
-        PairClearinghouse.Intent[] memory intents = new PairClearinghouse.Intent[](2);
+        VennorTypes.Intent[] memory intents = new VennorTypes.Intent[](2);
         intents[0] = intent(true, true, 1 ether, 1990e6);
         intents[1] = sameDirection ? intent(false, true, 0.5 ether, 995e6) : intent(false, false, 1600e6, 0.79 ether);
-        PairClearinghouse.FillPlan memory plan =
-            crossing ? crossedFill() : PairClearinghouse.FillPlan(false, 1994e6, 0.7976 ether, 0, 0);
-        if (sameDirection) plan = PairClearinghouse.FillPlan(crossing, 1994e6, 997e6, 0, 0);
+        VennorTypes.FillPlan memory plan =
+            crossing ? crossedFill() : VennorTypes.FillPlan(false, 1994e6, 0.7976 ether, 0, 0);
+        if (sameDirection) plan = VennorTypes.FillPlan(crossing, 1994e6, 997e6, 0, 0);
         Balances memory beforeState = _balances();
         (bytes32 batch, uint256 used) = _measurePair(intents, plan);
         string memory id = sameDirection
@@ -50,7 +50,7 @@ contract BenchmarkTest is BenchmarkEvidence {
         assertEq(legs[1].fee, plan.feeBQuote);
     }
 
-    function _measurePair(PairClearinghouse.Intent[] memory intents, PairClearinghouse.FillPlan memory plan)
+    function _measurePair(VennorTypes.Intent[] memory intents, VennorTypes.FillPlan memory plan)
         private
         returns (bytes32 batch, uint256 used)
     {

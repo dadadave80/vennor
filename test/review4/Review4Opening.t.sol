@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {OpenedAtBase} from "test/refute/Round4Opening.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
@@ -25,7 +26,7 @@ contract Review4OpeningTest is OpenedAtBase {
         _next(61);
         uint64 signedAt = uint64(vm.getBlockTimestamp());
         // Signed while the pool is closed, scheduled two minutes ahead, band around the creation price.
-        PairClearinghouse.Intent memory a = _flowIntent(signedAt + 120);
+        VennorTypes.Intent memory a = _flowIntent(signedAt + 120);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         assertEq(liquidityHook.openedAt(), 0, "signed while closed");
 
@@ -65,7 +66,7 @@ contract Review4OpeningTest is OpenedAtBase {
     function test_Review4_control_aPreOpeningValidAfterIsRefused() public {
         _activateBoth();
         _next(61);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         _next(5);
         _latch();
@@ -82,11 +83,11 @@ contract Review4OpeningTest is OpenedAtBase {
         uint64 opened = liquidityHook.openedAt();
         vm.roll(vm.getBlockNumber() + 1);
         assertEq(vm.getBlockTimestamp(), opened);
-        PairClearinghouse.Intent memory atOpening = _flowIntent(opened);
+        VennorTypes.Intent memory atOpening = _flowIntent(opened);
         bytes memory sig0 = signFlow(atOpening, MANAGER_KEY_1);
         vm.expectRevert(VennorHook.PoolNotOpen.selector);
         clearing.openFlow(atOpening, sig0);
-        PairClearinghouse.Intent memory after1 = _flowIntent(opened + 1);
+        VennorTypes.Intent memory after1 = _flowIntent(opened + 1);
         bytes memory sig1 = signFlow(after1, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.IntentNotLive.selector);
         clearing.openFlow(after1, sig1);
@@ -99,7 +100,7 @@ contract Review4OpeningTest is OpenedAtBase {
         _latch();
         uint48 opened = liquidityHook.openedAt();
         _next(1);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         _small(false);
         assertEq(liquidityHook.openedAt(), opened, "after a fill");
@@ -175,7 +176,7 @@ contract Review4OpeningTest is OpenedAtBase {
         _latch();
         uint64 opened = liquidityHook.openedAt();
         _next(1);
-        PairClearinghouse.Intent memory a = _flowIntent(opened + 1);
+        VennorTypes.Intent memory a = _flowIntent(opened + 1);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         int24 market = currentTick + 900;
         uint256 marketPrice = _priceAt(market);
@@ -198,7 +199,7 @@ contract Review4OpeningTest is OpenedAtBase {
     function test_statedLimit_R4_anEarlySubmissionLeavesTheSignatureReplayable() public {
         _activateBoth();
         _next(61);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()) + 120);
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()) + 120);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.IntentNotLive.selector);
         clearing.openFlow(a, sig);
@@ -229,7 +230,7 @@ contract Review4OpeningTest is OpenedAtBase {
         _next(61);
         _latch();
         _next(1);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         _next(1);
     }
@@ -264,14 +265,14 @@ contract Review4OpeningTest is OpenedAtBase {
         _next(61);
         _latch();
         _next(1);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         _small(false);
         vm.prank(curatorAddress(true));
         vault1.closeFlow();
         assertFalse(_flowOpen());
         _next(61);
-        PairClearinghouse.Intent memory b = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory b = _flowIntent(uint64(vm.getBlockTimestamp()));
         b.nonce = a.nonce + 1;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         assertTrue(_flowOpen(), "a second flow opens");

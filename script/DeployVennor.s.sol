@@ -7,6 +7,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {FactoryBound} from "src/deploy/FactoryBound.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {Hooks} from "v4-core/src/libraries/Hooks.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
@@ -28,20 +29,20 @@ contract DeployVennor is BaseScript {
     function run(
         Environment memory env,
         bytes32 stagedFactoryHash,
-        VennorFactory.PairConfig memory cfg,
-        VennorFactory.Seed[2] memory seeds
+        VennorTypes.PairConfig memory cfg,
+        VennorTypes.Seed[2] memory seeds
     ) public returns (uint256 salt) {
         VennorFactory factory = _checkedFactory(env, stagedFactoryHash, cfg);
         address payer = getDeployer();
         address expectedHook;
         (cfg.salt, expectedHook) = mine(factory, payer, cfg, seeds);
-        VennorFactory.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
+        VennorTypes.Deployment memory prediction = factory.predictPair(cfg, seeds, payer);
         require(prediction.hook == expectedHook, "hook address mismatch");
         require(prediction.clearinghouse.code.length == 0, "pair already staged");
 
         vm.startBroadcast(payer);
         _approveSeed(cfg, seeds, payer, address(factory));
-        VennorFactory.Deployment memory deployment = factory.createPair(cfg, seeds);
+        VennorTypes.Deployment memory deployment = factory.createPair(cfg, seeds);
         vm.stopBroadcast();
 
         _checkSeed(deployment, prediction, factory, cfg, seeds, payer);
@@ -95,8 +96,8 @@ contract DeployVennor is BaseScript {
     function mine(
         VennorFactory factory,
         address payer,
-        VennorFactory.PairConfig memory cfg,
-        VennorFactory.Seed[2] memory seeds
+        VennorTypes.PairConfig memory cfg,
+        VennorTypes.Seed[2] memory seeds
     ) public view returns (bytes32, address) {
         factory.predictPair(cfg, seeds, payer); // Validate addresses and seed terms before the salt search.
         bytes32 build = factory.buildId();
@@ -174,7 +175,7 @@ contract DeployVennor is BaseScript {
         }
     }
 
-    function _checkedFactory(Environment memory env, bytes32 stagedFactoryHash, VennorFactory.PairConfig memory cfg)
+    function _checkedFactory(Environment memory env, bytes32 stagedFactoryHash, VennorTypes.PairConfig memory cfg)
         private
         view
         returns (VennorFactory factory)
@@ -193,8 +194,8 @@ contract DeployVennor is BaseScript {
     }
 
     function _approveSeed(
-        VennorFactory.PairConfig memory cfg,
-        VennorFactory.Seed[2] memory seeds,
+        VennorTypes.PairConfig memory cfg,
+        VennorTypes.Seed[2] memory seeds,
         address payer,
         address factoryAddress
     ) private {
@@ -209,11 +210,11 @@ contract DeployVennor is BaseScript {
     }
 
     function _checkSeed(
-        VennorFactory.Deployment memory deployment,
-        VennorFactory.Deployment memory prediction,
+        VennorTypes.Deployment memory deployment,
+        VennorTypes.Deployment memory prediction,
         VennorFactory factory,
-        VennorFactory.PairConfig memory cfg,
-        VennorFactory.Seed[2] memory seeds,
+        VennorTypes.PairConfig memory cfg,
+        VennorTypes.Seed[2] memory seeds,
         address payer
     ) private view {
         require(keccak256(abi.encode(deployment)) == keccak256(abi.encode(prediction)), "deployment differs");

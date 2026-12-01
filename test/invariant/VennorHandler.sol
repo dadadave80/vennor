@@ -42,7 +42,7 @@ contract VennorHandler is NativeFixture {
 
     /// @dev One leg of a settlement, with the amounts the clearinghouse is expected to compute.
     struct Settlement {
-        PairClearinghouse.Intent intent;
+        VennorTypes.Intent intent;
         bytes signature;
         bool flow;
         uint256 flowSell;
@@ -72,7 +72,7 @@ contract VennorHandler is NativeFixture {
     GhostFlow[2] private ghostFlow;
     /// @dev The one-atom claim seeded by vault i's first flow buying token t (0 or 1); it is never redeemed.
     uint256[2][2] private ghostSeed;
-    PairClearinghouse.Intent[2] private flowIntent;
+    VennorTypes.Intent[2] private flowIntent;
     mapping(uint256 nonce => uint256 count)[2] private spends;
     mapping(uint256 nonce => uint256 count)[2] private resumes;
     mapping(uint256 nonce => bool opened)[2] private flowNonce;
@@ -190,7 +190,7 @@ contract VennorHandler is NativeFixture {
     }
 
     /// @dev The order limit the vault posts: the signed limit or the reference, whichever is better for the vault.
-    function _limit(PairClearinghouse.Intent memory a) private pure returns (uint256) {
+    function _limit(VennorTypes.Intent memory a) private pure returns (uint256) {
         uint256 signed = a.sellToken0
             ? FullMath.mulDivRoundingUp(a.minBuyAmount, 1e18, a.sellAmount)
             : a.minBuyAmount == 0 ? type(uint256).max : FullMath.mulDiv(a.sellAmount, 1e18, a.minBuyAmount);
@@ -306,7 +306,7 @@ contract VennorHandler is NativeFixture {
     function _intent(uint256 i, bool sell0, uint256 quoteAtoms, uint256 seed)
         private
         view
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         uint256 baseAtoms = quoteAtoms * 1e18 / QUOTE;
         a = intent(i == 0, sell0, sell0 ? baseAtoms : quoteAtoms, sell0 ? quoteAtoms : baseAtoms);
@@ -318,7 +318,7 @@ contract VennorHandler is NativeFixture {
 
     function _checkLeg(
         uint256 i,
-        PairClearinghouse.Intent memory a,
+        VennorTypes.Intent memory a,
         Assets memory beforeAssets,
         VennorTypes.Position memory oldPosition,
         uint256 fee
@@ -331,7 +331,7 @@ contract VennorHandler is NativeFixture {
     /// the larger of the clearinghouse's cost and the measured value loss, as finishSession does.
     function _settled(
         uint256 i,
-        PairClearinghouse.Intent memory a,
+        VennorTypes.Intent memory a,
         uint256 sold,
         uint256 bought,
         uint256 fee,
@@ -365,13 +365,13 @@ contract VennorHandler is NativeFixture {
         if (size < 2 || ghostBudget[0] < 15 || ghostBudget[1] < 15) return;
         bool sell0 = seed & 2 == 0;
         bool same = seed & 4 != 0;
-        PairClearinghouse.Intent memory a = _intent(0, sell0, size, seed);
-        PairClearinghouse.Intent memory b = _intent(1, same ? sell0 : !sell0, size / 2, seed >> 1);
+        VennorTypes.Intent memory a = _intent(0, sell0, size, seed);
+        VennorTypes.Intent memory b = _intent(1, same ? sell0 : !sell0, size / 2, seed >> 1);
         uint256 matchA = same ? 0 : b.sellAmount;
         uint256 feeA = 1 + (seed >> 8) % 5;
         uint256 feeB = (seed >> 12) % 5;
-        PairClearinghouse.FillPlan memory fill =
-            PairClearinghouse.FillPlan(true, a.minBuyAmount - matchA, same ? b.minBuyAmount : 0, feeA, feeB);
+        VennorTypes.FillPlan memory fill =
+            VennorTypes.FillPlan(true, a.minBuyAmount - matchA, same ? b.minBuyAmount : 0, feeA, feeB);
         VennorTypes.Position memory oldA = vault1.position();
         VennorTypes.Position memory oldB = vault2.position();
         executePair(a, b, fill);
@@ -388,10 +388,10 @@ contract VennorHandler is NativeFixture {
         uint256 size = beforeAssets.quote / (10_000 + (seed >> 3) % 10_000);
         if (size == 0) return;
         Assets memory peer = _assets(1 - i);
-        PairClearinghouse.Intent memory a = _intent(i, seed & 2 == 0, size, seed);
+        VennorTypes.Intent memory a = _intent(i, seed & 2 == 0, size, seed);
         uint256 fee = 1 + (seed >> 8) % 5;
         VennorTypes.Position memory old = getVault(i).position();
-        clearing.executeSingle(a, sign(a, _key(i)), PairClearinghouse.SingleFillPlan(a.minBuyAmount, fee));
+        clearing.executeSingle(a, sign(a, _key(i)), VennorTypes.SingleFillPlan(a.minBuyAmount, fee));
         _checkLeg(i, a, beforeAssets, old, fee);
         assertEq(keccak256(abi.encode(peer)), keccak256(abi.encode(_assets(1 - i))));
         ++successes[3];
@@ -436,7 +436,7 @@ contract VennorHandler is NativeFixture {
     function replay(uint256 seed) external recordAction(7) {
         uint256 i = seed & 1;
         if (nextNonce[i] == 1) return;
-        PairClearinghouse.Intent memory a = _intent(i, true, 1, seed);
+        VennorTypes.Intent memory a = _intent(i, true, 1, seed);
         a.nonce = 1 + (seed >> 1) % (nextNonce[i] - 1);
         uint256 route = (seed >> 9) % 3;
         bool open = ghostFlow[i].open;
@@ -447,11 +447,11 @@ contract VennorHandler is NativeFixture {
             a = flowIntent[i];
             bytes memory sig = sign(a, _key(i));
             vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
-            clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(a.minBuyAmount, 0));
+            clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(a.minBuyAmount, 0));
         } else if (route == 0 && !open) {
             bytes memory sig = sign(a, _key(i));
             vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
-            clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(a.minBuyAmount, 0));
+            clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(a.minBuyAmount, 0));
         } else {
             bytes memory sig = signFlow(a, _key(i));
             vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
@@ -487,7 +487,7 @@ contract VennorHandler is NativeFixture {
         _advance();
         StrategyVault v = getVault(i);
         Assets memory beforeAssets = _assets(i);
-        PairClearinghouse.Intent memory a =
+        VennorTypes.Intent memory a =
             _intent(i, (seed >> 1) & 1 == 0, _mark(beforeAssets) / (200 + (seed >> 2) % 800), seed);
         a.validAfter = uint64(vm.getBlockTimestamp());
         a.deadline = uint64(vm.getBlockTimestamp() + 600 + (seed >> 12) % 3000);
@@ -524,7 +524,7 @@ contract VennorHandler is NativeFixture {
     function flowSwap(uint256 seed) external recordAction(11) {
         uint256 i = _flowVault(seed);
         if (i == 2 || !_canSwap()) return;
-        PairClearinghouse.Intent memory a = flowIntent[i];
+        VennorTypes.Intent memory a = flowIntent[i];
         vm.roll(vm.getBlockNumber() + 1);
         vm.warp(vm.getBlockTimestamp() + 1 + (seed >> 1) % 30);
         uint256[2] memory sold;
@@ -576,7 +576,7 @@ contract VennorHandler is NativeFixture {
     /// sold leg then carries a non-zero quote and pays nothing). False when the leg has nothing left to sell yet
     /// would still fall short of a minimum.
     function _residual(Settlement memory s) private pure returns (bool) {
-        PairClearinghouse.Intent memory a = s.intent;
+        VennorTypes.Intent memory a = s.intent;
         uint256 unmatched = a.sellAmount - s.matchedSell;
         uint256 rest = unmatched - s.flowSell;
         uint256 have = s.flowBuy + s.matchedBuy;
@@ -614,7 +614,7 @@ contract VennorHandler is NativeFixture {
     /// @dev Checks one settled leg against its events and the vault, then retires the flow or the nonce.
     function _checkSettlement(uint256 i, Settlement memory s, Vm.Log[] memory logs) private {
         address v = address(getVault(i));
-        PairClearinghouse.Intent memory a = s.intent;
+        VennorTypes.Intent memory a = s.intent;
         uint256 residualSell = a.sellAmount - s.flowSell - s.matchedSell;
         FlowLogs.Leg memory e = FlowLogs.vaultSettled(logs, address(clearing), v);
         assertTrue(e.found);
@@ -642,7 +642,7 @@ contract VennorHandler is NativeFixture {
         Settlement memory s = _flowLeg(i);
         s.fee = 1 + (seed >> 8) % 5;
         assertTrue(_residual(s), "a flow leg alone can always settle");
-        clearing.executeSingle(s.intent, s.signature, PairClearinghouse.SingleFillPlan(s.quote, s.fee));
+        clearing.executeSingle(s.intent, s.signature, VennorTypes.SingleFillPlan(s.quote, s.fee));
         _checkSettlement(i, s, _logs());
         ++successes[12];
     }
@@ -697,7 +697,7 @@ contract VennorHandler is NativeFixture {
             s[1].intent,
             s[0].signature,
             s[1].signature,
-            PairClearinghouse.FillPlan(cross, s[0].quote, s[1].quote, s[0].fee, s[1].fee)
+            VennorTypes.FillPlan(cross, s[0].quote, s[1].quote, s[0].fee, s[1].fee)
         );
         Vm.Log[] memory logs = _logs();
         _checkSettlement(0, s[0], logs);
@@ -923,7 +923,7 @@ contract VennorHandler is NativeFixture {
             assertFalse(active, "an order is active only while its vault's flow is open");
             return;
         }
-        PairClearinghouse.Intent memory a = flowIntent[i];
+        VennorTypes.Intent memory a = flowIntent[i];
         assertEq(id, clearing.hashFlowIntent(a));
         assertEq(sell0, a.sellToken0);
         assertEq(sellStart, a.sellAmount);

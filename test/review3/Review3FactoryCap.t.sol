@@ -10,7 +10,7 @@ import {VennorFactory} from "src/VennorFactory.sol";
 import {VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {ClearinghouseDeployer} from "src/deploy/ClearinghouseDeployer.sol";
 import {HookDeployer} from "src/deploy/HookDeployer.sol";
 import {VaultDeployer} from "src/deploy/VaultDeployer.sol";
@@ -28,8 +28,8 @@ abstract contract Review3FactoryFixture is BaseTest {
     HookDeployer hookDeployer;
     VaultDeployer vaultDeployer;
     VennorFactory factory;
-    VennorFactory.PairConfig cfg;
-    VennorFactory.Seed[2] seeds;
+    VennorTypes.PairConfig cfg;
+    VennorTypes.Seed[2] seeds;
 
     function setUp() public {
         vm.warp(1_800_000_000);
@@ -63,8 +63,8 @@ abstract contract Review3FactoryFixture is BaseTest {
             5000, 0, 10000, 100, 1 ether, 10
         );
         cfg.mandates[1] = cfg.mandates[0];
-        seeds[0] = VennorFactory.Seed(address(0x111), 10 ether, 12 ether);
-        seeds[1] = VennorFactory.Seed(address(0x222), 24 ether, 20 ether);
+        seeds[0] = VennorTypes.Seed(address(0x111), 10 ether, 12 ether);
+        seeds[1] = VennorTypes.Seed(address(0x222), 24 ether, 20 ether);
         coin0.mint(address(this), 1000 ether);
         coin1.mint(address(this), 1000 ether);
         coin0.approve(address(factory), type(uint256).max);
@@ -73,8 +73,8 @@ abstract contract Review3FactoryFixture is BaseTest {
 
     function _mine() internal {
         bytes32 creationHash = keccak256(bytes.concat(vm.getCode("VennorHook.sol:VennorHook"), abi.encode(core, factory)));
-        VennorFactory.PairConfig memory config = cfg;
-        VennorFactory.Seed[2] memory seed = seeds;
+        VennorTypes.PairConfig memory config = cfg;
+        VennorTypes.Seed[2] memory seed = seeds;
         uint256 start;
         assembly ("memory-safe") { start := mload(0x40) }
         for (uint256 n; n < 250_000; ++n) {
@@ -105,9 +105,9 @@ abstract contract Review3FactoryFixture is BaseTest {
         factory.createPair(cfg, seeds);
     }
 
-    function _accepted() internal returns (VennorFactory.Deployment memory d) {
+    function _accepted() internal returns (VennorTypes.Deployment memory d) {
         _mine();
-        VennorFactory.Deployment memory p = factory.predictPair(cfg, seeds, address(this));
+        VennorTypes.Deployment memory p = factory.predictPair(cfg, seeds, address(this));
         d = factory.createPair(cfg, seeds);
         assertEq(keccak256(abi.encode(d)), keccak256(abi.encode(p)), "prediction matches creation");
         address expected = address(cfg.oracle) == address(0) ? d.hook : address(cfg.oracle);

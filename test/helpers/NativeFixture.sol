@@ -17,7 +17,7 @@ import {Hooks} from "v4-core/src/libraries/Hooks.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "../../src/VennorHook.sol";
 import {VennorTypes} from "../../src/VennorTypes.sol";
 import {PairClearinghouse} from "../../src/PairClearinghouse.sol";
-import {IReferenceOracle} from "../../src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {consentAndActivate} from "./OpenConsent.sol";
@@ -154,10 +154,10 @@ abstract contract NativeFixture is Test {
     }
 
     function intent(bool first, bool sell0, uint256 sellAmount, uint256 minBuy)
-        internal view returns (PairClearinghouse.Intent memory a)
+        internal view returns (VennorTypes.Intent memory a)
     {
         StrategyVault v = first ? vault1 : vault2;
-        a = PairClearinghouse.Intent({
+        a = VennorTypes.Intent({
             vault: address(v), poolId: PoolId.unwrap(pool.toId()), policyHash: v.policyHash(),
             positionEpoch: v.positionEpoch(), nonce: 1, validAfter: uint64(block.timestamp),
             deadline: uint64(block.timestamp + 600),
@@ -169,23 +169,23 @@ abstract contract NativeFixture is Test {
         });
     }
 
-    function sign(PairClearinghouse.Intent memory a, uint256 key) internal view returns (bytes memory) {
+    function sign(VennorTypes.Intent memory a, uint256 key) internal view returns (bytes memory) {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, clearing.hashIntent(a));
         return abi.encodePacked(r, s, v);
     }
 
-    function signFlow(PairClearinghouse.Intent memory a, uint256 key) internal view returns (bytes memory) {
+    function signFlow(VennorTypes.Intent memory a, uint256 key) internal view returns (bytes memory) {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, clearing.hashFlowIntent(a));
         return abi.encodePacked(r, s, v);
     }
 
-    function executePair(PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b,
-        PairClearinghouse.FillPlan memory fill) internal returns (bytes32)
+    function executePair(VennorTypes.Intent memory a, VennorTypes.Intent memory b,
+        VennorTypes.FillPlan memory fill) internal returns (bytes32)
     {
         return clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), fill);
     }
 
-    function pair() internal view returns (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) {
+    function pair() internal view returns (VennorTypes.Intent memory a, VennorTypes.Intent memory b) {
         a = intent(true, true, 1 ether, 1990e6);
         b = intent(false, false, 1600e6, 0.79 ether);
     }
@@ -206,7 +206,7 @@ abstract contract NativeFixture is Test {
         ));
     }
 
-    function crossedFill() internal pure returns (PairClearinghouse.FillPlan memory) {
-        return PairClearinghouse.FillPlan(true, 398_800_000, 0, 0, 0);
+    function crossedFill() internal pure returns (VennorTypes.FillPlan memory) {
+        return VennorTypes.FillPlan(true, 398_800_000, 0, 0, 0);
     }
 }

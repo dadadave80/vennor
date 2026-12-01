@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 import {Vm} from "forge-std/Vm.sol";
 import {BenchmarkEvidence} from "test/helpers/BenchmarkEvidence.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -20,8 +20,8 @@ contract FlowBenchmarkTest is BenchmarkEvidence {
     using StateLibrary for PoolManager;
 
     function testBenchmarkFlowThenSettle() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent[] memory intents = new PairClearinghouse.Intent[](1);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent[] memory intents = new VennorTypes.Intent[](1);
         intents[0] = a;
         PoolSwapTest router = new PoolSwapTest(core);
         address trader = address(0x7777);
@@ -41,7 +41,7 @@ contract FlowBenchmarkTest is BenchmarkEvidence {
         assertEq(sqrtAfter, sqrtBefore, "the order absorbs the whole swap");
 
         bytes memory signature = sign(a, MANAGER_KEY_1);
-        PairClearinghouse.SingleFillPlan memory plan = PairClearinghouse.SingleFillPlan(1994e6, 0);
+        VennorTypes.SingleFillPlan memory plan = VennorTypes.SingleFillPlan(1994e6, 0);
         Balances memory beforeState = _balances();
         uint256 peerEpoch = vault2.positionEpoch();
         vm.recordLogs();

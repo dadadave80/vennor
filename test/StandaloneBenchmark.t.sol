@@ -2,15 +2,15 @@
 pragma solidity ^0.8.26;
 
 import {BenchmarkEvidence} from "test/helpers/BenchmarkEvidence.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 
 contract StandaloneBenchmarkTest is BenchmarkEvidence {
     function testBenchmarkStandalone() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent[] memory intents = new PairClearinghouse.Intent[](1);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent[] memory intents = new VennorTypes.Intent[](1);
         intents[0] = a;
         bytes memory signature = sign(a, MANAGER_KEY_1);
-        PairClearinghouse.SingleFillPlan memory plan = PairClearinghouse.SingleFillPlan(1994e6, 0);
+        VennorTypes.SingleFillPlan memory plan = VennorTypes.SingleFillPlan(1994e6, 0);
         Balances memory beforeState = _balances();
         uint256 peerEpoch = vault2.positionEpoch();
         vm.recordLogs();

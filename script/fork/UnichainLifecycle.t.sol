@@ -83,7 +83,7 @@ contract UnichainLifecycleTest is NativeFixture {
             )
         );
         assertEq(address(factory), predicted);
-        VennorFactory.PairConfig memory cfg;
+        VennorTypes.PairConfig memory cfg;
         cfg.manager = core;
         cfg.currency0 = USDC;
         cfg.currency1 = WETH;
@@ -111,12 +111,12 @@ contract UnichainLifecycleTest is NativeFixture {
             ROUNDING_WEI
         );
         cfg.mandates = [policy, policy];
-        VennorFactory.Seed[2] memory seeds =
-            [VennorFactory.Seed(investor1, 40_000e6, 20 ether), VennorFactory.Seed(investor2, 40_000e6, 20 ether)];
+        VennorTypes.Seed[2] memory seeds =
+            [VennorTypes.Seed(investor1, 40_000e6, 20 ether), VennorTypes.Seed(investor2, 40_000e6, 20 ether)];
         (cfg.salt,) = script.mine(factory, address(this), cfg, seeds);
         coin0.approve(address(factory), 80_000e6);
         coin1.approve(address(factory), 40 ether);
-        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
         vault1 = StrategyVault(d.vaults[0]);
         vault2 = StrategyVault(d.vaults[1]);
         clearing = PairClearinghouse(d.clearinghouse);
@@ -213,7 +213,7 @@ contract UnichainLifecycleTest is NativeFixture {
     function _bounded(bool first, bool sell0, uint256 sold, uint256 minimum, uint256 nonce)
         private
         view
-        returns (PairClearinghouse.Intent memory i)
+        returns (VennorTypes.Intent memory i)
     {
         i = intent(first, sell0, sold, minimum);
         i.minPriceWad = PRICE;
@@ -226,12 +226,12 @@ contract UnichainLifecycleTest is NativeFixture {
     function _settleAndExit() private {
         vm.warp(vm.getBlockTimestamp() + 61);
         refFeed.set(PRICE, currentTick, uint64(vm.getBlockTimestamp()));
-        PairClearinghouse.Intent memory a = _bounded(true, true, 2_000e6, 0.99 ether, 1);
-        PairClearinghouse.Intent memory b = _bounded(false, false, 0.8 ether, 1_590e6, 1);
+        VennorTypes.Intent memory a = _bounded(true, true, 2_000e6, 0.99 ether, 1);
+        VennorTypes.Intent memory b = _bounded(false, false, 0.8 ether, 1_590e6, 1);
         uint256 budgetA = vault1.remainingBudgetQuote();
         uint256 budgetB = vault2.remainingBudgetQuote();
         vm.recordLogs();
-        bytes32 paired = executePair(a, b, PairClearinghouse.FillPlan(true, 0.1994 ether, 0, 0, 0));
+        bytes32 paired = executePair(a, b, VennorTypes.FillPlan(true, 0.1994 ether, 0, 0, 0));
         assertEq(vault1.positionEpoch(), a.positionEpoch + 1);
         assertEq(vault2.positionEpoch(), b.positionEpoch + 1);
         Vm.Log[] memory entries = vm.getRecordedLogs();
@@ -252,7 +252,7 @@ contract UnichainLifecycleTest is NativeFixture {
         budgetA = vault1.remainingBudgetQuote();
         vm.recordLogs();
         bytes32 single =
-            clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(0.0997 ether, 0));
+            clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(0.0997 ether, 0));
         fa = _fill(vm.getRecordedLogs(), single, vault1, "fork standalone A");
         assertEq(fa.matchedSell, 0);
         assertEq(fa.matchedBuy, 0);

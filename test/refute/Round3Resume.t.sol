@@ -5,6 +5,7 @@ import {Vm} from "forge-std/Test.sol";
 import {RefuteBase} from "test/refute/RefuteLifecycle.t.sol";
 import {FlowLogs} from "test/FlowLifecycle.t.sol";
 import {ContractCuratorWallet} from "test/ContractCurator.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 
 /// @dev Spec 3.3: a vault with an open flow settles only with its curator's signature over the
@@ -18,7 +19,7 @@ contract Round3ResumeTest is RefuteBase {
     /// The FlowIntent signature that rested the order cannot settle it; the Intent signature over the
     /// same struct does, resuming the flow without spending a nonce.
     function test_aFlowIntentSignatureCannotResume() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _swap(false, -500e6);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
         bytes memory otherKey = sign(a, MANAGER_KEY_2);
@@ -41,13 +42,13 @@ contract Round3ResumeTest is RefuteBase {
 
     /// The resume path checks the curator's Intent signature in the pair path too, per leg.
     function test_aPairResumeNeedsEachFlowLegsIntentSignature() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         bytes memory fa = signFlow(a, MANAGER_KEY_1);
         bytes memory fb = signFlow(b, MANAGER_KEY_2);
-        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(true, 0, 0, 0, 0);
+        VennorTypes.FillPlan memory plan = VennorTypes.FillPlan(true, 0, 0, 0, 0);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.execute(a, b, sa, "", plan);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
@@ -64,7 +65,7 @@ contract Round3ResumeTest is RefuteBase {
     /// An Intent signature used while no flow is open is a plain intent: it settles the whole leg
     /// with no flow credit and spends the nonce, so the FlowIntent on that nonce can no longer open.
     function test_anIntentSignatureUsedBeforeOpenFlowExecutesAsAPlainIntent() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
         vm.recordLogs();
         clearing.executeSingle(a, sign(a, MANAGER_KEY_1), _single(1995e6));
@@ -81,7 +82,7 @@ contract Round3ResumeTest is RefuteBase {
 
     /// After the curator closes the flow, its Intent signature is dead: the nonce was spent at open.
     function test_theIntentSignatureIsDeadAfterCloseFlow() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         _swap(false, -500e6);
         vm.prank(_curator(true));
@@ -92,7 +93,7 @@ contract Round3ResumeTest is RefuteBase {
 
     /// An exit closes the flow inside its own unlock; the Intent signature is dead after it too.
     function test_theIntentSignatureIsDeadAfterAnExitForcesTheClose() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         _swap(false, -500e6);
         vm.prank(investor1);
@@ -118,7 +119,7 @@ contract Round3ResumeContractCuratorTest is RefuteBase {
     }
 
     function test_anErc1271CuratorsIntentSignatureResumes() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         assertEq(vault1.curator(), address(wallet));
         _swap(false, -500e6);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);

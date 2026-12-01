@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {NativeFixture, NativeTestToken} from "./helpers/NativeFixture.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 
@@ -49,9 +50,9 @@ contract ReentrancyTest is NativeFixture {
 
     function testSingleRejectsTokenCallbackReentry() public {
         CallbackTestToken token = CallbackTestToken(address(coin0));
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
-        PairClearinghouse.SingleFillPlan memory plan = PairClearinghouse.SingleFillPlan(1995e6, 0);
+        VennorTypes.SingleFillPlan memory plan = VennorTypes.SingleFillPlan(1995e6, 0);
         token.arm(address(clearing), abi.encodeCall(PairClearinghouse.executeSingle, (a, sig, plan)));
         clearing.executeSingle(a, sig, plan);
         assertTrue(token.attempted());
@@ -61,10 +62,10 @@ contract ReentrancyTest is NativeFixture {
 
     function testBatchRejectsTokenCallbackReentry() public {
         CallbackTestToken token = CallbackTestToken(address(coin0));
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        PairClearinghouse.FillPlan memory fill = crossedFill();
+        VennorTypes.FillPlan memory fill = crossedFill();
         token.arm(address(clearing), abi.encodeCall(PairClearinghouse.execute, (a, b, sa, sb, fill)));
         clearing.execute(a, b, sa, sb, fill);
         assertTrue(token.attempted());

@@ -5,7 +5,6 @@ import {console2} from "forge-std/console2.sol";
 import {Vm, VmSafe} from "forge-std/Vm.sol";
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
 import {FlowHookBase} from "test/FlowHook.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
@@ -89,7 +88,7 @@ contract Review2ExternalTest is Review2ExternalBase {
     function test_Review_signedRateBindsATokenOneSellingOrder() public {
         uint256 snap = vm.snapshotState();
         // control: a signed maximum above the reference leaves the reference as the limit
-        PairClearinghouse.Intent memory loose = intent(false, false, 2000e6, 0.99 ether);
+        VennorTypes.Intent memory loose = intent(false, false, 2000e6, 0.99 ether);
         clearing.openFlow(loose, signFlow(loose, MANAGER_KEY_2));
         (,,, uint256 looseLimit) = liquidityHook.orders(1);
         assertEq(looseLimit, QUOTE, "the reference is the limit");
@@ -99,7 +98,7 @@ contract Review2ExternalTest is Review2ExternalBase {
         vm.revertToState(snap);
 
         // the curator signed at most 1,990 token1 per token0
-        PairClearinghouse.Intent memory tight = intent(false, false, 1990e6, 1 ether);
+        VennorTypes.Intent memory tight = intent(false, false, 1990e6, 1 ether);
         clearing.openFlow(tight, signFlow(tight, MANAGER_KEY_2));
         _swap(true, -0.1 ether);
         (, c1) = _claims(vault2);
@@ -112,9 +111,9 @@ contract Review2ExternalTest is Review2ExternalBase {
     /// @dev Spec: Amendment 2.7 says flows are not bound by minRebalanceInterval, and the Open
     /// paragraph lists no interval check, but openFlow refuses TooSoon after a settlement.
     function test_statedLimit_R2_openFlowWaitsOutTheRebalanceIntervalAfterASettlement() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(2000e6, 0));
-        PairClearinghouse.Intent memory f = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(2000e6, 0));
+        VennorTypes.Intent memory f = intent(true, true, 1 ether, 1990e6);
         f.nonce = 2;
         bytes memory sig = signFlow(f, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.TooSoon.selector);
@@ -138,7 +137,7 @@ contract Review2ExternalTest is Review2ExternalBase {
         for (uint256 i; i < atoms.length; ++i) {
             vm.revertToState(clean);
             uint256 r = atoms[i] * 5e8 + 1;
-            PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+            VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
             clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
             (,,, uint256 limit) = liquidityHook.orders(0);
             assertEq(limit, QUOTE, "the reference is the limit");
@@ -175,19 +174,19 @@ contract Review2BaseBoundsTest is NativeFixture {
         assertLt(baseBps, 5100);
 
         // selling 5 of about 20 token0 would leave about 37.5% base, under the 40% floor
-        PairClearinghouse.Intent memory down = intent(true, true, 5 ether, 9950e6);
+        VennorTypes.Intent memory down = intent(true, true, 5 ether, 9950e6);
         bytes memory sig = signFlow(down, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.InventoryLimitExceeded.selector);
         clearing.openFlow(down, sig);
 
         // buying 5 token0 with 10,000 token1 would leave about 62.5% base, over the 60% cap
-        PairClearinghouse.Intent memory up = intent(true, false, 10_000e6, 4.95 ether);
+        VennorTypes.Intent memory up = intent(true, false, 10_000e6, 4.95 ether);
         sig = signFlow(up, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.InventoryLimitExceeded.selector);
         clearing.openFlow(up, sig);
 
         // a 1 token0 order stays inside the bounds and opens
-        PairClearinghouse.Intent memory small = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory small = intent(true, true, 1 ether, 1990e6);
         clearing.openFlow(small, signFlow(small, MANAGER_KEY_1));
         (bool open,,,,,) = vault1.flow();
         assertTrue(open);
@@ -209,7 +208,7 @@ contract Review2EmptyPositionTest is NativeFixture {
 
     function _escrowAllToken0() internal returns (uint256 a0) {
         (a0,) = vault1.totalAssets();
-        PairClearinghouse.Intent memory a = intent(true, true, a0, a0 * QUOTE / 1e18 * 99 / 100);
+        VennorTypes.Intent memory a = intent(true, true, a0, a0 * QUOTE / 1e18 * 99 / 100);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         assertEq(vault1.position().liquidity, 0, "nothing was left to re-add");
         (bool open,,,,,) = vault1.flow();
@@ -226,7 +225,7 @@ contract Review2EmptyPositionTest is NativeFixture {
         VennorTypes.Position memory kept = vault1.position();
         assertEq(kept.liquidity, 0, "the range is kept with no liquidity");
         (uint256 t0, uint256 t1) = vault1.totalAssets();
-        PairClearinghouse.Intent memory b = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(true, true, 1 ether, 1990e6);
         b.nonce = 2;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         (bool open,,, uint256 sellStart,,) = vault1.flow();
@@ -380,7 +379,7 @@ contract Review2HookTest is FlowHookBase {
         uint256 stuck;
         for (uint256 i; i < rest.length; ++i) {
             vm.revertToState(clean);
-            PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+            VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
             (uint256 price,,) = liquidityHook.read();
             a.minPriceWad = price * 999 / 1000;
             a.maxPriceWad = price * 1001 / 1000 + 1;

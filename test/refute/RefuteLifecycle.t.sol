@@ -84,14 +84,14 @@ abstract contract RefuteBase is NativeFixture, IUnlockCallback {
 
     function _open(bool first, bool sell0, uint256 sell, uint256 minBuy)
         internal
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         a = intent(first, sell0, sell, minBuy);
         clearing.openFlow(a, signFlow(a, first ? MANAGER_KEY_1 : MANAGER_KEY_2));
     }
 
-    function _single(uint256 residualBuy) internal pure returns (PairClearinghouse.SingleFillPlan memory) {
-        return PairClearinghouse.SingleFillPlan({residualBuy: residualBuy, feeQuote: 0});
+    function _single(uint256 residualBuy) internal pure returns (VennorTypes.SingleFillPlan memory) {
+        return VennorTypes.SingleFillPlan({residualBuy: residualBuy, feeQuote: 0});
     }
 
     /// @dev Any address can mint ERC-6909 claims to any other address by paying the
@@ -124,7 +124,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// locked for good. The sweep now redeems only the flow's own claims, each below 2^127: every
     /// exit size, the curator's close and a stranger's close a year later all work.
     function test_F1_claimDonationOf2pow127NoLongerLocksExits() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, -500e6);
         uint256 flowSold = uint256(int256(d.amount0()));
@@ -199,8 +199,8 @@ contract RefuteLifecycleTest is RefuteBase {
     /// again, and the donation is neither counted in totalAssets nor redeemed.
     function test_F2_claimDonationWithNoFlowNoLongerBlocksFlows() public {
         (uint256 t0, uint256 t1) = vault1.totalAssets();
-        PairClearinghouse.Intent memory small0 = intent(true, true, 0.001 ether, 1.99e6);
-        PairClearinghouse.Intent memory small1 = intent(true, false, 2e6, 0.00099 ether);
+        VennorTypes.Intent memory small0 = intent(true, true, 0.001 ether, 1.99e6);
+        VennorTypes.Intent memory small1 = intent(true, false, 2e6, 0.00099 ether);
         small1.nonce = 2;
         bytes memory sig0 = signFlow(small0, MANAGER_KEY_1);
         bytes memory sig1 = signFlow(small1, MANAGER_KEY_1);
@@ -229,7 +229,7 @@ contract RefuteLifecycleTest is RefuteBase {
         assertEq(c1, donation1);
 
         // atomic settlement still runs
-        PairClearinghouse.Intent memory x = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory x = intent(true, true, 1 ether, 1990e6);
         x.nonce = 3;
         clearing.executeSingle(x, sign(x, MANAGER_KEY_1), _single(1995e6));
 
@@ -238,7 +238,7 @@ contract RefuteLifecycleTest is RefuteBase {
         uint256 supply = vault1.totalSupply();
         vm.prank(investor1);
         vault1.exit(supply / 2, investor1, 0, 0);
-        PairClearinghouse.Intent memory later = intent(true, true, 0.001 ether, 1.99e6);
+        VennorTypes.Intent memory later = intent(true, true, 0.001 ether, 1.99e6);
         later.nonce = 4;
         clearing.openFlow(later, signFlow(later, MANAGER_KEY_1));
         assertTrue(_isOpen(vault1));
@@ -258,7 +258,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// wallet, so the gift becomes vault assets. Nothing is blocked: the resume and the close
     /// both work, the close reports nothing sold and keeps the epoch, and the next flow opens.
     function test_F2_midFlowBuyClaimDonationCountsAsBoughtAndFlowsContinue() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         uint256 donation = 18_000e6;
         _mintClaims(address(vault1), pool.currency1, donation);
@@ -282,7 +282,7 @@ contract RefuteLifecycleTest is RefuteBase {
         assertEq(c1, 1, "only the seed stays");
         assertEq(coin1.balanceOf(address(vault1)), wallet1 + donation, "the gift is redeemed into the wallet");
 
-        PairClearinghouse.Intent memory b = intent(true, true, 0.001 ether, 1.99e6);
+        VennorTypes.Intent memory b = intent(true, true, 0.001 ether, 1.99e6);
         b.nonce = 2;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         assertTrue(_isOpen(vault1), "the next flow opens");
@@ -291,7 +291,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// @dev F1 with the 2^127 donation on the sell side only: the solver's resume settles the
     /// unfilled part, and the donated claims stay with the PoolManager.
     function test_F1_sellSideDonationOf2pow127StillLetsTheSolverResume() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         uint256 flowSold = uint256(int256(_swap(false, -500e6).amount0()));
         (uint256 c0,) = _claims(vault1);
@@ -310,9 +310,9 @@ contract RefuteLifecycleTest is RefuteBase {
     /// succeeds, and the quote, which covers the whole unmatched leg, is scaled to what flow left:
     /// the solver pays its own rate on what it receives instead of 1990 USDC for 0.05 ETH.
     function test_F3_fixed_publicFillBeforeResumeScalesWhatTheSolverPays() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
-        PairClearinghouse.SingleFillPlan memory plan = _single(1990e6);
+        VennorTypes.SingleFillPlan memory plan = _single(1990e6);
 
         BalanceDelta d = _swap(false, -1900e6);
         uint256 flowSold = uint256(int256(d.amount0()));
@@ -346,7 +346,7 @@ contract RefuteLifecycleTest is RefuteBase {
         (uint256 start0,) = vault1.totalAssets();
         uint256 nonce = 1;
         for (uint256 i; i < 3; ++i) {
-            PairClearinghouse.Intent memory x = intent(true, true, 1 ether, 1990e6);
+            VennorTypes.Intent memory x = intent(true, true, 1 ether, 1990e6);
             x.nonce = nonce++;
             clearing.openFlow(x, signFlow(x, MANAGER_KEY_1));
             _swap(false, 1 ether);
@@ -355,14 +355,14 @@ contract RefuteLifecycleTest is RefuteBase {
             vm.prank(_curator(true));
             vault1.closeFlow();
         }
-        PairClearinghouse.Intent memory y = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory y = intent(true, true, 1 ether, 1990e6);
         y.nonce = nonce++;
         clearing.executeSingle(y, sign(y, MANAGER_KEY_1), _single(1995e6));
         assertEq(vm.getBlockTimestamp(), t, "all in one second");
         (uint256 end0,) = vault1.totalAssets();
         assertGe(start0 - end0, 4 ether - 10, "four signed sales in one second");
         // two atomic settlements in that second are refused
-        PairClearinghouse.Intent memory z = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory z = intent(true, true, 1 ether, 1990e6);
         z.nonce = nonce;
         bytes memory sigZ = sign(z, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.TooSoon.selector);
@@ -373,10 +373,10 @@ contract RefuteLifecycleTest is RefuteBase {
 
     /// @dev A FlowIntent signature binds one vault, one clearinghouse and one chain.
     function test_held_flowSignatureCannotCrossVaultsDomainsOrChains() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         // the same members pointed at the other vault
-        PairClearinghouse.Intent memory moved = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory moved = intent(true, true, 1 ether, 1990e6);
         moved.vault = address(vault2);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.openFlow(moved, sig);
@@ -403,7 +403,7 @@ contract RefuteLifecycleTest is RefuteBase {
 
     /// @dev A nonce opens or settles once, across openFlow, execute and executeSingle.
     function test_held_nonceAndResumeAreSingleUseAcrossAllRoutes() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
         bytes memory atomicSig = sign(a, MANAGER_KEY_1);
@@ -418,7 +418,7 @@ contract RefuteLifecycleTest is RefuteBase {
         clearing.executeSingle(a, atomicSig, _single(floor));
         vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
         clearing.openFlow(a, flowSig);
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         bytes memory sigB = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
         clearing.execute(a, b, resumeSig, sigB, crossedFill());
@@ -429,7 +429,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// @dev Settlement is refused after the intent deadline and after mandate expiry; only
     /// closeFlow remains, and anyone may call it then.
     function test_held_noSettlementAfterDeadlineOrExpiry() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.deadline = uint64(policy.expiry + 1 days);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
@@ -456,7 +456,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// @dev With no flow ever opened, stray claims on a vault change nothing: settlement
     /// emits byte-identical VaultSettled data, no flow event, and leaves the claims alone.
     function test_held_noFlowSettlementIgnoresStrayClaims() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         uint256 snap = vm.snapshotState();
         vm.recordLogs();
@@ -496,7 +496,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// hook sold, the epoch moves, the sibling is stale, and the donated claims stay unredeemed.
     function test_F5_donatedSellClaimsNoLongerMaskTheClose() public {
         (uint256 start0,) = vault1.totalAssets();
-        PairClearinghouse.Intent memory y = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory y = intent(true, true, 1 ether, 1990e6);
         y.nonce = 2;
         bytes memory sigY = sign(y, MANAGER_KEY_1);
         _open(true, true, 1 ether, 1990e6);
@@ -615,7 +615,7 @@ contract RefuteLifecycleTest is RefuteBase {
     /// paused. Either sell side.
     function testFuzz_held_exitPaysExactShareInEveryFlowState(uint256 sharesSeed, uint8 state, bool sell0) public {
         state %= 8;
-        PairClearinghouse.Intent memory a =
+        VennorTypes.Intent memory a =
             sell0 ? _open(true, true, 1 ether, 1990e6) : _open(true, false, 2000e6, 0.99 ether);
         if (state == 1) {
             sell0 ? _swap(false, -500e6) : _swap(true, -0.1 ether);
@@ -691,7 +691,7 @@ contract RefuteLifecycleTest is RefuteBase {
         vm.prank(investor1);
         vault1.transfer(stranger, 3);
         for (uint256 n = 1; n <= 3; ++n) {
-            PairClearinghouse.Intent memory x = intent(true, true, 1 ether, 1990e6);
+            VennorTypes.Intent memory x = intent(true, true, 1 ether, 1990e6);
             x.nonce = n;
             clearing.openFlow(x, signFlow(x, MANAGER_KEY_1));
             bytes memory resumeSig = sign(x, MANAGER_KEY_1);
@@ -718,7 +718,7 @@ contract RefuteReentrancyTest is RefuteBase {
 
     function test_held_callbackDuringExitSweepCannotOpenAFlow() public {
         _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory b = intent(true, true, 0.5 ether, 990e6);
         b.nonce = 2;
         CallbackTestToken token = CallbackTestToken(address(coin0));
         token.arm(address(clearing), abi.encodeCall(PairClearinghouse.openFlow, (b, signFlow(b, MANAGER_KEY_1))));
@@ -732,7 +732,7 @@ contract RefuteReentrancyTest is RefuteBase {
     }
 
     function test_held_callbackDuringCloseSweepCannotSettleTheSweptFlow() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         CallbackTestToken token = CallbackTestToken(address(coin0));
         token.arm(address(clearing), abi.encodeCall(PairClearinghouse.executeSingle, (a, resumeSig, _single(1990e6))));
@@ -751,7 +751,7 @@ contract RefuteReentrancyTest is RefuteBase {
         assertTrue(token.attempted());
         assertFalse(token.succeeded());
         assertEq(bytes4(token.callbackResult()), REENTRANT);
-        PairClearinghouse.Intent memory y = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory y = intent(false, false, 1600e6, 0.79 ether);
         y.nonce = 2;
         CallbackTestToken token1 = CallbackTestToken(address(coin1));
         token1.arm(address(clearing), abi.encodeCall(PairClearinghouse.executeSingle, (y, sign(y, MANAGER_KEY_2), _single(0.8 ether))));
@@ -778,7 +778,7 @@ contract RefuteContractCuratorTest is RefuteBase {
     }
 
     function test_held_contractCuratorFlowConsentAndResume() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory atomicSig = sign(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.openFlow(a, atomicSig);
@@ -794,7 +794,7 @@ contract RefuteContractCuratorTest is RefuteBase {
         clearing.openFlow(a, flowSig);
         // the wallet is the curator for closeFlow too; its signer is not
         _next(policy.minRebalanceInterval);
-        PairClearinghouse.Intent memory b = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(true, true, 1 ether, 1990e6);
         b.nonce = 2;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         vm.prank(vm.addr(MANAGER_KEY_1));

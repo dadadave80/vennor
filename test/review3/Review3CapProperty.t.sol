@@ -139,7 +139,7 @@ abstract contract Review3CapBase is NativeFixture {
     }
 
     function _settle(Case memory c, uint256 refPrice) internal {
-        PairClearinghouse.Intent memory it = intent(true, c.sell0, c.sell, 0);
+        VennorTypes.Intent memory it = intent(true, c.sell0, c.sell, 0);
         it.nonce = nonce;
         it.lower = c.lower;
         it.upper = c.upper;
@@ -151,7 +151,7 @@ abstract contract Review3CapBase is NativeFixture {
             ? FullMath.mulDivRoundingUp(c.sell, refPrice, 1e18)
             : FullMath.mulDivRoundingUp(c.sell, 1e18, refPrice);
         it.minBuyAmount = quote;
-        clearing.executeSingle(it, sign(it, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(quote, 0));
+        clearing.executeSingle(it, sign(it, MANAGER_KEY_1), VennorTypes.SingleFillPlan(quote, 0));
     }
 
     function _case(uint256 seed) internal view returns (Case memory c) {

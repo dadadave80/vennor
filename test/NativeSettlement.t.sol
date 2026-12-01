@@ -41,7 +41,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testCrossedTransitionChangesActualNativePositions() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         VennorTypes.Position memory oldA = vault1.position();
         VennorTypes.Position memory oldB = vault2.position();
         assertGt(nativeLiquidity(address(vault1), oldA.lower, oldA.upper), 0);
@@ -62,7 +62,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testReplayRejected() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         clearing.execute(a, b, sa, sb, crossedFill());
@@ -71,7 +71,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testExpiredIntentRejected() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.warp(a.deadline + 1);
@@ -80,7 +80,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testWrongSignerRejected() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_2);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
@@ -88,7 +88,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testSignedFieldCannotBeChanged() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         a.minBuyAmount = 1;
@@ -97,7 +97,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testCrossChainReplayRejected() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.chainId(block.chainid + 1);
@@ -106,7 +106,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testCuratorCanCancelIntent() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         vm.prank(vm.addr(MANAGER_KEY_1));
         clearing.cancelNonce(address(vault1), a.nonce);
         bytes memory sa = sign(a, MANAGER_KEY_1);
@@ -143,9 +143,9 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function assertPairedRollback(
-        PairClearinghouse.Intent memory a,
-        PairClearinghouse.Intent memory b,
-        PairClearinghouse.FillPlan memory plan,
+        VennorTypes.Intent memory a,
+        VennorTypes.Intent memory b,
+        VennorTypes.FillPlan memory plan,
         bytes4 reason
     ) private {
         bytes memory sa = sign(a, MANAGER_KEY_1);
@@ -167,8 +167,8 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testLateFailureRollsBackBothPositionsAndTransfers() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
-        PairClearinghouse.FillPlan memory plan = crossedFill();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
+        VennorTypes.FillPlan memory plan = crossedFill();
         coin1.approve(address(clearing), plan.residualBuyA);
         uint128 validMinimum = b.minLiquidity;
         b.minLiquidity = type(uint128).max;
@@ -182,9 +182,9 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testLateCostFailureRollsBackFinishedPeerAndBothAllowances() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         // Independent residuals spend both finite allowances before A finishes and B checks its cap.
-        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(false, 1994e6, 0.7976 ether, 0, 2e6);
+        VennorTypes.FillPlan memory plan = VennorTypes.FillPlan(false, 1994e6, 0.7976 ether, 0, 2e6);
         b.maxActionCostQuote = 6e6;
         coin0.approve(address(clearing), plan.residualBuyB);
         coin1.approve(address(clearing), plan.residualBuyA);
@@ -204,11 +204,11 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testAggregateProfitCannotSubsidizeOneVaultsExcessLoss() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1900e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 2000e6, 0.99 ether);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1900e6);
+        VennorTypes.Intent memory b = intent(false, false, 2000e6, 0.99 ether);
         a.maxActionCostQuote = 1e6;
         // A loses 2 USDC; B gains 4 USDC. Aggregate +2 still must revert.
-        PairClearinghouse.FillPlan memory f = PairClearinghouse.FillPlan(false, 1998e6, 1.002 ether, 0, 0);
+        VennorTypes.FillPlan memory f = VennorTypes.FillPlan(false, 1998e6, 1.002 ether, 0, 0);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.expectRevert(StrategyVault.CostLimitExceeded.selector);
@@ -217,7 +217,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testPartialExitInvalidatesSignedStateAndScalesBudget() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.prank(investor1);
@@ -244,24 +244,24 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testSameDirectionNeedsNoMatch() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = intent(false, true, 0.5 ether, 995e6);
-        executePair(a, b, PairClearinghouse.FillPlan(true, 1994e6, 997e6, 0, 0));
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(false, true, 0.5 ether, 995e6);
+        executePair(a, b, VennorTypes.FillPlan(true, 1994e6, 997e6, 0, 0));
         assertTrue(clearing.nonceUsed(address(vault1), a.nonce));
         assertTrue(clearing.nonceUsed(address(vault2), b.nonce));
     }
 
     function testFullCrossRequiresNoSolverInventory() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 2000e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 2000e6, 1 ether);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 2000e6);
+        VennorTypes.Intent memory b = intent(false, false, 2000e6, 1 ether);
         coin0.approve(address(clearing), 0);
         coin1.approve(address(clearing), 0);
-        executePair(a, b, PairClearinghouse.FillPlan(true, 0, 0, 0, 0));
+        executePair(a, b, VennorTypes.FillPlan(true, 0, 0, 0, 0));
         assertTrue(clearing.nonceUsed(address(vault1), a.nonce));
     }
 
     function testMinOutputEnforcedIndependently() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.minBuyAmount = 2000e6;
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
@@ -270,17 +270,17 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testSolverFeeMustBeSignedAndCharged() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
-        PairClearinghouse.FillPlan memory f = crossedFill();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
+        VennorTypes.FillPlan memory f = crossedFill();
         f.feeAQuote = 1e6;
         executePair(a, b, f);
         assertLe(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote - 2_200_000);
     }
 
     function testZeroTradeRangeChangeExecutesWithoutInventoryFill() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 0, 0);
-        PairClearinghouse.Intent memory b = intent(false, false, 0, 0);
-        executePair(a, b, PairClearinghouse.FillPlan(true, 0, 0, 0, 0));
+        VennorTypes.Intent memory a = intent(true, true, 0, 0);
+        VennorTypes.Intent memory b = intent(false, false, 0, 0);
+        executePair(a, b, VennorTypes.FillPlan(true, 0, 0, 0, 0));
         assertGt(vault1.position().liquidity, 0);
         assertGt(vault2.position().liquidity, 0);
     }
@@ -288,7 +288,7 @@ contract NativeSettlementTest is NativeFixture {
     function testEachVaultReconcilesBothTokensIndependently() public {
         (uint256 a0, uint256 a1) = vault1.totalAssets();
         (uint256 b0, uint256 b1) = vault2.totalAssets();
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         executePair(a, b, crossedFill());
         (uint256 aa0, uint256 aa1) = vault1.totalAssets();
         (uint256 bb0, uint256 bb1) = vault2.totalAssets();
@@ -304,17 +304,17 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testReverseDirectionAssignsResidualToCorrectVault() public {
-        PairClearinghouse.Intent memory a = intent(true, false, 1600e6, 0.79 ether);
-        PairClearinghouse.Intent memory b = intent(false, true, 1 ether, 1990e6);
-        executePair(a, b, PairClearinghouse.FillPlan(true, 0, 398_800_000, 0, 0));
+        VennorTypes.Intent memory a = intent(true, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, true, 1 ether, 1990e6);
+        executePair(a, b, VennorTypes.FillPlan(true, 0, 398_800_000, 0, 0));
         assertGe(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote - 10);
         assertLe(vault2.remainingBudgetQuote(), policy.sessionBudgetQuote - 1_200_000);
     }
 
     function testFullCrossChargesExplicitFeesToTheirOwners() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 2000e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 2000e6, 1 ether);
-        executePair(a, b, PairClearinghouse.FillPlan(true, 0, 0, 1e6, 2e6));
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 2000e6);
+        VennorTypes.Intent memory b = intent(false, false, 2000e6, 1 ether);
+        executePair(a, b, VennorTypes.FillPlan(true, 0, 0, 1e6, 2e6));
         assertLe(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote - 1e6);
         assertGe(vault1.remainingBudgetQuote(), policy.sessionBudgetQuote - 1e6 - 10);
         assertLe(vault2.remainingBudgetQuote(), policy.sessionBudgetQuote - 2e6);
@@ -322,7 +322,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testInsufficientSolverAllowanceRevertsEntireBatch() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         coin1.approve(address(clearing), 0);
@@ -344,7 +344,7 @@ contract NativeSettlementTest is NativeFixture {
     }
 
     function testIdleLimitRejectsOtherwiseAuthorizedRange() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         // Valid width/center, but the range would leave too much quote idle.
         a.lower = center;
         a.upper = center + 2400;

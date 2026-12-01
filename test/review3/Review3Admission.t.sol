@@ -4,8 +4,8 @@ pragma solidity ^0.8.26;
 import {Vm} from "forge-std/Test.sol";
 import {RefuteBase} from "test/refute/RefuteLifecycle.t.sol";
 import {FlowLogs} from "test/FlowLifecycle.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
-import {StrategyVault} from "src/StrategyVault.sol";
 
 /// @dev Item 2: settlement admission (Amendment 3.3) on the external-oracle fixture, trading open.
 contract Review3AdmissionTest is RefuteBase {
@@ -17,7 +17,7 @@ contract Review3AdmissionTest is RefuteBase {
 
     /// The high-s twin and the 64-byte compact form of the curator's Intent signature do not resume.
     function test_Review3_malleableAndCompactSignaturesDoNotResume() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(MANAGER_KEY_1, clearing.hashIntent(a));
         bytes memory highS = abi.encodePacked(r, bytes32(N - uint256(s)), v == 27 ? uint8(28) : uint8(27));
         bytes32 vs = bytes32(uint256(s) | (uint256(v - 27) << 255));
@@ -31,7 +31,7 @@ contract Review3AdmissionTest is RefuteBase {
 
     /// A settled resume cannot be replayed through either entry point, nor reopened.
     function test_Review3_aSettledResumeIsDeadEverywhere() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resume = sign(a, MANAGER_KEY_1);
         bytes memory rest = signFlow(a, MANAGER_KEY_1);
         _swap(false, -500e6);
@@ -39,13 +39,13 @@ contract Review3AdmissionTest is RefuteBase {
         _next(61);
         a.positionEpoch = vault1.positionEpoch();
         // the old struct's signatures are bound to the old epoch; both entry points refuse the replay
-        PairClearinghouse.Intent memory old = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory old = intent(true, true, 1 ether, 1990e6);
         old.positionEpoch = a.positionEpoch - 1;
         old.validAfter = a.validAfter;
         old.deadline = a.deadline;
         vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
         clearing.executeSingle(old, resume, _single(1990e6));
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
         clearing.execute(old, b, resume, sb, crossedFill());
@@ -56,17 +56,17 @@ contract Review3AdmissionTest is RefuteBase {
     /// The first flow's Intent signature cannot settle a second flow on the same vault, nor can it
     /// run as a plain intent while the second flow is open.
     function test_Review3_aFirstFlowsSignatureCannotTouchASecondFlow() public {
-        PairClearinghouse.Intent memory f1 = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory f1 = _open(true, true, 1 ether, 1990e6);
         bytes memory s1 = sign(f1, MANAGER_KEY_1);
         vm.prank(_curator(true));
         vault1.closeFlow();
-        PairClearinghouse.Intent memory f2 = intent(true, true, 0.5 ether, 995e6);
+        VennorTypes.Intent memory f2 = intent(true, true, 0.5 ether, 995e6);
         f2.nonce = 2;
         clearing.openFlow(f2, signFlow(f2, MANAGER_KEY_1));
         _swap(false, -200e6);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.executeSingle(f1, s1, _single(1990e6));
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.execute(f1, b, s1, sb, crossedFill());
@@ -83,19 +83,19 @@ contract Review3AdmissionTest is RefuteBase {
     /// needs its Intent signature, not a FlowIntent one, and spends its nonce; the resumed leg's
     /// nonce is not checked. A plain intent on the flowing vault is refused while the flow is open.
     function test_Review3_aPairWithOneResumingLeg() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _swap(false, -500e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
-        PairClearinghouse.Intent memory other = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory other = intent(true, true, 1 ether, 1990e6);
         other.nonce = 7;
         bytes memory so = sign(other, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         bytes memory fb = signFlow(b, MANAGER_KEY_2);
-        PairClearinghouse.FillPlan memory plan = crossedFill();
+        VennorTypes.FillPlan memory plan = crossedFill();
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.execute(other, b, so, sb, plan);
         bytes memory sa = sign(a, MANAGER_KEY_1);
-        plan = PairClearinghouse.FillPlan(true, 0, 0.049 ether, 0, 0);
+        plan = VennorTypes.FillPlan(true, 0, 0.049 ether, 0, 0);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.execute(a, b, sa, fb, plan);
         vm.recordLogs();
@@ -108,12 +108,12 @@ contract Review3AdmissionTest is RefuteBase {
 
     /// openFlow refuses a plain Intent signature, and a second FlowIntent while a flow is open.
     function test_Review3_openFlowNeedsTheFlowIntentAndOneFlowAtATime() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory plain = sign(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.openFlow(a, plain);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
-        PairClearinghouse.Intent memory c = intent(true, true, 0.5 ether, 995e6);
+        VennorTypes.Intent memory c = intent(true, true, 0.5 ether, 995e6);
         c.nonce = 2;
         bytes memory fc = signFlow(c, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
@@ -129,8 +129,8 @@ contract Review3AdmissionOneCuratorTest is RefuteBase {
     }
 
     function test_Review3_oneCuratorsSignaturesDoNotCrossVaults() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         // vault1's FlowIntent signature cannot open vault2's struct, and the reverse
         bytes memory fa = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
@@ -141,7 +141,7 @@ contract Review3AdmissionOneCuratorTest is RefuteBase {
         _swap(true, -0.1 ether);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_1);
-        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(true, 0, 0, 0, 0);
+        VennorTypes.FillPlan memory plan = VennorTypes.FillPlan(true, 0, 0, 0, 0);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.execute(a, b, sa, sa, plan);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
@@ -149,7 +149,7 @@ contract Review3AdmissionOneCuratorTest is RefuteBase {
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.executeSingle(b, sa, _single(0.79 ether));
         // a struct naming vault2 but carrying vault1's flow fields is not vault2's flow
-        PairClearinghouse.Intent memory forged = a;
+        VennorTypes.Intent memory forged = a;
         forged.vault = address(vault2);
         forged.policyHash = vault2.policyHash();
         bytes memory sf = sign(forged, MANAGER_KEY_1);

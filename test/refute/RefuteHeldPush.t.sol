@@ -3,8 +3,8 @@ pragma solidity ^0.8.26;
 
 import {FlowHookBase} from "test/FlowHook.t.sol";
 import {FlowLogs} from "test/FlowLifecycle.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -64,7 +64,7 @@ contract RefuteHeldPushTest is FlowHookBase {
         );
     }
 
-    function _flowIntent(uint256 amount) internal view returns (PairClearinghouse.Intent memory a) {
+    function _flowIntent(uint256 amount) internal view returns (VennorTypes.Intent memory a) {
         a = intent(true, true, amount, FullMath.mulDiv(amount, honestPrice * 99 / 100, 1e18));
         a.minPriceWad = honestPrice * 99 / 100;
         a.maxPriceWad = honestPrice * 101 / 100;
@@ -81,7 +81,7 @@ contract RefuteHeldPushTest is FlowHookBase {
             _moveTo(TickMath.getSqrtPriceAtTick(honestTick - n));
             _next(uint256(uint24(n)));
         }
-        PairClearinghouse.Intent memory a = _flowIntent(amount);
+        VennorTypes.Intent memory a = _flowIntent(amount);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         // the block's first swap buys the whole order at the displaced spot
         _swapExact(false, int256(amount));

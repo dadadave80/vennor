@@ -3,11 +3,12 @@ pragma solidity ^0.8.26;
 
 import {OpenedAtBase} from "test/refute/Round4Opening.t.sol";
 import {Review3FactoryFixture} from "test/review3/Review3FactoryCap.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {IReferenceOracle, IStrategyVault} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
+import {IStrategyVault} from "src/interfaces/IStrategyVault.sol";
 import {ClearinghouseDeployer} from "src/deploy/ClearinghouseDeployer.sol";
 import {HookDeployer} from "src/deploy/HookDeployer.sol";
 import {VaultDeployer} from "src/deploy/VaultDeployer.sol";
@@ -37,7 +38,7 @@ contract Review4ForwardedHookTest is OpenedAtBase {
         assertTrue(vault1.oracle() != address(liquidityHook), "the vault's oracle is not the hook");
         _activateBoth();
         _next(61);
-        PairClearinghouse.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory a = _flowIntent(uint64(vm.getBlockTimestamp()));
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         _next(5);
         _latch();
@@ -84,7 +85,7 @@ contract Review4ForwarderFactoryTest is Review3FactoryFixture {
         _rejected();
         // naming the forwarder, the same mandates are accepted
         cfg.oracle = IReferenceOracle(address(fwd));
-        VennorFactory.Deployment memory d = _accepted();
+        VennorTypes.Deployment memory d = _accepted();
         StrategyVault v = StrategyVault(d.vaults[0]);
         assertEq(v.oracle(), address(fwd));
         assertEq(address(v.poolKey().hooks), d.hook);

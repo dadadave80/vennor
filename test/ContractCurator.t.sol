@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {NativeFixture} from "./helpers/NativeFixture.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
@@ -24,19 +25,19 @@ contract ContractCuratorTest is NativeFixture {
         return first ? address(wallet) : super.curatorAddress(false);
     }
     function testContractCuratorAuthorizesNativeTransition() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         executePair(a, b, crossedFill());
         assertTrue(clearing.nonceUsed(address(vault1), 1));
         assertEq(vault1.curator(), address(wallet));
     }
     function testContractCuratorAuthorizesStandaloneTransition() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(1995e6, 0));
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(1995e6, 0));
         assertTrue(clearing.nonceUsed(address(vault1), a.nonce));
     }
 
     function testInvalidContractCuratorSignatureIsRejected() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory wrong = sign(a, MANAGER_KEY_2);
         bytes memory other = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);

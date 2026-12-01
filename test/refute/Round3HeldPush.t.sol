@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {CapPairFixture, RangeEdgeBase} from "test/refute/RefuteRound2Hook.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -37,9 +38,9 @@ abstract contract HeldPushMeasure is CapPairFixture {
 
     /// @dev vault1's signed recentre; `feeBand` signs a price band of one fee width around the
     /// honest price instead of the cap fixtures' +-1%.
-    function _recentre(bool feeBand) internal view virtual returns (PairClearinghouse.Intent memory a);
+    function _recentre(bool feeBand) internal view virtual returns (VennorTypes.Intent memory a);
 
-    function _band(PairClearinghouse.Intent memory a, bool feeBand) internal view {
+    function _band(VennorTypes.Intent memory a, bool feeBand) internal view {
         uint256 p = FullMath.mulDiv(honestSqrtR3, uint256(honestSqrtR3) * 1e18, uint256(1) << 192);
         (a.minPriceWad, a.maxPriceWad) = feeBand
             ? (p * (1e6 - _fee()) / 1e6, p * (1e6 + _fee()) / 1e6)
@@ -60,7 +61,7 @@ abstract contract HeldPushMeasure is CapPairFixture {
     }
 
     function run(int24 hold, bool feeBand, bool push) external returns (Row memory w) {
-        PairClearinghouse.Intent memory a = _recentre(feeBand);
+        VennorTypes.Intent memory a = _recentre(feeBand);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         int256 v = _vault1();
         int256 me = _pusher();
@@ -75,7 +76,7 @@ abstract contract HeldPushMeasure is CapPairFixture {
         (uint256 refPrice, int24 refTick,) = liquidityHook.read();
         require(refTick == refR3 - hold, "the reference followed the held push");
         uint256 pay = FullMath.mulDivRoundingUp(a.sellAmount, refPrice, 1e18);
-        try clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(pay, 0)) {
+        try clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(pay, 0)) {
             w.ok = true;
         } catch (bytes memory err) {
             if (err.length >= 4) w.reason = bytes4(err);
@@ -181,7 +182,7 @@ abstract contract HeldEdgeBase is RangeEdgeBase, HeldPushMeasure {
         (honestSqrtR3, refR3) = (honestSqrt, ref);
     }
 
-    function _recentre(bool feeBand) internal view override returns (PairClearinghouse.Intent memory a) {
+    function _recentre(bool feeBand) internal view override returns (VennorTypes.Intent memory a) {
         a = _intent(_width());
         _band(a, feeBand);
     }
@@ -202,7 +203,7 @@ abstract contract HeldSymmetricBase is HeldPushMeasure {
         require(vault1.position().lower < refR3 && vault1.position().upper > refR3, "vault1 in range");
     }
 
-    function _recentre(bool feeBand) internal view override returns (PairClearinghouse.Intent memory a) {
+    function _recentre(bool feeBand) internal view override returns (VennorTypes.Intent memory a) {
         uint256 p = FullMath.mulDiv(honestSqrtR3, uint256(honestSqrtR3) * 1e18, uint256(1) << 192);
         (uint256 a0, uint256 a1) = vault1.totalAssets();
         uint256 v0 = FullMath.mulDiv(a0, p, 1e18);

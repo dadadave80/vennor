@@ -4,9 +4,8 @@ pragma solidity ^0.8.26;
 import {NativeFixture, NativeTestToken} from "test/helpers/NativeFixture.sol";
 import {GasAcceptance} from "test/helpers/GasAcceptance.sol";
 import {FlowHookBase} from "test/FlowHook.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {VennorHook} from "src/VennorHook.sol";
 import {PoolManager} from "v4-core/src/PoolManager.sol";
 import {IUnlockCallback} from "v4-core/src/interfaces/callback/IUnlockCallback.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
@@ -51,7 +50,7 @@ abstract contract ExternalPost is NativeFixture, IUnlockCallback {
         v = down ? vault2 : vault1;
         boughtId = uint160(address(down ? coin0 : coin1));
         if (seeded) {
-            PairClearinghouse.Intent memory b =
+            VennorTypes.Intent memory b =
                 down ? intent(false, false, 1600e6, 0.79 ether) : intent(true, true, 1 ether, 1990e6);
             clearing.openFlow(b, signFlow(b, down ? MANAGER_KEY_2 : MANAGER_KEY_1));
             assertEq(core.balanceOf(address(v), boughtId), 1, "openFlow seeded the bought token's claim");

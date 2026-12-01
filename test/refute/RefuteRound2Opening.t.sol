@@ -8,7 +8,7 @@ import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
 import {PoolManager} from "v4-core/src/PoolManager.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
@@ -238,7 +238,7 @@ contract RefuteR2OpeningTimingTest is OpeningFixture {
     }
 
     /// @dev vault2's flow of 4 token0 at the creation price.
-    function _creationPriceOrder() internal view returns (PairClearinghouse.Intent memory a) {
+    function _creationPriceOrder() internal view returns (VennorTypes.Intent memory a) {
         (uint256 p0,,) = liquidityHook.read();
         a = intent(false, true, 4 ether, FullMath.mulDivRoundingUp(4 ether, p0, 1e18));
         a.minPriceWad = p0 * 999 / 1000;
@@ -249,7 +249,7 @@ contract RefuteR2OpeningTimingTest is OpeningFixture {
     /// @dev vault2's curator tries to rest 4 token0 at the creation price while the pool is closed.
     function _restOrder() internal {
         vm.warp(policy.depositClose + 61);
-        PairClearinghouse.Intent memory a = _creationPriceOrder();
+        VennorTypes.Intent memory a = _creationPriceOrder();
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_2));
     }
 
@@ -352,7 +352,7 @@ contract RefuteR2OpeningTimingTest is OpeningFixture {
         }
         _victimReady();
         vm.warp(policy.depositClose + 61);
-        PairClearinghouse.Intent memory a = _creationPriceOrder();
+        VennorTypes.Intent memory a = _creationPriceOrder();
         bytes memory consent = signFlow(a, MANAGER_KEY_2);
         vm.expectRevert(VennorHook.PoolNotOpen.selector);
         clearing.openFlow(a, consent);
@@ -606,7 +606,7 @@ contract RefuteR2OpeningPausedExpiredTest is OpeningFixture {
 
         vm.warp(uint256(policy.expiry) + 1 days);
         vm.roll(vm.getBlockNumber() + 1);
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.MandateExpired.selector);
         clearing.openFlow(a, sig);
@@ -802,7 +802,7 @@ contract RefuteR2OpeningHeldTest is OpeningFixture {
         _bothActive(policy.depositClose, policy.depositClose + 1 hours);
         vm.warp(policy.depositClose + 61);
         (uint256 p0,,) = liquidityHook.read();
-        PairClearinghouse.Intent memory a = intent(false, true, 4 ether, FullMath.mulDivRoundingUp(4 ether, p0, 1e18));
+        VennorTypes.Intent memory a = intent(false, true, 4 ether, FullMath.mulDivRoundingUp(4 ether, p0, 1e18));
         a.minPriceWad = p0 * 999 / 1000;
         a.maxPriceWad = p0 * 1001 / 1000;
         a.deadline = uint64(policy.expiry);

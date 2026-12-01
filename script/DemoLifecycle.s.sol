@@ -95,7 +95,7 @@ contract DemoLifecycle is Script {
         uint48 openedAt = hook.openedAt();
         require(openedAt != 0 && validAfter > openedAt, "open the flow in a second after the opening swap");
         require(validAfter + FLOW_TTL <= vault.mandate().expiry, "flow would outlive the mandate");
-        PairClearinghouse.Intent memory intent = _intent(vault, true, FLOW_SELL, validAfter);
+        VennorTypes.Intent memory intent = _intent(vault, true, FLOW_SELL, validAfter);
         bytes32 flowId = clearing.hashFlowIntent(intent);
         bytes memory signature = _sign(vault.curator(), flowId, _typedData("FlowIntent", intent, address(clearing)));
         vm.startBroadcast(_sender());
@@ -128,7 +128,7 @@ contract DemoLifecycle is Script {
         StrategyVault vault = _flowVault(v);
         (, bool sellToken0, uint64 deadline, uint256 sellStart,, bytes32 flowId) = vault.flow();
         PairClearinghouse clearing = PairClearinghouse(vault.clearinghouse());
-        PairClearinghouse.Intent memory intent = _intent(vault, sellToken0, sellStart, deadline - FLOW_TTL);
+        VennorTypes.Intent memory intent = _intent(vault, sellToken0, sellStart, deadline - FLOW_TTL);
         require(clearing.hashFlowIntent(intent) == flowId, "open flow is not this script's");
         PoolKey memory key = vault.poolKey();
         uint256 unsold = IPoolManager(vault.poolManager()).allowance(
@@ -145,7 +145,7 @@ contract DemoLifecycle is Script {
             _sign(vault.curator(), clearing.hashIntent(intent), _typedData("Intent", intent, address(clearing)));
         vm.startBroadcast(_sender());
         if (pay != 0) IERC20(Currency.unwrap(sellToken0 ? key.currency1 : key.currency0)).approve(address(clearing), pay);
-        clearing.executeSingle(intent, signature, PairClearinghouse.SingleFillPlan(quote, 0));
+        clearing.executeSingle(intent, signature, VennorTypes.SingleFillPlan(quote, 0));
         vm.stopBroadcast();
         (bool open,,,,,) = vault.flow();
         require(!open && vault.positionEpoch() == intent.positionEpoch + 1, "flow not settled");
@@ -187,10 +187,10 @@ contract DemoLifecycle is Script {
     function _intent(StrategyVault vault, bool sellToken0, uint256 sellAmount, uint64 validAfter)
         private
         view
-        returns (PairClearinghouse.Intent memory)
+        returns (VennorTypes.Intent memory)
     {
         VennorTypes.Position memory p = vault.position();
-        return PairClearinghouse.Intent({
+        return VennorTypes.Intent({
             vault: address(vault),
             poolId: vault.poolId(),
             policyHash: vault.policyHash(),
@@ -261,7 +261,7 @@ contract DemoLifecycle is Script {
         require(ECDSA.recover(digest, signature) == signer, "not the curator's signature");
     }
 
-    function _typedData(string memory primaryType, PairClearinghouse.Intent memory i, address clearinghouse)
+    function _typedData(string memory primaryType, VennorTypes.Intent memory i, address clearinghouse)
         private
         view
         returns (string memory)

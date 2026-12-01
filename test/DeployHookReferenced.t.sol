@@ -8,7 +8,7 @@ import {VennorTypes} from "src/VennorTypes.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {NativeTestOracle, NativeTestToken} from "test/helpers/NativeFixture.sol";
 
 /// @dev The deploy script accepts a zero pair oracle, which selects the pair's own hook, and still
@@ -53,7 +53,7 @@ contract DeployHookReferencedTest is Test {
 
     function _config(address oracle)
         private
-        returns (VennorFactory.PairConfig memory cfg, VennorFactory.Seed[2] memory seeds)
+        returns (VennorTypes.PairConfig memory cfg, VennorTypes.Seed[2] memory seeds)
     {
         cfg.manager = IPoolManager(env.contracts[0]);
         cfg.currency0 = env.contracts[1];
@@ -83,16 +83,16 @@ contract DeployHookReferencedTest is Test {
         );
         cfg.mandates[1] = cfg.mandates[0];
         seeds = [
-            VennorFactory.Seed(address(0x111), 2 ether, 2 ether), VennorFactory.Seed(address(0x222), 2 ether, 2 ether)
+            VennorTypes.Seed(address(0x111), 2 ether, 2 ether), VennorTypes.Seed(address(0x222), 2 ether, 2 ether)
         ];
         NativeTestToken(cfg.currency0).mint(address(this), 4 ether);
         NativeTestToken(cfg.currency1).mint(address(this), 4 ether);
     }
 
     function test_zeroPairOracleDeploysAHookReferencedPair() public {
-        (VennorFactory.PairConfig memory cfg, VennorFactory.Seed[2] memory seeds) = _config(address(0));
+        (VennorTypes.PairConfig memory cfg, VennorTypes.Seed[2] memory seeds) = _config(address(0));
         cfg.salt = bytes32(script.run(env, expectedFactory.codehash, cfg, seeds));
-        VennorFactory.Deployment memory d = VennorFactory(expectedFactory).predictPair(cfg, seeds, address(this));
+        VennorTypes.Deployment memory d = VennorFactory(expectedFactory).predictPair(cfg, seeds, address(this));
         assertTrue(VennorHook(d.hook).isSealed());
         assertEq(VennorHook(d.hook).registeredOracle(), d.hook);
         for (uint256 i; i < 2; ++i) {
@@ -105,7 +105,7 @@ contract DeployHookReferencedTest is Test {
     }
 
     function test_otherPairOracleIsStillRejectedBeforeApprovals() public {
-        (VennorFactory.PairConfig memory cfg, VennorFactory.Seed[2] memory seeds) =
+        (VennorTypes.PairConfig memory cfg, VennorTypes.Seed[2] memory seeds) =
             _config(address(new NativeTestOracle()));
         vm.expectRevert("seed environment");
         script.run(env, expectedFactory.codehash, cfg, seeds);

@@ -9,7 +9,7 @@ import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
 import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {IUnlockCallback} from "v4-core/src/interfaces/callback/IUnlockCallback.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
@@ -218,7 +218,7 @@ abstract contract RangeEdgeBase is CapPairFixture {
     /// token1 so that token0 is 82% of its value, inside the base-value and idle bounds for a range
     /// that sits above the market (the position is then all token0 and the token1 rest is idle).
     /// Downward into [edge - width, edge]: vault1 (all token0) sells token0 down to 18%.
-    function _intent(int24 width) internal view returns (PairClearinghouse.Intent memory a) {
+    function _intent(int24 width) internal view returns (VennorTypes.Intent memory a) {
         (uint256 a0, uint256 a1) = vault1.totalAssets();
         uint256 base = FullMath.mulDiv(a0, honestPrice, 1e18);
         if (_below()) {
@@ -235,21 +235,21 @@ abstract contract RangeEdgeBase is CapPairFixture {
         a.maxPriceWad = honestPrice * 101 / 100;
     }
 
-    function _pay(PairClearinghouse.Intent memory a, uint256 refPrice) internal pure returns (uint256) {
+    function _pay(VennorTypes.Intent memory a, uint256 refPrice) internal pure returns (uint256) {
         return a.sellToken0
             ? FullMath.mulDivRoundingUp(a.sellAmount, refPrice, 1e18)
             : FullMath.mulDivRoundingUp(a.sellAmount, 1e18, refPrice);
     }
 
     function sandwich(uint160 pushTo, int24 width) external returns (Outcome memory o) {
-        PairClearinghouse.Intent memory a = _intent(width);
+        VennorTypes.Intent memory a = _intent(width);
         int256 me = _mine();
         int256 v1 = _vaultValue(vault1);
         int256 v2 = _vaultValue(vault2);
         uint256 budget = vault1.remainingBudgetQuote();
         _moveTo(pushTo);
         (uint256 refPrice,,) = liquidityHook.read();
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(_pay(a, refPrice), 0));
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(_pay(a, refPrice), 0));
         _moveTo(honestSqrt);
         o.attacker = _mine() - me;
         o.vault1 = _vaultValue(vault1) - v1;
@@ -481,7 +481,7 @@ contract R2CapEdgeFlowFee100Test is RangeEdgeBase {
     }
 
     function flowSandwich(uint160 pushTo, bool sell0, uint256 amount) external returns (Outcome memory o) {
-        PairClearinghouse.Intent memory a = intent(true, sell0, amount, 1);
+        VennorTypes.Intent memory a = intent(true, sell0, amount, 1);
         a.nonce = 9;
         a.minPriceWad = honestPrice * 99 / 100;
         a.maxPriceWad = honestPrice * 101 / 100;
@@ -642,7 +642,7 @@ contract R2CapPeerCuratorFee100Test is RangeEdgeBase {
         coin0.approve(address(clearing), type(uint256).max);
         coin1.approve(address(clearing), type(uint256).max);
         vm.stopPrank();
-        PairClearinghouse.Intent memory a = _intent(6);
+        VennorTypes.Intent memory a = _intent(6);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         int256 peerBefore = _value(coin0.balanceOf(peer), coin1.balanceOf(peer));
         int256 v1 = _vaultValue(vault1);
@@ -650,7 +650,7 @@ contract R2CapPeerCuratorFee100Test is RangeEdgeBase {
         _moveTo(_topOfLastAdmittedTick());
         (uint256 refPrice,,) = liquidityHook.read();
         clearing.executeSingle(
-            a, signature, PairClearinghouse.SingleFillPlan(FullMath.mulDivRoundingUp(a.sellAmount, 1e18, refPrice), 0)
+            a, signature, VennorTypes.SingleFillPlan(FullMath.mulDivRoundingUp(a.sellAmount, 1e18, refPrice), 0)
         );
         _moveTo(honestSqrt);
         vm.stopPrank();
@@ -702,7 +702,7 @@ abstract contract HeldPushBase is CapPairFixture {
     }
 
     function held(int24 hold, int24 halfWidth) external returns (Outcome memory o) {
-        PairClearinghouse.Intent memory a = intent(true, true, 0.1 ether, FullMath.mulDiv(0.1 ether, honestPrice, 1e18) * 995 / 1000);
+        VennorTypes.Intent memory a = intent(true, true, 0.1 ether, FullMath.mulDiv(0.1 ether, honestPrice, 1e18) * 995 / 1000);
         int24 mid = ref / spacing * spacing;
         (a.lower, a.upper, a.nonce) = (mid - halfWidth, mid + halfWidth, 5);
         a.minPriceWad = honestPrice * 99 / 100;
@@ -718,7 +718,7 @@ abstract contract HeldPushBase is CapPairFixture {
         (uint256 refPrice, int24 refTick,) = liquidityHook.read();
         require(refTick == ref + hold, "the reference followed the held push");
         clearing.executeSingle(
-            a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(FullMath.mulDivRoundingUp(0.1 ether, refPrice, 1e18), 0)
+            a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(FullMath.mulDivRoundingUp(0.1 ether, refPrice, 1e18), 0)
         );
         _moveTo(honestSqrt);
         o.attacker = _mine() - me;
@@ -801,8 +801,8 @@ contract R2HeldPushFee3000Test is HeldPushBase {
 contract R2FactoryCapTest is FactoryTest {
     function _mine() internal view returns (bytes32) {
         bytes32 creationHash = keccak256(bytes.concat(vm.getCode("VennorHook.sol:VennorHook"), abi.encode(core, factory)));
-        VennorFactory.PairConfig memory c = cfg;
-        VennorFactory.Seed[2] memory s = seeds;
+        VennorTypes.PairConfig memory c = cfg;
+        VennorTypes.Seed[2] memory s = seeds;
         uint256 start;
         assembly ("memory-safe") { start := mload(0x40) }
         for (uint256 n; n < 250_000; ++n) {
@@ -833,7 +833,7 @@ contract R2FactoryCapTest is FactoryTest {
         factory.createPair(cfg, seeds);
     }
 
-    function _create(uint24 fee, int24 spacing, int24 cap) internal returns (VennorFactory.Deployment memory d) {
+    function _create(uint24 fee, int24 spacing, int24 cap) internal returns (VennorTypes.Deployment memory d) {
         _configure(fee, spacing, cap, cap);
         cfg.salt = _mine();
         d = factory.createPair(cfg, seeds);
@@ -849,7 +849,7 @@ contract R2FactoryCapTest is FactoryTest {
             _refused(fees[k], spacings[k], cap + 1, cap);
             _refused(fees[k], spacings[k], cap, cap + 1);
             uint256 snap = vm.snapshotState();
-            VennorFactory.Deployment memory d = _create(fees[k], spacings[k], cap);
+            VennorTypes.Deployment memory d = _create(fees[k], spacings[k], cap);
             assertEq(StrategyVault(d.vaults[0]).mandate().maxSpotDeviation, cap);
             assertEq(StrategyVault(d.vaults[1]).mandate().maxSpotDeviation, cap);
             assertEq(StrategyVault(d.vaults[0]).oracle(), d.hook);
@@ -874,7 +874,7 @@ contract R2FactoryCapTest is FactoryTest {
         cfg.fee = 99;
         cfg.tickSpacing = 1;
         cfg.salt = _mine();
-        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
         assertEq(StrategyVault(d.vaults[0]).poolKey().fee, 99);
         assertEq(StrategyVault(d.vaults[0]).oracle(), address(oracle));
     }
@@ -921,7 +921,7 @@ contract R2SeedTest is NativeFixture, IUnlockCallback {
     }
 
     function _open(bool sell0, uint256 amount, uint256 nonce) internal {
-        PairClearinghouse.Intent memory a =
+        VennorTypes.Intent memory a =
             intent(true, sell0, amount, sell0 ? amount * QUOTE / 1e18 * 99 / 100 : amount * 1e18 / QUOTE * 99 / 100);
         a.nonce = nonce;
         a.lower = vault1.position().lower;

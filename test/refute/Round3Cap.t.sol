@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {CapPairFixture} from "test/refute/RefuteRound2Hook.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -174,7 +173,7 @@ abstract contract CapFuzzBase is CapPairFixture {
     /// the new range's ratio (at the honest or the pushed price), clamped inside the base-value
     /// bounds, with up to 3% of jitter, or up to 20% on a quarter of the seeds, which varies the
     /// rebalance size away from the ratio fit.
-    function _intentFor(Case memory c, uint256 seed) internal view returns (PairClearinghouse.Intent memory a) {
+    function _intentFor(Case memory c, uint256 seed) internal view returns (VennorTypes.Intent memory a) {
         uint160 aim = _word(seed, 10) % 2 == 0 ? c.honestSqrt : c.pushTo;
         int256 target = int256(_clampBps(int256(_naturalShareBps(aim, c.lower, c.upper)), 1600, 8400));
         uint256 j = _word(seed, 11);
@@ -183,7 +182,7 @@ abstract contract CapFuzzBase is CapPairFixture {
     }
 
     /// @dev vault1's intent to hold `share` bps of its value in token0 at the honest price, in c's range.
-    function _intentAt(Case memory c, uint256 share) internal view returns (PairClearinghouse.Intent memory a) {
+    function _intentAt(Case memory c, uint256 share) internal view returns (VennorTypes.Intent memory a) {
         (uint256 a0, uint256 a1) = vault1.totalAssets();
         uint256 v0 = FullMath.mulDiv(a0, honestPrice, 1e18);
         uint256 want0 = (v0 + a1) * share / 10_000;
@@ -212,12 +211,12 @@ abstract contract CapFuzzBase is CapPairFixture {
     }
 
     /// @dev Only the settlement may revert; a revert anywhere else fails the test.
-    function _execute(PairClearinghouse.Intent memory a, bytes memory sig) internal returns (bool ok, bytes4 reason) {
+    function _execute(VennorTypes.Intent memory a, bytes memory sig) internal returns (bool ok, bytes4 reason) {
         (uint256 refPrice,,) = liquidityHook.read();
         uint256 pay = a.sellToken0
             ? FullMath.mulDivRoundingUp(a.sellAmount, refPrice, 1e18)
             : FullMath.mulDivRoundingUp(a.sellAmount, 1e18, refPrice);
-        try clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(pay, 0)) {
+        try clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(pay, 0)) {
             ok = true;
         } catch (bytes memory err) {
             if (err.length >= 4) reason = bytes4(err);
@@ -243,7 +242,7 @@ abstract contract CapFuzzBase is CapPairFixture {
         r.oldInRange = c.honestSqrt >= TickMath.getSqrtPriceAtTick(old.lower)
             && c.honestSqrt < TickMath.getSqrtPriceAtTick(old.upper);
         _next(1);
-        PairClearinghouse.Intent memory a = _intentFor(c, seed);
+        VennorTypes.Intent memory a = _intentFor(c, seed);
         r.sell0 = a.sellToken0;
         r.wide = (_word(seed, 11) >> 128) % 4 == 0;
         bytes memory sig = sign(a, MANAGER_KEY_1);
@@ -271,7 +270,7 @@ abstract contract CapFuzzBase is CapPairFixture {
     /// what it sells. The reference is the same with and without the push (the push is the block's
     /// first swap, which marks the honest tick), so this is the baseline where the unpushed control
     /// is refused.
-    function _leg(PairClearinghouse.Intent memory a) internal view returns (int256) {
+    function _leg(VennorTypes.Intent memory a) internal view returns (int256) {
         (uint256 refPrice,,) = liquidityHook.read();
         uint256 p2 = uint256(honestSqrt) * honestSqrt;
         if (a.sellToken0) {
@@ -331,7 +330,7 @@ abstract contract CapFuzzBase is CapPairFixture {
         _next(1);
         Case memory c;
         (c.lower, c.upper, c.honestSqrt) = (r, r + width, floorSqrt);
-        PairClearinghouse.Intent memory a = _intentAt(c, 8400);
+        VennorTypes.Intent memory a = _intentAt(c, 8400);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         before = _vaultValue();
         solver = -_solverValue();
@@ -559,7 +558,7 @@ contract Round3TickFloorReferenceTest is CapPairFixture {
         require(t == currentTick, "reference on the honest tick");
         honestPrice = FullMath.mulDiv(honestSqrt, uint256(honestSqrt) * 1e18, uint256(1) << 192);
         _next(1);
-        PairClearinghouse.Intent memory a =
+        VennorTypes.Intent memory a =
             intent(true, true, sell0, FullMath.mulDiv(sell0, honestPrice, 1e18) * 995 / 1000);
         (a.lower, a.upper, a.nonce) = (vault1.position().lower, vault1.position().upper, 7);
         a.minPriceWad = honestPrice * 99 / 100;
@@ -567,7 +566,7 @@ contract Round3TickFloorReferenceTest is CapPairFixture {
         bytes memory sig = sign(a, MANAGER_KEY_1);
         before = _vaultValue();
         clearing.executeSingle(
-            a, sig, PairClearinghouse.SingleFillPlan(FullMath.mulDivRoundingUp(sell0, refPrice, 1e18), 0)
+            a, sig, VennorTypes.SingleFillPlan(FullMath.mulDivRoundingUp(sell0, refPrice, 1e18), 0)
         );
         change = _vaultValue() - before;
         soldValue = FullMath.mulDiv(sell0, honestPrice, 1e18);

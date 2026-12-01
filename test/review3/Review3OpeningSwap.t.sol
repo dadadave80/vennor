@@ -5,11 +5,9 @@ import {console2} from "forge-std/console2.sol";
 import {Vm, VmSafe} from "forge-std/Vm.sol";
 import {OpeningFixture} from "test/refute/RefuteRound2Opening.t.sol";
 import {consentAndActivate, renewConsent} from "test/helpers/OpenConsent.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
-import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -93,7 +91,7 @@ contract Review3OpeningSwapExternalTest is OpeningFixture {
         vm.warp(vm.getBlockTimestamp() + 61);
         vm.roll(vm.getBlockNumber() + 1);
         refFeed.set(QUOTE, currentTick, uint64(vm.getBlockTimestamp()));
-        PairClearinghouse.Intent memory a1 = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a1 = intent(true, true, 1 ether, 1990e6);
         a1.deadline = uint64(vm.getBlockTimestamp() + 600);
         clearing.openFlow(a1, signFlow(a1, MANAGER_KEY_1));
 

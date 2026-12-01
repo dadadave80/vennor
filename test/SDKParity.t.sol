@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
 import {ContractCuratorWallet} from "test/ContractCurator.t.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 
 contract SDKParityTest is NativeFixture {
     ContractCuratorWallet private wallet;
@@ -19,7 +19,7 @@ contract SDKParityTest is NativeFixture {
     }
 
     function test_sdkVectorsVerifyEoaAndContractWalletInOneSettlement() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.nonce = 2 ** 255 + 381;
         b.nonce = type(uint256).max;
         bytes32 digestA = clearing.hashIntent(a);
@@ -59,7 +59,7 @@ contract SDKParityTest is NativeFixture {
     /// @dev The vector's two Intents rest as flows: the ERC-1271 wallet's FlowIntent signature and the
     /// EOA's are both accepted on-chain, and each flow id is the vector's FlowIntent digest.
     function test_sdkFlowVectorsOpenWithEoaAndContractWallet() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.nonce = 2 ** 255 + 381;
         b.nonce = type(uint256).max;
         bytes32 flowA = clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));

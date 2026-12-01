@@ -5,10 +5,9 @@ import {Vm} from "forge-std/Test.sol";
 import {RefuteBase} from "test/refute/RefuteLifecycle.t.sol";
 import {FlowLogs} from "test/FlowLifecycle.t.sol";
 import {FlowHookBase} from "test/FlowHook.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {PairClearinghouse962} from "test/refute/PairClearinghouse962.sol";
-import {StrategyVault} from "src/StrategyVault.sol";
-import {VennorHook} from "src/VennorHook.sol";
 import {CrossingMath} from "src/CrossingMath.sol";
 import {FullMath} from "v4-core/src/libraries/FullMath.sol";
 import {BalanceDelta} from "v4-core/src/types/BalanceDelta.sol";
@@ -121,20 +120,20 @@ contract RefuteR2SettlementTest is RefuteBase {
         assertEq(a.state, b.state, "solver and vault state");
     }
 
-    function _execSingle(PairClearinghouse.Intent memory s, bytes memory sig, uint256 q, uint256 fee)
+    function _execSingle(VennorTypes.Intent memory s, bytes memory sig, uint256 q, uint256 fee)
         internal
         pure
         returns (bytes memory)
     {
-        return abi.encodeCall(PairClearinghouse.executeSingle, (s, sig, PairClearinghouse.SingleFillPlan(q, fee)));
+        return abi.encodeCall(PairClearinghouse.executeSingle, (s, sig, VennorTypes.SingleFillPlan(q, fee)));
     }
 
     function _execPair(
-        PairClearinghouse.Intent memory a,
-        PairClearinghouse.Intent memory b,
+        VennorTypes.Intent memory a,
+        VennorTypes.Intent memory b,
         bytes memory sigA,
         bytes memory sigB,
-        PairClearinghouse.FillPlan memory plan
+        VennorTypes.FillPlan memory plan
     ) internal pure returns (bytes memory) {
         return abi.encodeCall(PairClearinghouse.execute, (a, b, sigA, sigB, plan));
     }
@@ -158,17 +157,17 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// success, return or revert data, every log in order, the solver's balances and both vaults'
     /// full state are identical.
     function test_held_noFlowClearinghousePathIsByteIdenticalTo962e602() public {
-        PairClearinghouse.Intent memory s0 = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory s1 = intent(false, false, 1600e6, 0.79 ether);
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        VennorTypes.Intent memory s0 = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory s1 = intent(false, false, 1600e6, 0.79 ether);
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         bytes[8] memory calls = [
             _execSingle(s0, sign(s0, MANAGER_KEY_1), 1995e6 + 7, 3e6),
             _execSingle(s1, sign(s1, MANAGER_KEY_2), 0.8 ether + 3, 0),
-            _execPair(a, b, sa, sb, PairClearinghouse.FillPlan(false, 1994e6 + 3, 0.7976 ether + 5, 1e6, 2e6)),
+            _execPair(a, b, sa, sb, VennorTypes.FillPlan(false, 1994e6 + 3, 0.7976 ether + 5, 1e6, 2e6)),
             _execPair(a, b, sa, sb, crossedFill()),
-            _execPair(a, b, sa, sb, PairClearinghouse.FillPlan(true, 398_800_000, 1, 0, 0)),
+            _execPair(a, b, sa, sb, VennorTypes.FillPlan(true, 398_800_000, 1, 0, 0)),
             _execSingle(s0, sign(s0, MANAGER_KEY_1), 1989e6, 0),
             _execSingle(s0, sign(s0, MANAGER_KEY_1), 0, 0),
             _execSingle(s0, sign(s0, MANAGER_KEY_1), 1995e6, 5e6 + 1)
@@ -196,15 +195,15 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// matched, cost, before and after) is identical at both commits; only the flow leg differs,
     /// and only by the scaled residual payment.
     function test_held_noFlowLegBesideAFlowPeerIsUnchangedFrom962e602() public {
-        PairClearinghouse.Intent memory b = _open(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = _open(false, false, 1600e6, 0.79 ether);
         _swap(true, -0.2 ether);
         (, uint256 c1) = _claims(vault2);
         uint256 flowSold = 1600e6 - c1;
         assertGt(flowSold, 0);
-        PairClearinghouse.Intent memory a = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory a = intent(true, true, 0.5 ether, 990e6);
         uint256 quoteB = 0.3 ether;
         (Trace memory n, Trace memory o) = _both(
-            _execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 0, quoteB, 0, 0))
+            _execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 0, quoteB, 0, 0))
         );
         assertTrue(n.ok && o.ok);
         assertEq(n.leg1, o.leg1, "vault1's VaultSettled is byte-identical");
@@ -227,7 +226,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// public swap buys it at spot plus the pool fee. Whoever holds the curator's Intent signature
     /// settles at the signed floor and takes the fee cap, exactly as with any signed Intent.
     function test_aFreshFlowSettlesAtItsFloorOnlyForTheHolderOfTheIntentSignature() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory consent = signFlow(a, MANAGER_KEY_1);
         _fund(searcher);
         uint256 s0 = coin0.balanceOf(searcher);
@@ -236,9 +235,9 @@ contract RefuteR2SettlementTest is RefuteBase {
 
         vm.startPrank(searcher);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, "", PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, "", VennorTypes.SingleFillPlan(1990e6, 5e6));
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, consent, PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, consent, VennorTypes.SingleFillPlan(1990e6, 5e6));
         vm.stopPrank();
         assertTrue(_isOpen(vault1), "the flow stays open");
         assertTrue(_orderActive(0), "the order rests");
@@ -256,7 +255,7 @@ contract RefuteR2SettlementTest is RefuteBase {
         bytes memory signature = sign(a, MANAGER_KEY_1);
         vm.recordLogs();
         vm.prank(searcher);
-        clearing.executeSingle(a, signature, PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, signature, VennorTypes.SingleFillPlan(1990e6, 5e6));
         Vm.Log[] memory logs = vm.getRecordedLogs();
         uint256 got0 = coin0.balanceOf(searcher) - s0;
         int256 net1 = int256(coin1.balanceOf(searcher)) - int256(s1);
@@ -277,14 +276,14 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// them, with no signature, with one Intent signature or with the FlowIntent signatures. The
     /// holder of both Intent signatures settles, crossed at the reference at no cost to either vault.
     function test_twoRestingFlowsCannotBeUncrossedWithoutBothIntentSignatures() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
         _fund(searcher);
         uint256 s0 = coin0.balanceOf(searcher);
         uint256 s1 = coin1.balanceOf(searcher);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        PairClearinghouse.FillPlan memory uncrossed = PairClearinghouse.FillPlan(false, 1990e6, 0.995 ether, 5e6, 5e6);
+        VennorTypes.FillPlan memory uncrossed = VennorTypes.FillPlan(false, 1990e6, 0.995 ether, 5e6, 5e6);
 
         bytes memory fa = signFlow(a, MANAGER_KEY_1);
         bytes memory fb = signFlow(b, MANAGER_KEY_2);
@@ -303,7 +302,7 @@ contract RefuteR2SettlementTest is RefuteBase {
         assertEq(coin1.balanceOf(searcher), s1);
 
         vm.recordLogs();
-        clearing.execute(a, b, sa, sb, PairClearinghouse.FillPlan(true, 0, 0, 0, 0));
+        clearing.execute(a, b, sa, sb, VennorTypes.FillPlan(true, 0, 0, 0, 0));
         Vm.Log[] memory crossed = vm.getRecordedLogs();
         uint256 chargedCrossed = _settled(crossed, address(vault1)).charged + _settled(crossed, address(vault2)).charged;
         emit log_named_uint("both vaults charged, crossed at the reference by the signature holder", chargedCrossed);
@@ -314,23 +313,23 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// @dev A flow the public filled entirely: a stranger holding nothing cannot settle it, so it
     /// cannot take the fee cap. The holder of the Intent signature settles it with a zero residual.
     function test_aStrangerCannotTakeTheFeeCapFromAFullyFilledFlow() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _swap(false, int256(1 ether));
         assertEq(coin0.balanceOf(stranger) + coin1.balanceOf(stranger), 0, "the stranger holds nothing");
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         vm.startPrank(stranger);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, "", PairClearinghouse.SingleFillPlan(0, 5e6));
+        clearing.executeSingle(a, "", VennorTypes.SingleFillPlan(0, 5e6));
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, flowSig, PairClearinghouse.SingleFillPlan(0, 5e6));
+        clearing.executeSingle(a, flowSig, VennorTypes.SingleFillPlan(0, 5e6));
         vm.stopPrank();
         assertEq(coin0.balanceOf(stranger) + coin1.balanceOf(stranger), 0, "and still holds nothing");
         assertTrue(_isOpen(vault1));
 
         vm.recordLogs();
         vm.prank(stranger);
-        clearing.executeSingle(a, signature, PairClearinghouse.SingleFillPlan(0, 5e6));
+        clearing.executeSingle(a, signature, VennorTypes.SingleFillPlan(0, 5e6));
         Settled memory leg = _settled(vm.getRecordedLogs(), address(vault1));
         assertEq(leg.residualSell, 0);
         assertEq(leg.fee, 5e6);
@@ -342,12 +341,12 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// cannot settle vault1's flow: not with no signature, not with its own key over vault1's
     /// Intent, not with vault1's FlowIntent signature. Neither vault moves.
     function test_thePeerCuratorCannotSettleVault1sFlowWithoutVault1sIntentSignature() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         address curator2 = _curator(false);
         _fund(curator2);
-        PairClearinghouse.Intent memory b = intent(false, false, 2000e6, 1.0075 ether);
+        VennorTypes.Intent memory b = intent(false, false, 2000e6, 1.0075 ether);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(false, 1990e6, 1.0075 ether, 5e6, 0);
+        VennorTypes.FillPlan memory plan = VennorTypes.FillPlan(false, 1990e6, 1.0075 ether, 5e6, 0);
         bytes memory ownKey = sign(a, MANAGER_KEY_2);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
         (uint256 v1a0, uint256 v1a1) = vault1.totalAssets();
@@ -380,7 +379,7 @@ contract RefuteR2SettlementTest is RefuteBase {
 
     function _checkLeg(
         Vm.Log[] memory logs,
-        PairClearinghouse.Intent memory x,
+        VennorTypes.Intent memory x,
         uint256 quote,
         uint256 fee,
         uint256 filledSold,
@@ -423,8 +422,8 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// uncrossed, with fees: every leg identity, the scaled payment, both minimums, the charged
     /// cost and the value the vault actually received agree.
     function test_held_bothFlowsPartlyFilledLegIdentitiesAndChargeMatchTheVault() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = _open(false, false, 1600e6, 0.79 ether);
         vm.recordLogs();
         _swap(false, -500e6);
         _swap(true, -0.1 ether);
@@ -439,7 +438,7 @@ contract RefuteR2SettlementTest is RefuteBase {
         int256 t0 = int256(coin0.balanceOf(address(this)));
         int256 t1 = int256(coin1.balanceOf(address(this)));
         vm.recordLogs();
-        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 1000e6, 7, 2e6, 3e6));
+        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 1000e6, 7, 2e6, 3e6));
         Vm.Log[] memory logs = vm.getRecordedLogs();
         _checkLeg(logs, a, 1000e6, 2e6, aSold, aBought);
         _checkLeg(logs, b, 7, 3e6, bSold, bBought);
@@ -455,7 +454,7 @@ contract RefuteR2SettlementTest is RefuteBase {
 
         // uncrossed: both residuals go to the solver
         vm.recordLogs();
-        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(false, 2000e6, 0.8 ether, 0, 5e6));
+        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(false, 2000e6, 0.8 ether, 0, 5e6));
         logs = vm.getRecordedLogs();
         _checkLeg(logs, a, 2000e6, 0, aSold, aBought);
         _checkLeg(logs, b, 0.8 ether, 5e6, bSold, bBought);
@@ -467,7 +466,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     function testFuzz_held_singleResumePaysTheScaledQuoteForWhatIsLeft(uint256 fillSeed, uint256 quoteSeed, bool sell0)
         public
     {
-        PairClearinghouse.Intent memory a = sell0
+        VennorTypes.Intent memory a = sell0
             ? _open(true, true, 1 ether, 1990e6)
             : _open(true, false, 2000e6, 0.995 ether);
         uint256 value = sell0 ? 2000e6 : 1 ether;
@@ -505,7 +504,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// resume. The gift counts as bought and alone carries the total minimum, but the resumer
     /// still pays the pro rata floor on what is left, with and without a public fill.
     function test_held_buyClaimGiftDoesNotLowerWhatAResumerMustPay() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _mintClaims(address(vault1), pool.currency1, 5000e6);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         uint256 snap = vm.snapshotState();
@@ -529,7 +528,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// @dev A pause withdraws the hook's allowance into the held escrow; after unpausing, the
     /// resume counts the held amount as unsold and scales the quote by it.
     function test_held_resumeAfterPauseScalesByTheHeldEscrow() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _swap(false, -700e6);
         uint256 held = _allowance(vault1, true);
         vm.prank(_curator(true));
@@ -549,7 +548,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// a one-atom residual against the largest quote asks the solver for the whole scaled amount,
     /// which it cannot pay, so nothing settles.
     function test_held_extremeQuotesScaleWithoutOverflow() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         uint256 snap = vm.snapshotState();
         _swap(false, int256(1 ether));
@@ -577,8 +576,8 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// quote is spread over it: vault1 sells more ETH at a lower rate, below its own signed rate,
     /// and the settlement passes both minimums.
     function test_statedLimit_R2_peerFillGrowsTheResidualAndDilutesTheQuote() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1900e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 800e6, 0.38 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1900e6);
+        VennorTypes.Intent memory b = _open(false, false, 800e6, 0.38 ether);
         _swap(false, -600e6);
         (uint256 c0,) = _claims(vault1);
         uint256 flowSold = 1 ether - c0;
@@ -587,7 +586,7 @@ contract RefuteR2SettlementTest is RefuteBase {
         uint256 unmatchedSim = 1 ether - matchedSim;
         assertEq(unmatchedSim, 0.6 ether);
         uint256 quote = _value0(unmatchedSim);
-        PairClearinghouse.FillPlan memory plan = PairClearinghouse.FillPlan(true, quote, 0, 0, 0);
+        VennorTypes.FillPlan memory plan = VennorTypes.FillPlan(true, quote, 0, 0, 0);
 
         uint256 snap = vm.snapshotState();
         vm.recordLogs();
@@ -616,13 +615,13 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// @dev The same race for a vault with no flow: its quote is used untouched, so the peer's
     /// fill makes it sell more for the same total. Identical at 962e602 and at 64240ce.
     function test_statedLimit_R2_peerFillDilutesANoFlowVaultsQuoteAtBothCommits() public {
-        PairClearinghouse.Intent memory b = _open(false, false, 800e6, 0.38 ether);
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1900e6);
+        VennorTypes.Intent memory b = _open(false, false, 800e6, 0.38 ether);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1900e6);
         // simulated with vault2 unfilled: 0.4 ETH crosses, 0.6 ETH priced at the reference
         uint256 quote = 1200e6;
         _swap(true, -0.05 ether);
         (Trace memory n, Trace memory o) =
-            _both(_execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, quote, 0, 0, 0)));
+            _both(_execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, quote, 0, 0, 0)));
         assertTrue(n.ok && o.ok);
         assertEq(n.leg1, o.leg1, "same at both commits");
         Settled memory got = abi.decode(n.leg1, (Settled));
@@ -640,13 +639,13 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// (3) With no peer fill at all, a lower quote alone sells the residual below the signed rate:
     /// the root cause is the joint matched-plus-residual floor, not the fill.
     function test_statedLimit_R2_dilutionControls() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1900e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 800e6, 0.38 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1900e6);
+        VennorTypes.Intent memory b = _open(false, false, 800e6, 0.38 ether);
         _swap(false, -600e6);
         uint256 snapFilled = vm.snapshotState();
         _swap(true, -0.05 ether);
         (Trace memory n, Trace memory o) =
-            _both(_execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 1200e6, 0, 0, 0)));
+            _both(_execPair(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 1200e6, 0, 0, 0)));
         assertTrue(n.ok && o.ok);
         Settled memory ln = abi.decode(n.leg1, (Settled));
         Settled memory lo = abi.decode(o.leg1, (Settled));
@@ -662,7 +661,7 @@ contract RefuteR2SettlementTest is RefuteBase {
 
         // (3) no peer fill; vault2 binds at 0.4 ETH; the solver quotes 1100 for the unmatched 0.6 ETH
         vm.recordLogs();
-        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 1100e6, 0, 0, 0));
+        clearing.execute(a, b, sign(a, MANAGER_KEY_1), sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 1100e6, 0, 0, 0));
         Settled memory l3 = _settled(vm.getRecordedLogs(), address(vault1));
         uint256 rate3 = FullMath.mulDiv(l3.residualBuy, 1e18, l3.residualSell);
         emit log_named_uint("(3) residual, token0", l3.residualSell);
@@ -671,14 +670,14 @@ contract RefuteR2SettlementTest is RefuteBase {
     }
 
     function test_held_dilutionRevertsUnderATightFloor() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 800e6, 0.398 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = _open(false, false, 800e6, 0.398 ether);
         _swap(false, -600e6);
         _swap(true, -0.05 ether);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.MinimumOutput.selector);
-        clearing.execute(a, b, sa, sb, PairClearinghouse.FillPlan(true, 1200e6, 0, 0, 0));
+        clearing.execute(a, b, sa, sb, VennorTypes.FillPlan(true, 1200e6, 0, 0, 0));
     }
 
     /// @dev Two balanced flows, both fully crossed. Unfilled, only a zero quote for vault2 works.
@@ -686,12 +685,12 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// and then only a non-zero quote works. No single plan survives the dust swap, and the same
     /// holds at 962e602.
     function test_statedLimit_R2_dustFillOnOneFlowFlipsThePeersInvalidFill() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = _open(false, false, 2000e6, 0.995 ether);
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
-        bytes memory zeroQuote = _execPair(a, b, sa, sb, PairClearinghouse.FillPlan(true, 0, 0, 0, 0));
-        bytes memory someQuote = _execPair(a, b, sa, sb, PairClearinghouse.FillPlan(true, 0, 1e15, 0, 0));
+        bytes memory zeroQuote = _execPair(a, b, sa, sb, VennorTypes.FillPlan(true, 0, 0, 0, 0));
+        bytes memory someQuote = _execPair(a, b, sa, sb, VennorTypes.FillPlan(true, 0, 1e15, 0, 0));
         (Trace memory n, Trace memory o) = _both(someQuote);
         assertFalse(n.ok || o.ok, "unfilled: a non-zero quote reverts");
         assertEq(bytes4(n.ret), PairClearinghouse.InvalidFill.selector);
@@ -718,18 +717,18 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// @dev The peer curator's route needs vault1's leg to be a resting flow: with a plain vault1
     /// Intent and no signature it reverts.
     function test_held_peerCuratorRouteNeedsAFlow() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 2000e6, 1.0075 ether);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(false, false, 2000e6, 1.0075 ether);
         bytes memory sigB = sign(b, MANAGER_KEY_2);
         vm.prank(_curator(false));
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.execute(a, b, "", sigB, PairClearinghouse.FillPlan(false, 1990e6, 1.0075 ether, 5e6, 0));
+        clearing.execute(a, b, "", sigB, VennorTypes.FillPlan(false, 1990e6, 1.0075 ether, 5e6, 0));
     }
 
     /// @dev The settle-at-the-floor path through both clearinghouses. With no signature 962e602
     /// settles and round 3 refuses; with the curator's Intent signature both settle identically.
     function test_floorResumeNeedsTheIntentSignatureWhere962e602NeededNone() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         (Trace memory n, Trace memory o) = _both(_execSingle(a, "", 1990e6, 5e6));
         assertTrue(o.ok, "962e602: no signature needed");
@@ -763,7 +762,7 @@ contract RefuteR2SettlementTest is RefuteBase {
         assertEq(u0, t0);
         assertEq(u1, t1, "no claim is counted with no flow open");
         _next(61);
-        PairClearinghouse.Intent memory s = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory s = intent(true, true, 1 ether, 1990e6);
         s.nonce = 2;
         clearing.executeSingle(s, sign(s, MANAGER_KEY_1), _single(1995e6));
         (, c1) = _claims(vault1);
@@ -774,7 +773,7 @@ contract RefuteR2SettlementTest is RefuteBase {
     /// scaled again. With the fixture's 0.5% floor the pro rata minimum refuses it once flow sold
     /// more than 0.5%; after a 0.4% fill it passes and the vault receives the twice-scaled amount.
     function test_held_doubleScaledQuoteIsBoundedByTheProRataFloor() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory signature = sign(a, MANAGER_KEY_1);
         uint256 snap = vm.snapshotState();
         _swap(false, -1000e6);
@@ -806,7 +805,7 @@ contract RefuteR2SettlementSelfReferenceTest is FlowHookBase {
     function _intentNow(bool first, bool sell0, uint256 sell, uint256 minBuy)
         internal
         view
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         a = intent(first, sell0, sell, minBuy);
         (uint256 price,,) = liquidityHook.read();
@@ -821,7 +820,7 @@ contract RefuteR2SettlementSelfReferenceTest is FlowHookBase {
     function test_aFreshFlowOnTheHookReferencedPairSettlesOnlyForTheHolderOfTheIntentSignature() public {
         _activateBoth();
         _next(1); // a FlowIntent on this pair starts after the opening second (Amendment 4.1)
-        PairClearinghouse.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
         bytes memory consent = signFlow(a, MANAGER_KEY_1);
         (uint256 price,,) = liquidityHook.read();
         coin1.mint(searcher, 1990e6);
@@ -831,9 +830,9 @@ contract RefuteR2SettlementSelfReferenceTest is FlowHookBase {
 
         vm.startPrank(searcher);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, "", PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, "", VennorTypes.SingleFillPlan(1990e6, 5e6));
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
-        clearing.executeSingle(a, consent, PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, consent, VennorTypes.SingleFillPlan(1990e6, 5e6));
         vm.stopPrank();
         (bool open,,,,,) = vault1.flow();
         assertTrue(open, "the order rests");
@@ -847,7 +846,7 @@ contract RefuteR2SettlementSelfReferenceTest is FlowHookBase {
 
         bytes memory signature = sign(a, MANAGER_KEY_1);
         vm.prank(searcher);
-        clearing.executeSingle(a, signature, PairClearinghouse.SingleFillPlan(1990e6, 5e6));
+        clearing.executeSingle(a, signature, VennorTypes.SingleFillPlan(1990e6, 5e6));
         assertEq(coin0.balanceOf(searcher), 1 ether, "the signature holder bought the whole leg at the floor");
         assertEq(coin1.balanceOf(searcher), 5e6, "and took the signed fee cap");
         (open,,,,,) = vault1.flow();

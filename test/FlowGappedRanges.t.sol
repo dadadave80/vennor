@@ -4,7 +4,6 @@ pragma solidity ^0.8.26;
 import {Vm} from "forge-std/Test.sol";
 import {FlowHookBase, hookError} from "test/FlowHook.t.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {PoolManager} from "v4-core/src/PoolManager.sol";
@@ -108,13 +107,13 @@ contract FlowGappedRangeTest is FlowHookBase {
         uint256 pay = sell0
             ? FullMath.mulDivRoundingUp(amount, price, 1e18)
             : FullMath.mulDivRoundingUp(amount, 1e18, price);
-        PairClearinghouse.Intent memory it = intent(first, sell0, amount, pay);
+        VennorTypes.Intent memory it = intent(first, sell0, amount, pay);
         (it.lower, it.upper) = (lo, hi);
         it.minPriceWad = price * 999 / 1000;
         it.maxPriceWad = price * 1001 / 1000 + 1;
         it.validAfter = uint64(vm.getBlockTimestamp());
         it.deadline = uint64(vm.getBlockTimestamp() + 600);
-        clearing.executeSingle(it, sign(it, first ? MANAGER_KEY_1 : MANAGER_KEY_2), PairClearinghouse.SingleFillPlan(pay, 0));
+        clearing.executeSingle(it, sign(it, first ? MANAGER_KEY_1 : MANAGER_KEY_2), VennorTypes.SingleFillPlan(pay, 0));
         VennorTypes.Position memory p = v.position();
         assertEq(p.lower, lo);
         assertEq(p.upper, hi);

@@ -161,14 +161,14 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
 
     function _open(bool first, bool sell0, uint256 sell, uint256 minBuy)
         internal
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         a = intent(first, sell0, sell, minBuy);
         clearing.openFlow(a, signFlow(a, first ? MANAGER_KEY_1 : MANAGER_KEY_2));
     }
 
-    function _single(uint256 residualBuy) internal pure returns (PairClearinghouse.SingleFillPlan memory) {
-        return PairClearinghouse.SingleFillPlan(residualBuy, 0);
+    function _single(uint256 residualBuy) internal pure returns (VennorTypes.SingleFillPlan memory) {
+        return VennorTypes.SingleFillPlan(residualBuy, 0);
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
@@ -189,7 +189,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     // ---------------------------------------------- a. the judge's PoCs, fixed
 
     function test_pauseStopsFills() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         vm.prank(_curator(true));
         vault1.setManagementPaused(true);
@@ -214,21 +214,21 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
 
     function test_secondIntentCannotRunOnTopOfOpenFlow() public {
         (uint256 t0,) = vault1.totalAssets();
-        PairClearinghouse.Intent memory x = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory x = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(x, MANAGER_KEY_1);
         _swap(false, -500e6);
         (uint256 c0,) = _claims(vault1);
         uint256 flowSold = 1 ether - c0;
         assertGt(flowSold, 0);
-        PairClearinghouse.Intent memory y = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory y = intent(true, true, 1 ether, 1990e6);
         y.nonce = 2;
         bytes memory sigY = sign(y, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.executeSingle(y, sigY, _single(2000e6));
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         bytes memory sigB = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
-        clearing.execute(y, b, sigY, sigB, PairClearinghouse.FillPlan(true, 0, 0.049 ether, 0, 0));
+        clearing.execute(y, b, sigY, sigB, VennorTypes.FillPlan(true, 0, 0.049 ether, 0, 0));
         assertFalse(clearing.nonceUsed(address(vault1), 2));
         // only the opening intent settles, and the vault sells its one signed amount
         clearing.executeSingle(x, resumeSig, _single(1990e6));
@@ -252,7 +252,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         assertEq(_allowance(vault1, true), 0);
         assertFalse(_orderActive(0));
         assertEq(vault1.positionEpoch(), epoch + 1);
-        PairClearinghouse.Intent memory b = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory b = intent(true, true, 0.5 ether, 990e6);
         b.nonce = 2;
         bytes32 id = clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         (bool open,,,,, bytes32 stored) = vault1.flow();
@@ -261,14 +261,14 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_expiredFlowClosedByAnyoneThenNextFlowOpens() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         uint256 epoch = vault1.positionEpoch();
         _next(a.deadline + 1 - vm.getBlockTimestamp());
         vm.prank(stranger);
         vault1.closeFlow();
         assertFalse(_isOpen(vault1));
         assertEq(vault1.positionEpoch(), epoch, "nothing filled, the epoch is kept");
-        PairClearinghouse.Intent memory b = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory b = intent(true, true, 0.5 ether, 990e6);
         b.nonce = 2;
         b.validAfter = uint64(vm.getBlockTimestamp());
         b.deadline = uint64(vm.getBlockTimestamp() + 600);
@@ -277,7 +277,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_solverCannotTakeFlowSurplus() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, -500e6);
         uint256 flowSold = uint256(int256(d.amount0()));
@@ -297,7 +297,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_cancelNonceAfterOpenIsANoOp() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         vm.prank(_curator(true));
         clearing.cancelNonce(a.vault, a.nonce);
@@ -335,7 +335,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
                 "Intent(address vault,bytes32 poolId,bytes32 policyHash,uint256 positionEpoch,uint256 nonce,uint64 validAfter,uint64 deadline,int24 lower,int24 upper,bool sellToken0,uint256 sellAmount,uint256 minBuyAmount,uint128 minLiquidity,uint256 maxActionCostQuote,uint256 maxExplicitFeeQuote,uint256 minPriceWad,uint256 maxPriceWad)"
             )
         );
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes32 domain = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
@@ -351,7 +351,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_openFlowRejectsIntentSignature() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.InvalidSignature.selector);
         clearing.openFlow(a, sig);
@@ -363,7 +363,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_settlementRejectsFlowIntentSignatureWithNoFlowOpen() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory flowA = signFlow(a, MANAGER_KEY_1);
         bytes memory flowB = signFlow(b, MANAGER_KEY_2);
         bytes memory sigA = sign(a, MANAGER_KEY_1);
@@ -380,7 +380,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_nonceSpentAtOpenAndOpenCannotRepeat() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectEmit(true, true, false, true, address(clearing));
         emit PairClearinghouse.FlowOpened(clearing.hashFlowIntent(a), a.vault, a.nonce, QUOTE);
@@ -399,10 +399,10 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_resumeNeedsTheIntentSignatureOverTheStoredDigest() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         bytes memory flowSig = signFlow(a, MANAGER_KEY_1);
-        PairClearinghouse.Intent memory other = intent(true, true, 1 ether, 1980e6);
+        VennorTypes.Intent memory other = intent(true, true, 1 ether, 1980e6);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.executeSingle(other, "", _single(1990e6));
         bytes memory sig = sign(other, MANAGER_KEY_1);
@@ -432,10 +432,10 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_resumeKeepsTimeFeeAndManagementChecks() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.ExcessFee.selector);
-        clearing.executeSingle(a, resumeSig, PairClearinghouse.SingleFillPlan(1990e6, a.maxExplicitFeeQuote + 1));
+        clearing.executeSingle(a, resumeSig, VennorTypes.SingleFillPlan(1990e6, a.maxExplicitFeeQuote + 1));
         uint256 snap = vm.snapshotState();
         vm.prank(_curator(true));
         vault1.setManagementPaused(true);
@@ -449,7 +449,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
 
     function test_differentIntentRevertsFlowActiveEverywhere() public {
         _open(true, true, 1 ether, 1990e6);
-        PairClearinghouse.Intent memory y = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory y = intent(true, true, 0.5 ether, 990e6);
         y.nonce = 2;
         bytes memory flowY = signFlow(y, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
@@ -457,10 +457,10 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         bytes memory sigY = sign(y, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
         clearing.executeSingle(y, sigY, _single(995e6));
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         bytes memory sigB = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
-        clearing.execute(y, b, sigY, sigB, PairClearinghouse.FillPlan(true, 0, 0.049 ether, 0, 0));
+        clearing.execute(y, b, sigY, sigB, VennorTypes.FillPlan(true, 0, 0.049 ether, 0, 0));
         assertFalse(clearing.nonceUsed(address(vault1), 2));
         // vault1's flow does not lock the peer
         clearing.executeSingle(b, sigB, _single(0.8 ether));
@@ -468,7 +468,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_noFlowSettlementEmitsTodaysEvents() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         vm.recordLogs();
         executePair(a, b, crossedFill());
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -485,7 +485,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// non-zero quote still reverts InvalidFill.
     function test_noFlowResidualIsThePlanValueUntouched() public {
         uint256 snap = vm.snapshotState();
-        PairClearinghouse.Intent memory s = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory s = intent(true, true, 1 ether, 1990e6);
         uint256 solver1 = coin1.balanceOf(address(this));
         vm.recordLogs();
         clearing.executeSingle(s, sign(s, MANAGER_KEY_1), _single(1995e6 + 7));
@@ -495,10 +495,10 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         assertEq(solver1 - coin1.balanceOf(address(this)), 1995e6 + 7);
         vm.revertToState(snap);
 
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         // no crossing: each leg pays its own quote
         _expectResiduals(
-            a, b, PairClearinghouse.FillPlan(false, 1994e6 + 3, 0.7976 ether + 5, 0, 0), [uint256(1 ether), 1994e6 + 3, 1600e6, 0.7976 ether + 5]
+            a, b, VennorTypes.FillPlan(false, 1994e6 + 3, 0.7976 ether + 5, 0, 0), [uint256(1 ether), 1994e6 + 3, 1600e6, 0.7976 ether + 5]
         );
         vm.revertToState(snap);
         // crossed: b is fully crossed with a zero quote, a's remainder takes its quote untouched
@@ -508,14 +508,14 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         bytes memory sigA = sign(a, MANAGER_KEY_1);
         bytes memory sigB = sign(b, MANAGER_KEY_2);
         vm.expectRevert(PairClearinghouse.InvalidFill.selector);
-        clearing.execute(a, b, sigA, sigB, PairClearinghouse.FillPlan(true, 398_800_000, 1, 0, 0));
+        clearing.execute(a, b, sigA, sigB, VennorTypes.FillPlan(true, 398_800_000, 1, 0, 0));
     }
 
     /// @param want residualSell and residualBuy of a, then of b. a sells token0, b sells token1.
     function _expectResiduals(
-        PairClearinghouse.Intent memory a,
-        PairClearinghouse.Intent memory b,
-        PairClearinghouse.FillPlan memory plan,
+        VennorTypes.Intent memory a,
+        VennorTypes.Intent memory b,
+        VennorTypes.FillPlan memory plan,
         uint256[4] memory want
     ) internal {
         int256 s0 = int256(coin0.balanceOf(address(this)));
@@ -536,7 +536,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// @dev A flow the public filled entirely settles with a non-zero quote, and the solver pays
     /// and receives nothing. Before round 2 this reverted InvalidFill.
     function test_fullyFilledFlowSettlesWithANonZeroQuoteAndThePlanPaysNothing() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, 1 ether);
         (uint256 c0,) = _claims(vault1);
@@ -561,7 +561,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
 
     /// @dev A zero quote with something left to sell is still refused.
     function test_zeroQuoteWithSomethingLeftRevertsInvalidFill() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         _swap(false, -500e6);
         vm.expectRevert(PairClearinghouse.InvalidFill.selector);
@@ -574,16 +574,16 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// fully crossed it equals flowSell and a non-zero quote scales to zero; with part of it crossed
     /// the quote covers the whole unmatched part and is scaled to what flow left of it.
     function test_flowRemainderCrossedScalesTheQuoteOverTheUnmatchedLeg() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         _swap(false, -600e6);
         (uint256 c0,) = _claims(vault1);
         uint256 flowSold = 1 ether - c0;
         uint256 snap = vm.snapshotState();
 
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         vm.recordLogs();
-        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 1990e6, 0.1 ether, 0, 0));
+        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 1990e6, 0.1 ether, 0, 0));
         FlowLogs.Leg memory leg = FlowLogs.vaultSettled(vm.getRecordedLogs(), address(clearing), address(vault1));
         assertEq(leg.matchedSell, c0, "all that flow left is crossed");
         assertEq(a.sellAmount - leg.matchedSell, flowSold, "the denominator equals flowSell");
@@ -594,7 +594,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         b = intent(false, false, 400e6, 0.199 ether);
         uint256 quote = 1600e6;
         vm.recordLogs();
-        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, quote, 0, 0, 0));
+        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, quote, 0, 0, 0));
         leg = FlowLogs.vaultSettled(vm.getRecordedLogs(), address(clearing), address(vault1));
         uint256 unmatched = a.sellAmount - leg.matchedSell;
         assertGt(leg.matchedSell, 0);
@@ -606,7 +606,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// @dev The pro rata minimum still refuses a whole-leg quote below the signed rate, even where
     /// what flow bought would carry the total minimum.
     function test_proRataMinimumRefusesAQuoteBelowTheSignedRate() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, -500e6);
         uint256 rest = 1 ether - uint256(int256(d.amount0()));
@@ -624,7 +624,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     // ------------------------------------------------------------- c. close
 
     function test_closeByCuratorAtOnce() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         uint256 epoch = vault1.positionEpoch();
         uint256 budget = vault1.remainingBudgetQuote();
         uint64 last = vault1.lastRebalanceAt();
@@ -658,7 +658,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// @dev The order dies, the intent stops being live and a stranger may close, all at
     /// the same second: the first one after the deadline.
     function test_deadlineBoundaryIsOneSecond() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         _next(a.deadline - vm.getBlockTimestamp());
         assertEq(vm.getBlockTimestamp(), a.deadline);
@@ -685,7 +685,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_deadlineCappedAtMandateExpiryAndCloseNeedsNoOracle() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.deadline = policy.expiry + 30 days;
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         (,, uint64 deadline,,,) = vault1.flow();
@@ -723,7 +723,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     }
 
     function test_closeWithFillsBumpsEpochHonestFillsChargeNothing() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         BalanceDelta d = _swap(false, -500e6);
         uint256 flowSold = uint256(int256(d.amount0()));
         uint256 epoch = vault1.positionEpoch();
@@ -739,14 +739,14 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         assertEq(coin0.balanceOf(address(vault1)), wallet0 + 1 ether - flowSold);
         assertEq(coin1.balanceOf(address(vault1)), wallet1 + 500e6);
         // a new flow needs a fresh intent for the new epoch
-        PairClearinghouse.Intent memory b = intent(true, true, 0.5 ether, 990e6);
+        VennorTypes.Intent memory b = intent(true, true, 0.5 ether, 990e6);
         b.nonce = 2;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         assertTrue(_isOpen(vault1));
     }
 
     function test_closeChargesFlowLossToBudgetSaturating() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         // a faulty hook spends escrow without paying for it
         vm.prank(address(liquidityHook));
         core.transferFrom(address(vault1), address(0xdead), uint160(address(coin0)), 0.1 ether);
@@ -758,7 +758,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
         vault1.closeFlow();
         assertEq(vault1.remainingBudgetQuote(), budget - loss);
         // a loss above what is left of the budget empties it
-        PairClearinghouse.Intent memory b = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory b = intent(true, true, 1 ether, 1990e6);
         b.nonce = 2;
         clearing.openFlow(b, signFlow(b, MANAGER_KEY_1));
         vm.prank(address(liquidityHook));
@@ -773,7 +773,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     // -------------------------------------------------------------- d. exit
 
     function test_exitChargesFlowLossBeforeScalingTheBudget() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         vm.prank(address(liquidityHook));
         core.transferFrom(address(vault1), address(0xdead), uint160(address(coin0)), 0.1 ether);
         uint256 loss = FullMath.mulDivRoundingUp(0.1 ether, QUOTE, 1e18);
@@ -905,7 +905,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     // ----------------------------------------------------- e. partial path
 
     function test_partialPathSolverTakesRemainderAtProRataFloor() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, -500e6);
         uint256 flowSold = uint256(int256(d.amount0()));
@@ -933,7 +933,7 @@ contract FlowLifecycleTest is NativeFixture, IUnlockCallback {
     /// @dev Donated sell claims do not change the measured flowSell, which comes from the
     /// hook's allowance, so the pro rata floor applies to the unfilled part as usual.
     function test_donatedSellClaimsCannotSwitchOffTheProRataFloor() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 0.1 ether, 199e6);
+        VennorTypes.Intent memory a = _open(true, true, 0.1 ether, 199e6);
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         BalanceDelta d = _swap(false, -50e6);
         uint256 flowSold = uint256(int256(d.amount0()));
@@ -966,7 +966,7 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
     function _intentNow(bool first, bool sell0, uint256 sell, uint256 minBuy)
         internal
         view
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         a = intent(first, sell0, sell, minBuy);
         (uint256 price,,) = liquidityHook.read();
@@ -980,7 +980,7 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
 
     function test_starPathPublicSwapsFillTheLegThenExecuteSingleRerangesWithNoSolverFunds() public {
         _activateBothThenNextSecond();
-        PairClearinghouse.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         (uint160 sqrtBefore,,,) = core.getSlot0(pool.toId());
@@ -996,7 +996,7 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
         address solver = address(0x5017);
         vm.recordLogs();
         vm.prank(solver);
-        clearing.executeSingle(a, resumeSig, PairClearinghouse.SingleFillPlan(0, 0));
+        clearing.executeSingle(a, resumeSig, VennorTypes.SingleFillPlan(0, 0));
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (uint256 n, uint256 flowSell, uint256 flowBuy) = FlowLogs.flowSettled(logs, address(clearing), address(vault1));
         assertEq(n, 1);
@@ -1021,17 +1021,17 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
 
     function test_pairPathCrossesOnlyTheUnfilledRemainderAtTheHookReference() public {
         _activateBothThenNextSecond();
-        PairClearinghouse.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         bytes memory resumeSig = sign(a, MANAGER_KEY_1);
         _swapExact(false, -500e6);
         (uint256 c0,) = _claims(vault1);
         uint256 flowSold = 1 ether - c0;
         assertGt(flowSold, 0);
-        PairClearinghouse.Intent memory b = _intentNow(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = _intentNow(false, false, 1600e6, 0.79 ether);
         (uint256 price,,) = liquidityHook.read();
         vm.recordLogs();
-        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), PairClearinghouse.FillPlan(true, 0, 0.049 ether, 0, 0));
+        clearing.execute(a, b, resumeSig, sign(b, MANAGER_KEY_2), VennorTypes.FillPlan(true, 0, 0.049 ether, 0, 0));
         Vm.Log[] memory logs = vm.getRecordedLogs();
         uint256 batches;
         for (uint256 i; i < logs.length; ++i) {
@@ -1074,7 +1074,7 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
 
     function test_firstFillCostsAsMuchAsALaterFill() public {
         _activateBothThenNextSecond();
-        PairClearinghouse.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _intentNow(true, true, 1 ether, 1990e6);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
         emit log_named_uint("openFlow gas, which now pays the seed", vm.lastCallGas().gasTotalUsed);
         uint256 first = _fillGas(vault1);
@@ -1101,7 +1101,7 @@ contract FlowLifecycleSelfReferenceTest is FlowHookBase {
         (uint256 price,,) = liquidityHook.read();
         uint256 amount = sell0 ? bound(sizeSeed, 0.05 ether, 2 ether) : bound(sizeSeed, 100e6, 4000e6);
         uint256 minBuy = sell0 ? FullMath.mulDiv(amount, price, 1e18) * 9 / 10 : FullMath.mulDiv(amount, 1e18, price) * 9 / 10;
-        PairClearinghouse.Intent memory a = _intentNow(!second, sell0, amount, minBuy);
+        VennorTypes.Intent memory a = _intentNow(!second, sell0, amount, minBuy);
         clearing.openFlow(a, signFlow(a, second ? MANAGER_KEY_2 : MANAGER_KEY_1));
         uint256 budget = v.remainingBudgetQuote();
         uint256 epoch = v.positionEpoch();
@@ -1187,7 +1187,7 @@ contract FlowSeedTest is NativeFixture {
         c1 = core.balanceOf(address(vault1), uint160(address(coin1)));
     }
 
-    function _open(bool sell0, uint256 amount, uint256 nonce) internal returns (PairClearinghouse.Intent memory a) {
+    function _open(bool sell0, uint256 amount, uint256 nonce) internal returns (VennorTypes.Intent memory a) {
         a = intent(true, sell0, amount, sell0 ? amount * QUOTE / 1e18 * 99 / 100 : amount * 1e18 / QUOTE * 99 / 100);
         a.nonce = nonce;
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
@@ -1215,7 +1215,7 @@ contract FlowSeedTest is NativeFixture {
     function test_firstFlowSellingToken0SeedsOneToken1ClaimFromTheWallet() public {
         uint256 wallet1 = coin1.balanceOf(address(vault1));
         (, uint256 t1) = vault1.totalAssets();
-        PairClearinghouse.Intent memory a = _open(true, 1 ether, 1);
+        VennorTypes.Intent memory a = _open(true, 1 ether, 1);
         (uint256 c0, uint256 c1) = _claims();
         assertEq(c0, 1 ether);
         assertEq(c1, 1, "one token1 claim seeded");
@@ -1229,7 +1229,7 @@ contract FlowSeedTest is NativeFixture {
         (, u1) = vault1.totalAssets();
         assertEq(u1, wallet1 - 1 + 500e6, "totalAssets counts what was bought, not the seed");
         vm.recordLogs();
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(2000e6, 0));
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(2000e6, 0));
         (uint256 resumed,, uint256 flowBuy) = FlowLogs.flowSettled(vm.getRecordedLogs(), address(clearing), address(vault1));
         assertEq(resumed, 1);
         assertEq(flowBuy, 500e6, "sessionFlow's bought leaves out the seed");

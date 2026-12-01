@@ -7,7 +7,7 @@ import {VennorTypes} from "../src/VennorTypes.sol";
 import {VennorDemoOracle, VennorDemoToken} from "../src/demo/UnichainFixtures.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
-import {IReferenceOracle} from "../src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 
 /// @notice The demo pair on Unichain Sepolia. Its hook is its price reference; the demo oracle is
 /// deployed only because the factory constructor requires an oracle with code.
@@ -43,7 +43,7 @@ contract DeployUnichainDemo is DeployVennor {
         env.buildId = _buildId();
         require(stage(abi.encode(env)) == factory, "staged factory");
 
-        VennorFactory.PairConfig memory cfg;
+        VennorTypes.PairConfig memory cfg;
         cfg.manager = IPoolManager(MANAGER);
         cfg.currency0 = env.contracts[1];
         cfg.currency1 = env.contracts[2];
@@ -75,8 +75,8 @@ contract DeployUnichainDemo is DeployVennor {
             roundingToleranceQuote: 10
         });
         cfg.mandates = [policy, policy];
-        VennorFactory.Seed memory seed = VennorFactory.Seed(payer, 100 ether, 100 ether);
-        VennorFactory.Seed[2] memory seeds = [seed, seed];
+        VennorTypes.Seed memory seed = VennorTypes.Seed(payer, 100 ether, 100 ether);
+        VennorTypes.Seed[2] memory seeds = [seed, seed];
         cfg.salt = bytes32(run(env, factory.codehash, cfg, seeds));
         hook = VennorFactory(factory).predictPair(cfg, seeds, payer).hook;
 

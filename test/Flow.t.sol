@@ -57,7 +57,7 @@ contract FlowTest is NativeFixture {
 
     function _open(bool first, bool sell0, uint256 sell, uint256 minBuy)
         internal
-        returns (PairClearinghouse.Intent memory a)
+        returns (VennorTypes.Intent memory a)
     {
         a = intent(first, sell0, sell, minBuy);
         clearing.openFlow(a, signFlow(a, first ? MANAGER_KEY_1 : MANAGER_KEY_2));
@@ -67,7 +67,7 @@ contract FlowTest is NativeFixture {
         (uint256 t0, uint256 t1) = vault1.totalAssets();
         uint256 epoch = vault1.positionEpoch();
         VennorTypes.Position memory p = vault1.position();
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         (uint256 c0, uint256 c1) = _claims(vault1);
         assertEq(c0, 1 ether);
         assertEq(c1, 1, "the buy-side seed");
@@ -85,7 +85,7 @@ contract FlowTest is NativeFixture {
     }
 
     function test_exactInFillThenSolverResidualSettlesOnce() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         (uint160 sqrtBefore,,,) = core.getSlot0(pool.toId());
         BalanceDelta d = _swap(false, -500e6);
         (uint160 sqrtAfter,,,) = core.getSlot0(pool.toId());
@@ -97,7 +97,7 @@ contract FlowTest is NativeFixture {
         assertEq(c0, 1 ether - got);
         assertEq(c1, 500e6 + 1, "what the fill paid, above the seed");
         uint256 budget = vault1.remainingBudgetQuote();
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(2000e6, 0));
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(2000e6, 0));
         assertTrue(clearing.nonceUsed(a.vault, a.nonce));
         (c0, c1) = _claims(vault1);
         assertEq(c0, 0);
@@ -173,7 +173,7 @@ contract FlowTest is NativeFixture {
     }
 
     function test_expiryAndCloseStopFills() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         uint256 wallet0 = coin0.balanceOf(address(vault1));
         vm.prank(vm.addr(MANAGER_KEY_1));
         vault1.closeFlow();
@@ -218,17 +218,17 @@ contract FlowTest is NativeFixture {
     }
 
     function test_pairRouteCrossesOnlyTheUnfilledRemainder() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         _swap(false, -500e6);
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         // a has 0.75075 token0 left (1501.5 quote); b's 1600 quote crosses 0.75075 and leaves 98.5 quote for the solver.
-        bytes32 batch = executePair(a, b, PairClearinghouse.FillPlan(true, 0, 0.049 ether, 0, 0));
+        bytes32 batch = executePair(a, b, VennorTypes.FillPlan(true, 0, 0.049 ether, 0, 0));
         assertTrue(batch != bytes32(0));
         assertTrue(clearing.nonceUsed(a.vault, a.nonce));
     }
 
     function test_orderLargerThanIdleAllowanceCannotOpen() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 5 ether, 9950e6);
+        VennorTypes.Intent memory a = intent(true, true, 5 ether, 9950e6);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.InventoryLimitExceeded.selector);
         clearing.openFlow(a, sig);
@@ -266,7 +266,7 @@ contract FlowTest is NativeFixture {
 
     function test_limitAboveReferenceWaitsForBetterSpot() public {
         // signed rate 2010 per token0 is stricter than the 2000 reference
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 2010e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 2010e6);
         _swap(false, -500e6);
         (uint256 c0,) = _claims(vault1);
         assertEq(c0, 1 ether, "spot plus fee 2006 is below the signed 2010");
@@ -280,7 +280,7 @@ contract FlowTest is NativeFixture {
     }
 
     function test_flowLossWouldBeChargedToBudget() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         // simulate a faulty hook: it burns escrow and pays only half the reference value
         vm.startPrank(address(liquidityHook));
         core.transferFrom(address(vault1), address(0xdead), uint160(address(coin0)), 0.5 ether);
@@ -288,15 +288,15 @@ contract FlowTest is NativeFixture {
         uint256 budget = vault1.remainingBudgetQuote();
         bytes memory sig = sign(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.MinimumOutput.selector);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(1000e6, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(1000e6, 0));
         // the solver can make the signed minimum whole, but the vault still measures 1000 of flow loss itself
         vm.expectRevert(StrategyVault.CostLimitExceeded.selector);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(3980e6, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(3980e6, 0));
         a.maxActionCostQuote = 2000e6;
         sig = sign(a, MANAGER_KEY_1);
         // a different intent (cap raised) cannot run while the flow is open
         vm.expectRevert(PairClearinghouse.FlowActive.selector);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(2000e6, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(2000e6, 0));
         assertEq(vault1.remainingBudgetQuote(), budget);
         vm.prank(investor1);
         vault1.exit(1 ether, investor1, 0, 0);
@@ -424,10 +424,10 @@ abstract contract SelfReferenceFixture is NativeFixture {
         _swap(true, -0.3 ether);
         _swap(false, -700e6);
         (uint256 price,,) = liquidityHook.read();
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.minPriceWad = b.minPriceWad = price * 999 / 1000;
         a.maxPriceWad = b.maxPriceWad = price * 1001 / 1000;
-        executePair(a, b, PairClearinghouse.FillPlan(true, 400e6, 0, 0, 0));
+        executePair(a, b, VennorTypes.FillPlan(true, 400e6, 0, 0, 0));
     }
 
     /// @dev Leaves the price at center+1200 with no in-range liquidity: vault2 alone covered
@@ -532,10 +532,10 @@ contract SelfReferenceTest is SelfReferenceFixture {
         _swap(true, -0.3 ether);
         _swap(false, -700e6);
         (uint256 price,,) = liquidityHook.read();
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.minPriceWad = b.minPriceWad = price * 999 / 1000;
         a.maxPriceWad = b.maxPriceWad = price * 1001 / 1000;
-        executePair(a, b, PairClearinghouse.FillPlan(true, 400e6, 0, 0, 0));
+        executePair(a, b, VennorTypes.FillPlan(true, 400e6, 0, 0, 0));
         assertTrue(clearing.nonceUsed(a.vault, a.nonce));
     }
 
@@ -575,13 +575,13 @@ contract SelfReferenceTest is SelfReferenceFixture {
         assertEq(p1, p0);
         assertEq(at1, seen);
         // within oracleMaxAge the frozen reference is too far from spot to price a session
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.nonce = 2;
         a.minPriceWad = p0;
         a.maxPriceWad = p0;
         bytes memory sig = sign(a, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.InvalidReference.selector);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(2000e6, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(2000e6, 0));
         vm.warp(seen + 3601);
         vm.roll(vm.getBlockNumber() + 1);
         (,, at1) = liquidityHook.read();
@@ -604,7 +604,7 @@ contract FlowBoundsTest is NativeFixture {
         (uint256 a0, uint256 a1) = vault1.totalAssets();
         uint256 baseBps = a0 * QUOTE / 1e18 * 10_000 / (a0 * QUOTE / 1e18 + a1);
         assertGt(baseBps, 4500);
-        PairClearinghouse.Intent memory a = intent(true, true, 3 ether, 5970e6);
+        VennorTypes.Intent memory a = intent(true, true, 3 ether, 5970e6);
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
     }
 }

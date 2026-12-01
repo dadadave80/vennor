@@ -2,6 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {OpeningFixture} from "test/refute/RefuteRound2Opening.t.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
@@ -33,7 +34,7 @@ abstract contract OpenedAtBase is OpeningFixture {
     }
 
     /// @dev vault1 sells 1 token0 at the reference, band +-0.1%, valid from `validAfter` for 10 minutes.
-    function _flowIntent(uint64 validAfter) internal view returns (PairClearinghouse.Intent memory a) {
+    function _flowIntent(uint64 validAfter) internal view returns (VennorTypes.Intent memory a) {
         uint256 p0;
         if (_selfReferenced()) (p0,,) = liquidityHook.read();
         else (p0,,) = refFeed.read();
@@ -94,7 +95,7 @@ contract Round4OpenedAtHookReferencedTest is OpenedAtBase {
         _next(61);
         _latch();
         uint64 opened = liquidityHook.openedAt();
-        PairClearinghouse.Intent memory a = _flowIntent(opened);
+        VennorTypes.Intent memory a = _flowIntent(opened);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(VennorHook.PoolNotOpen.selector);
         clearing.openFlow(a, sig);
@@ -111,7 +112,7 @@ contract Round4OpenedAtHookReferencedTest is OpenedAtBase {
         _next(61);
         _latch();
         uint64 opened = liquidityHook.openedAt();
-        PairClearinghouse.Intent memory a = _flowIntent(opened + 1);
+        VennorTypes.Intent memory a = _flowIntent(opened + 1);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(PairClearinghouse.IntentNotLive.selector);
         clearing.openFlow(a, sig);
@@ -135,7 +136,7 @@ contract Round4OpenedAtExternalTest is OpenedAtBase {
     function test_anExternalOraclePairIgnoresOpenedAt() public {
         _activateBoth();
         _next(61);
-        PairClearinghouse.Intent memory early = _flowIntent(uint64(vm.getBlockTimestamp()));
+        VennorTypes.Intent memory early = _flowIntent(uint64(vm.getBlockTimestamp()));
         bytes memory earlySig = signFlow(early, MANAGER_KEY_1);
         _next(5);
         _latch();
@@ -148,7 +149,7 @@ contract Round4OpenedAtExternalTest is OpenedAtBase {
         assertTrue(_flowOpen(), "signed before the opening, opened after it");
         vm.revertToState(snap);
 
-        PairClearinghouse.Intent memory atOpening = _flowIntent(opened);
+        VennorTypes.Intent memory atOpening = _flowIntent(opened);
         clearing.openFlow(atOpening, signFlow(atOpening, MANAGER_KEY_1));
         assertTrue(_flowOpen(), "valid from the opening second, opened in it");
     }

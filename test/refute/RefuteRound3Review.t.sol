@@ -12,7 +12,7 @@ import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "v4-core/src/libraries/TickMath.sol";
@@ -52,7 +52,7 @@ contract RefuteR3OpeningOrderTest is OpeningFixture {
     }
 
     /// @dev vault2's FlowIntent at the creation price, in the direction that the drift makes stale.
-    function _creationIntent(int24 drift) internal view returns (PairClearinghouse.Intent memory a) {
+    function _creationIntent(int24 drift) internal view returns (VennorTypes.Intent memory a) {
         (uint256 p0,,) = liquidityHook.read();
         bool sell0 = drift > 0;
         if (sell0) {
@@ -79,7 +79,7 @@ contract RefuteR3OpeningOrderTest is OpeningFixture {
     function runAt(int24 drift, bool withOrder, uint64 life, uint256 openAt) external returns (Outcome memory o) {
         _victimReady();
         vm.warp(policy.depositClose + 61);
-        PairClearinghouse.Intent memory a = _creationIntent(drift);
+        VennorTypes.Intent memory a = _creationIntent(drift);
         a.deadline = uint64(vm.getBlockTimestamp()) + life;
         bytes memory leaked = signFlow(a, MANAGER_KEY_2);
         // The curator's own attempt to rest the order while the pool is closed.
@@ -162,7 +162,7 @@ contract RefuteR3OpeningOrderTest is OpeningFixture {
     function test_Review3_theSameReplayOneBlockLaterIsRefused() public {
         _victimReady();
         vm.warp(policy.depositClose + 61);
-        PairClearinghouse.Intent memory a = _creationIntent(900);
+        VennorTypes.Intent memory a = _creationIntent(900);
         a.deadline = uint64(policy.depositClose + 2 hours);
         bytes memory leaked = signFlow(a, MANAGER_KEY_2);
         vm.warp(policy.depositClose + vault2.MAX_OPEN_CONSENT());
@@ -185,7 +185,7 @@ contract RefuteR3OpeningOrderTest is OpeningFixture {
     function test_statedLimit_aPlainIntentSignedBeforeTheOpeningSettlesAtTheFrozenPrice() public {
         _victimReady();
         vm.warp(policy.depositClose + 61);
-        PairClearinghouse.Intent memory a = _creationIntent(900);
+        VennorTypes.Intent memory a = _creationIntent(900);
         a.lower = center - 1200;
         a.upper = center + 1200;
         bytes memory sig = sign(a, MANAGER_KEY_2);
@@ -199,7 +199,7 @@ contract RefuteR3OpeningOrderTest is OpeningFixture {
         assertEq(p1, p0, "the reference is still the creation price");
         assertEq(at, vm.getBlockTimestamp(), "and reads as fresh");
         uint256 quote = FullMath.mulDivRoundingUp(4 ether, p0, 1e18);
-        clearing.executeSingle(a, sig, PairClearinghouse.SingleFillPlan(quote, 0));
+        clearing.executeSingle(a, sig, VennorTypes.SingleFillPlan(quote, 0));
         int256 change = _valueAt(vault2, market) - before;
         console2.log("vault2 change at +900 ticks, closed pool (bps x100)", _bps(change, before));
         assertLt(_bps(change, before), -3000, "4 token0 sold at the creation price, 9.4% under the market");
@@ -340,7 +340,7 @@ contract RefuteR3ResumeRevocationTest is RefuteBase {
     /// spent at openFlow and the resume path does not read it. closeFlow is the revocation. A
     /// plain Intent on another nonce is revoked.
     function test_statedLimit_cancelNonceDoesNotRevokeAResumeSignature() public {
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         bytes memory resume = sign(a, MANAGER_KEY_1);
         _swap(false, -500e6);
         vm.prank(_curator(true));
@@ -353,7 +353,7 @@ contract RefuteR3ResumeRevocationTest is RefuteBase {
 
         // control: a plain Intent on a fresh nonce is revoked by the same call
         _next(61);
-        PairClearinghouse.Intent memory p = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory p = intent(true, true, 1 ether, 1990e6);
         p.nonce = 2;
         bytes memory plain = sign(p, MANAGER_KEY_1);
         vm.prank(_curator(true));
@@ -369,7 +369,7 @@ contract RefuteR3ResumeRevocationTest is RefuteBase {
         (uint256 c0, uint256 c1) = _claims(vault1);
         assertEq(c0 + c1, 0, "no claims before the flow");
         (uint256 t0, uint256 t1) = vault1.totalAssets();
-        PairClearinghouse.Intent memory a = _open(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = _open(true, true, 1 ether, 1990e6);
         (, c1) = _claims(vault1);
         assertEq(c1, 1, "openFlow seeds one token1 claim");
         (uint256 o0, uint256 o1) = vault1.totalAssets();
@@ -441,7 +441,7 @@ contract RefuteR3ExpiryTest is OpeningFixture {
         this._latch();
         assertFalse(_isOpen(), "the pool stays closed");
 
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = signFlow(a, MANAGER_KEY_1);
         vm.expectRevert(StrategyVault.MandateExpired.selector);
         clearing.openFlow(a, sig);

@@ -3,7 +3,6 @@ pragma solidity ^0.8.26;
 
 import {FlowHookBase} from "test/FlowHook.t.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {PoolSwapTest} from "v4-core/src/test/PoolSwapTest.sol";
 import {SwapParams} from "v4-core/src/types/PoolOperation.sol";
@@ -68,12 +67,12 @@ abstract contract DisplacedInstallBase is FlowHookBase {
     /// @dev The curator recentres vault1 into a narrower range and sells a small token0 leg
     /// with a 1% band and a 0.5% signed floor. The leg is small so the solver's own price is
     /// not the source of any gain: the solver pays the reference value, rounded up.
-    function _rebalance(int24 halfWidth) internal view virtual returns (PairClearinghouse.Intent memory a) {
+    function _rebalance(int24 halfWidth) internal view virtual returns (VennorTypes.Intent memory a) {
         a = intent(true, true, SELL, FullMath.mulDiv(SELL, honestPrice * 995 / 1000, 1e18));
         _recentre(a, halfWidth);
     }
 
-    function _recentre(PairClearinghouse.Intent memory a, int24 halfWidth) internal view {
+    function _recentre(VennorTypes.Intent memory a, int24 halfWidth) internal view {
         int24 mid = honestTick / 60 * 60;
         a.lower = mid - halfWidth;
         a.upper = mid + halfWidth;
@@ -98,12 +97,12 @@ abstract contract DisplacedInstallBase is FlowHookBase {
         int256 v2 = _vaultValue(vault2);
         if (target != 0) _moveTo(target);
         (, o.pushedTick) = _spot();
-        PairClearinghouse.Intent memory a = _rebalance(halfWidth);
+        VennorTypes.Intent memory a = _rebalance(halfWidth);
         (uint256 ref,,) = liquidityHook.read();
         uint256 pay = a.sellToken0
             ? FullMath.mulDivRoundingUp(a.sellAmount, ref, 1e18)
             : FullMath.mulDivRoundingUp(a.sellAmount, 1e18, ref);
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(pay, 0));
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(pay, 0));
         _moveTo(honestSqrt);
         o.attacker = _mine() - me;
         o.vault1 = _vaultValue(vault1) - v1;
@@ -341,7 +340,7 @@ contract RefuteDisplacedInstallTest is DisplacedInstallBase {
         int256 v1 = _vaultValue(vault1);
         int256 v2 = _vaultValue(vault2);
         if (pushTicks != 0) _moveTo(TickMath.getSqrtPriceAtTick(honestTick + pushTicks));
-        PairClearinghouse.Intent memory a = intent(true, sell0, amount, 1);
+        VennorTypes.Intent memory a = intent(true, sell0, amount, 1);
         a.minPriceWad = honestPrice * 99 / 100;
         a.maxPriceWad = honestPrice * 101 / 100;
         clearing.openFlow(a, signFlow(a, MANAGER_KEY_1));
@@ -484,7 +483,7 @@ contract DisplacementGridOutOfRangeTest is DisplacedInstallBase {
         sellOne = v / 2 - FullMath.mulDiv(a0, honestPrice, 1e18);
     }
 
-    function _rebalance(int24 halfWidth) internal view override returns (PairClearinghouse.Intent memory a) {
+    function _rebalance(int24 halfWidth) internal view override returns (VennorTypes.Intent memory a) {
         a = intent(true, false, sellOne, FullMath.mulDiv(sellOne, 1e18, honestPrice) * 995 / 1000);
         a.nonce = 2;
         _recentre(a, halfWidth);

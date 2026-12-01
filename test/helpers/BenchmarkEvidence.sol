@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 
 import {Vm} from "forge-std/Vm.sol";
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {VennorHook} from "src/VennorHook.sol";
@@ -115,7 +116,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
         s.budget = [vault1.remainingBudgetQuote(), vault2.remainingBudgetQuote()];
     }
 
-    function _readReceipt(Vm.Log[] memory logs, bytes32 batchId, PairClearinghouse.Intent[] memory intents)
+    function _readReceipt(Vm.Log[] memory logs, bytes32 batchId, VennorTypes.Intent[] memory intents)
         private
         view
         returns (Leg[] memory legs, Completion memory terminal, FlowLeg[] memory flows)
@@ -184,7 +185,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
     }
 
     /// @dev Every OrderFilled for the vault in the open-and-fill window, summed, is what the settlement credited.
-    function _checkFills(Vm.Log[] memory logs, PairClearinghouse.Intent memory intent_, FlowLeg memory f)
+    function _checkFills(Vm.Log[] memory logs, VennorTypes.Intent memory intent_, FlowLeg memory f)
         private
         view
     {
@@ -213,7 +214,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
 
     function _checkTransfers(
         Vm.Log[] memory logs,
-        PairClearinghouse.Intent[] memory intents,
+        VennorTypes.Intent[] memory intents,
         Leg[] memory legs,
         Balances memory beforeState,
         Balances memory afterState
@@ -290,7 +291,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
         vm.serializeString(id, key, vm.toString(n));
     }
 
-    function _leg(string memory id, string memory suffix, PairClearinghouse.Intent memory intent_, Leg memory leg)
+    function _leg(string memory id, string memory suffix, VennorTypes.Intent memory intent_, Leg memory leg)
         private
     {
         StrategyVault v = StrategyVault(intent_.vault);
@@ -313,7 +314,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
         vm.serializeUint(id, string.concat("positionEpoch", suffix), v.positionEpoch());
     }
 
-    function _record(Measurement memory m, PairClearinghouse.Intent[] memory intents, Balances memory beforeState)
+    function _record(Measurement memory m, VennorTypes.Intent[] memory intents, Balances memory beforeState)
         internal
         returns (Leg[] memory legs, Completion memory terminal)
     {
@@ -325,7 +326,7 @@ abstract contract BenchmarkEvidence is NativeFixture {
     /// @dev `fillLogs` is the recorded open-and-fill window before the measured call; empty when no flow ran.
     function _record(
         Measurement memory m,
-        PairClearinghouse.Intent[] memory intents,
+        VennorTypes.Intent[] memory intents,
         Balances memory beforeState,
         Vm.Log[] memory fillLogs
     ) internal returns (Leg[] memory legs, Completion memory terminal, FlowLeg[] memory flows) {
