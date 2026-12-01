@@ -127,3 +127,73 @@ describe("unsigned wire precision and signing boundary", () => {
     }
   });
 });
+
+import { readFileSync } from "node:fs";
+import { concat, domainSeparator, encodeAbiParameters, keccak256, stringToHex, verifyTypedData } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { flowIntentTypedData, flowIntentTypeString, hashFlowIntent } from "../src/intent";
+
+describe("FlowIntent typed data", () => {
+  const flowTuple = getAbiItem({ abi: pairClearinghouseAbi, name: "hashFlowIntent" }).inputs[0];
+  const intent = decodedIntent(solarVectors.eoaIntent);
+  const signingDomain: IntentDomain = {
+    ...domain,
+    chainId: BigInt(solarVectors.chainId),
+    verifyingContract: solarVectors.verifyingContract as Hex,
+  };
+
+  test("fields come from the hashFlowIntent ABI tuple and equal the Intent members in order", () => {
+    expect(flowTuple.components).toEqual(intentTuple.components);
+    expect(flowTuple.components.length).toBe(17);
+    const typed = flowIntentTypedData(intent, signingDomain);
+    expect(typed.primaryType).toBe("FlowIntent");
+    expect(typed.types.FlowIntent).toEqual(flowTuple.components.map(({ name, type }) => ({ name, type })));
+    expect(Object.keys(typed.types)).toEqual(["FlowIntent"]);
+    expect(typed.domain).toEqual(intentTypedData(intent, signingDomain).domain);
+  });
+
+  test("the type string is the contract's FLOW_INTENT_TYPEHASH preimage and the digest is its EIP-712 encoding", () => {
+    const source = readFileSync(new URL("../../src/PairClearinghouse.sol", import.meta.url), "utf8");
+    const preimage = /FLOW_INTENT_TYPEHASH = keccak256\(\s*"([^"]+)"/.exec(source)?.[1];
+    expect(flowIntentTypeString).toBe(preimage!);
+    const structHash = keccak256(encodeAbiParameters(
+      [{ type: "bytes32" }, flowTuple],
+      [keccak256(stringToHex(flowIntentTypeString)), toRuntimeIntent(intent)],
+    ));
+    const expected = keccak256(concat(["0x1901", domainSeparator({ domain: signingDomain }), structHash]));
+    expect(hashFlowIntent(intent, signingDomain)).toBe(expected);
+    expect(hashTypedData(flowIntentTypedData(intent, signingDomain))).toBe(expected);
+    expect(hashFlowIntent(intent, signingDomain)).not.toBe(hashIntent(intent, signingDomain));
+  });
+
+  test("an Intent signature never verifies as a FlowIntent, nor the reverse", async () => {
+    const curator = privateKeyToAccount(generatePrivateKey());
+    const asIntent = intentTypedData(intent, signingDomain), asFlow = flowIntentTypedData(intent, signingDomain);
+    const intentSignature = await curator.signTypedData(asIntent);
+    const flowSignature = await curator.signTypedData(asFlow);
+    const address = curator.address;
+    expect(await verifyTypedData({ ...asFlow, address, signature: flowSignature })).toBe(true);
+    expect(await verifyTypedData({ ...asIntent, address, signature: intentSignature })).toBe(true);
+    expect(await verifyTypedData({ ...asFlow, address, signature: intentSignature })).toBe(false);
+    expect(await verifyTypedData({ ...asIntent, address, signature: flowSignature })).toBe(false);
+  });
+
+  test("the signing domain and the wire intent are validated as for an Intent", () => {
+    expect(() => hashFlowIntent(intent, { ...signingDomain, version: "2" } as unknown as IntentDomain)).toThrow();
+    expect(() => hashFlowIntent(intent, { ...signingDomain, salt: vectors.policyHash } as IntentDomain))
+      .toThrow();
+    expect(() => hashFlowIntent({ ...intent, minPriceWad: "0" }, signingDomain)).toThrow();
+    expect(hashFlowIntent({ ...intent, nonce: "1" }, signingDomain)).not.toBe(hashFlowIntent(intent, signingDomain));
+  });
+
+  test.each([
+    ["EOA", solarVectors.eoaIntent, solarVectors.eoaFlowDigest],
+    ["ERC-1271", solarVectors.erc1271Intent, solarVectors.erc1271FlowDigest],
+  ])("Solar %s FlowIntent digest matches the contract's", (_kind, encoded, expected) => {
+    expect(keccak256(stringToHex(flowIntentTypeString))).toBe(solarVectors.flowIntentTypehash as Hex);
+    const flow = decodedIntent(encoded);
+    expect(hashFlowIntent(flow, signingDomain)).toBe(expected as Hex);
+    expect(hashTypedData(flowIntentTypedData(flow, signingDomain))).toBe(expected as Hex);
+    expect(hashFlowIntent(flow, signingDomain)).not.toBe(hashIntent(flow, signingDomain));
+  });
+});

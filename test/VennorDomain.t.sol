@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
 
 contract VennorDomainTest is NativeFixture {
-    function digest(string memory domainName, PairClearinghouse.Intent memory a) private view returns (bytes32) {
+    function digest(string memory domainName, VennorTypes.Intent memory a) private view returns (bytes32) {
         bytes32 separator = keccak256(
             abi.encode(
                 keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
@@ -19,7 +20,7 @@ contract VennorDomainTest is NativeFixture {
     }
 
     function test_newDomainRejectsLegacyMandateSignature() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(MANAGER_KEY_1, digest("MandateClearinghouse", a));
         bytes memory sa = abi.encodePacked(r, s, v);
         bytes memory sb = sign(b, MANAGER_KEY_2);

@@ -1,5 +1,8 @@
 export * from "./abi";
 export * from "./deployment";
+export * from "./flow";
+export * from "./gas";
+export { hasVennorPermissions, hookMask, legacyHookMask } from "./hookPermissions";
 export * from "./intent";
 export * from "./policy";
 export * from "./preview";
@@ -10,3 +13,4 @@ export * from "./signature";
 export * from "./types";
 export * from "./units";
 export { isUint, isInt24, isAddress, isHash, type ValidationResult } from "./validation";
+export type ReferenceSource = import("./deployment").DeploymentManifest["referenceSource"];

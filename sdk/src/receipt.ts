@@ -14,10 +14,10 @@ import {
   type TransactionReceipt,
   zeroAddress,
 } from "viem";
-import { pairClearinghouseAbi, strategyVaultAbi, vennorFactoryAbi } from "./abi";
+import { pairClearinghouseAbi, strategyVaultAbi, vennorFactoryAbi, vennorHookAbi } from "./abi";
 import type { DeploymentManifest, VerifiedDeployment } from "./deployment";
 import { settlementTransfersMatch } from "./receipt-transfers";
-import { hashIntent, type Intent, type RuntimeIntent } from "./intent";
+import { hashFlowIntent, hashIntent, type Intent, type RuntimeIntent } from "./intent";
 import { isHash, type ValidationResult } from "./validation";
 
 const settlementEvents = ["VaultSettled", "SingleSettled", "BatchSettled"].map((name) =>
@@ -26,7 +26,9 @@ const settlementEvents = ["VaultSettled", "SingleSettled", "BatchSettled"].map((
     name: name as "VaultSettled" | "SingleSettled" | "BatchSettled",
   })
 );
-const topics = new Set(settlementEvents.map(toEventSelector));
+const flowSettledTopic = toEventSelector(getAbiItem({ abi: pairClearinghouseAbi, name: "FlowSettled" }));
+const flowClosedTopic = toEventSelector(getAbiItem({ abi: strategyVaultAbi, name: "FlowClosed" }));
+const topics = new Set([...settlementEvents.map(toEventSelector), flowSettledTopic]);
 type Context = Pick<VerifiedDeployment, "chainId" | "clearinghouse" | "vaults">;
 export type SettlementLeg = {
   batchId: Hash;
@@ -45,6 +47,8 @@ export type SettlementLeg = {
   after1: bigint;
   liquidity: bigint;
 };
+/** Present on a leg that resumed a flow: `FlowSettled` amounts and the vault's `FlowClosed` id and loss. */
+export type FlowCredit = { flowSell: bigint; flowBuy: bigint; flowId: Hash; flowLossQuote: bigint };
 type Completion =
   | { mode: "single"; vault: Address; batchId: Hash; solver: Address; priceWad: bigint }
   | {
@@ -63,7 +67,7 @@ export type SettlementReceipt = Completion & {
   transactionHash: Hash;
   blockHash: Hash;
   blockNumber: bigint;
-  legs: SettlementLeg[];
+  legs: (SettlementLeg & Partial<FlowCredit>)[];
 };
 const invalid = (code: string, path: string) => ({ ok: false as const, errors: [{ code, path }] });
 type MinedReceipt = Pick<
@@ -78,10 +82,32 @@ export function decodeSettlementReceipt(
 ): ValidationResult<SettlementReceipt> {
   if (receipt.chainId !== deployment.chainId) return invalid("wrong-chain", "chainId");
   if (receipt.status !== "success") return invalid("transaction-reverted", "status");
-  const legs: SettlementLeg[] = [];
+  const legs: (SettlementLeg & Partial<FlowCredit>)[] = [];
+  const credits: { batchId: Hash; vault: Address; flowSell: bigint; flowBuy: bigint }[] = [];
+  const closures: { vault: Address; flowId: Hash; sold: bigint; bought: bigint; lossQuote: bigint }[] = [];
   let completion: Completion | undefined;
   let previousIndex = -1;
   for (const [i, log] of receipt.logs.entries()) {
+    const closer = deployment.vaults.find((v) => v.vault.toLowerCase() === log.address.toLowerCase());
+    if (closer && log.topics[0] === flowClosedTopic) {
+      if (
+        log.removed || log.transactionHash !== receipt.transactionHash || log.blockHash !== receipt.blockHash ||
+        log.blockNumber !== receipt.blockNumber
+      ) return invalid("inconsistent-log", "logs." + i);
+      try {
+        const closed = decodeEventLog({
+          abi: strategyVaultAbi,
+          eventName: "FlowClosed",
+          data: log.data,
+          topics: log.topics,
+          strict: true,
+        });
+        closures.push({ vault: closer.vault, ...closed.args });
+      } catch {
+        return invalid("invalid-event-encoding", "logs." + i);
+      }
+      continue;
+    }
     if (
       log.address.toLowerCase() !== deployment.clearinghouse.toLowerCase() || !log.topics[0] ||
       !topics.has(log.topics[0])
@@ -114,6 +140,11 @@ export function decodeSettlementReceipt(
           return invalid("invalid-settlement-leg", path);
         }
         legs.push(leg);
+      } else if (event.eventName === "FlowSettled") {
+        if (credits.some((c) => c.vault.toLowerCase() === event.args.vault.toLowerCase())) {
+          return invalid("invalid-flow-credit", path);
+        }
+        credits.push(event.args);
       } else if (event.eventName === "SingleSettled") {
         completion = { mode: "single", ...event.args };
       } else if (event.eventName === "BatchSettled") {
@@ -123,9 +154,29 @@ export function decodeSettlementReceipt(
       return invalid("invalid-event-encoding", path);
     }
   }
-  if (!completion || completion.priceWad === 0n || legs.some((l) => l.batchId !== completion?.batchId)) {
+  if (
+    !completion || completion.priceWad === 0n || legs.some((l) => l.batchId !== completion?.batchId) ||
+    credits.some((c) => c.batchId !== completion?.batchId)
+  ) {
     return invalid("incomplete-settlement", "logs");
   }
+  // The vault sweeps an open flow while preparing the rebalance, and the clearinghouse credits only
+  // the flow this intent opened, so every FlowClosed here pairs with one FlowSettled of equal amounts.
+  for (const c of credits) {
+    const leg = legs.find((l) => l.vault.toLowerCase() === c.vault.toLowerCase());
+    if (!leg) return invalid("invalid-flow-credit", "logs");
+    const closed = closures.filter((f) => f.vault.toLowerCase() === c.vault.toLowerCase());
+    if (closed.length !== 1 || closed[0]!.sold !== c.flowSell || closed[0]!.bought !== c.flowBuy) {
+      return invalid("flow-closed-mismatch", "logs");
+    }
+    Object.assign(leg, {
+      flowSell: c.flowSell,
+      flowBuy: c.flowBuy,
+      flowId: closed[0]!.flowId,
+      flowLossQuote: closed[0]!.lossQuote,
+    });
+  }
+  if (closures.length !== credits.length) return invalid("flow-closed-mismatch", "logs");
   if (completion.mode === "single") {
     if (
       legs.length !== 1 || legs[0]!.vault !== completion.vault || legs[0]!.matchedSell !== 0n ||
@@ -194,6 +245,9 @@ export type ReceiptLeg =
     remainingBudgetQuote: string | null;
     positionEpoch: string | null;
     intentDigest: Hash | null;
+    /** Only on a leg that resumed a flow; `sold + flowSell` is the signed `sellAmount`. */
+    flowSell?: string;
+    flowBuy?: string;
   };
 export type NormalizedReceipt = {
   schema: "vennor.receipt.v1";
@@ -202,7 +256,16 @@ export type NormalizedReceipt = {
   blockHash: Hash;
   transactionHash: Hash;
   transactionIndex: number;
-  kind: "single" | "paired" | "lifecycle" | "cancellation" | "fragment" | "reverted";
+  kind:
+    | "single"
+    | "paired"
+    | "lifecycle"
+    | "cancellation"
+    | "fragment"
+    | "reverted"
+    | "flow-open"
+    | "flow-fill"
+    | "flow-close";
   vaults: Address[];
   events: ReceiptEvent[];
   legs: ReceiptLeg[];
@@ -223,8 +286,20 @@ const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(
 const vaultEvents = strategyVaultAbi.filter((e) => e.type === "event" && e.name !== "Approval");
 const clearingEvents = pairClearinghouseAbi.filter((e) =>
   e.type === "event" &&
-  ["VaultSettled", "SingleSettled", "BatchSettled", "PairRegistered", "NonceCancelled"].includes(e.name)
+  [
+    "VaultSettled",
+    "SingleSettled",
+    "BatchSettled",
+    "PairRegistered",
+    "NonceCancelled",
+    "FlowOpened",
+    "FlowSettled",
+  ].includes(e.name)
 );
+const hookEvents = vennorHookAbi.filter((e) =>
+  e.type === "event" && ["OrderFilled", "OrderPosted", "OrderCleared", "TradingOpened"].includes(e.name)
+);
+const hookTopics = new Set(hookEvents.map((e) => toEventSelector(e as typeof hookEvents[number] & { type: "event" })));
 const factoryEvents = vennorFactoryAbi.filter((e) => e.type === "event");
 const factoryTopics = new Set(factoryEvents.map(toEventSelector));
 const vaultTopics = new Set(vaultEvents.map(toEventSelector));
@@ -254,6 +329,7 @@ function settlementCall(deployment: DeploymentManifest, tx: TxBinding) {
     buy,
     fee,
     intentDigest: hashIntent(toWire(i) as Intent, domain),
+    flowId: hashFlowIntent(toWire(i) as Intent, domain),
   });
   if (call.functionName === "executeSingle") {
     const [i, , p] = call.args,
@@ -307,28 +383,37 @@ function reconcileCall(
     if (call.cross !== settlement.crossingEnabled) return false;
     const [a, b] = call.legs;
     if (call.cross && b && a.i.sellToken0 !== b.i.sellToken0) {
-      const zero = a.i.sellToken0 ? a.i : b.i, one = a.i.sellToken0 ? b.i : a.i;
-      const affordable = one.sellAmount * wad / p;
-      m0 = zero.sellAmount < affordable ? zero.sellAmount : affordable;
+      // Crossing matches what flow left of each leg.
+      const left = (n: number) => call.legs[n]!.i.sellAmount - (settlement.legs[n]?.flowSell ?? 0n);
+      const zero = left(a.i.sellToken0 ? 0 : 1), one = left(a.i.sellToken0 ? 1 : 0);
+      const affordable = one * wad / p;
+      m0 = zero < affordable ? zero : affordable;
       m1 = (m0 * p + wad - 1n) / wad;
     }
     if (settlement.matched0 !== m0 || settlement.matched1 !== m1) return false;
   }
   for (let n = 0; n < call.legs.length; n++) {
-    const { i, buy, fee } = call.legs[n], v = settlement.legs[n], record = legs[n];
+    const { i, buy, fee, flowId } = call.legs[n], v = settlement.legs[n], record = legs[n];
+    const flowSell = v.flowSell ?? 0n, flowBuy = v.flowBuy ?? 0n, unmatched = i.sellAmount - v.matchedSell;
+    // The plan quotes the whole unmatched part; the clearinghouse scales it to what flow left.
+    const residualBuy = flowSell === 0n || unmatched <= 0n ? buy : (buy * v.residualSell + unmatched - 1n) / unmatched;
+    const proRata = flowSell !== 0n || flowBuy !== 0n
+      ? (i.minBuyAmount * (i.sellAmount - flowSell) + i.sellAmount - 1n) / i.sellAmount
+      : 0n;
     const policy = d.vaults.find((v) => sameAddress(v.vault, i.vault));
     const cost = (sold: bigint, bought: bigint) =>
       positive(i.sellToken0 ? (sold * p + wad - 1n) / wad - bought : sold - bought * p / wad);
     const expense = cost(v.matchedSell, v.matchedBuy) + cost(v.residualSell, v.residualBuy) + fee;
     const before = v.before0 * p / wad + v.before1, after = v.after0 * p / wad + v.after1;
-    const loss = positive(before - after), charged = loss > expense ? loss : expense;
+    const loss = positive(before - after), charged = (loss > expense ? loss : expense) + (v.flowLossQuote ?? 0n);
     if (
       !policy || !sameAddress(policy.policyHash, i.policyHash) || !sameAddress(d.poolId, i.poolId) ||
       !sameAddress(v.vault, i.vault) ||
-      i.nonce !== v.nonce || i.sellAmount !== v.sold || buy !== v.residualBuy ||
+      i.nonce !== v.nonce || i.sellAmount !== v.sold + flowSell || residualBuy !== v.residualBuy ||
+      (v.flowId !== undefined && v.flowId !== flowId) ||
       fee !== v.explicitFeeQuote || charged !== v.chargedCostQuote ||
       v.matchedSell !== (i.sellToken0 ? m0 : m1) || v.matchedBuy !== (i.sellToken0 ? m1 : m0) ||
-      i.minBuyAmount > v.matchedBuy + buy ||
+      i.minBuyAmount > flowBuy + v.matchedBuy + v.residualBuy || v.matchedBuy + v.residualBuy < proRata ||
       i.minLiquidity > v.liquidity || fee > i.maxExplicitFeeQuote || charged > i.maxActionCostQuote ||
       p < i.minPriceWad || p > i.maxPriceWad ||
       (record.positionEpoch !== null && BigInt(record.positionEpoch) !== i.positionEpoch + 1n)
@@ -338,6 +423,62 @@ function reconcileCall(
     Object.assign(legs[n], { lower: leg.i.lower, upper: leg.i.upper, intentDigest: leg.intentDigest });
   }
   return call.legs.map((l) => l.i.sellToken0);
+}
+
+/**
+ * Flow receipts. The vault and the clearinghouse both emit an event named `FlowOpened`; each is
+ * decoded with its emitter's ABI and told apart here by address.
+ */
+function flowKind(d: DeploymentManifest, output: NormalizedReceipt, miss: (reason: string) => void, tx?: TxBinding) {
+  const events = output.events, hook = (e: ReceiptEvent) => sameAddress(e.address, d.hook);
+  const chOpen = events.filter((e) => e.name === "FlowOpened" && sameAddress(e.address, d.clearinghouse));
+  const vaultOpen = events.filter((e) => e.name === "FlowOpened" && !sameAddress(e.address, d.clearinghouse));
+  const closed = events.filter((e) => e.name === "FlowClosed");
+  if (chOpen.length || vaultOpen.length) {
+    output.kind = "flow-open";
+    const [c, v] = [chOpen[0], vaultOpen[0]];
+    const posted = events.filter((e) => hook(e) && e.name === "OrderPosted");
+    if (
+      chOpen.length !== 1 || vaultOpen.length !== 1 || posted.length !== 1 || !c || !v ||
+      c.args.flowId !== v.args.flowId || !sameAddress(String(c.args.vault), v.address) ||
+      !sameAddress(String(posted[0]!.args.vault), v.address) || posted[0]!.args.sellToken0 !== v.args.sellToken0 ||
+      posted[0]!.args.limitPriceWad !== v.args.limitPriceWad || posted[0]!.args.deadline !== v.args.deadline
+    ) {
+      output.kind = "fragment";
+      miss("flow-open-mismatch");
+      return;
+    }
+    if (!tx?.to || !sameAddress(tx.to, d.clearinghouse)) return miss("flow-open-calldata");
+    try {
+      const call = decodeFunctionData({ abi: pairClearinghouseAbi, data: tx.input });
+      if (call.functionName !== "openFlow") return miss("flow-open-calldata");
+      const [i] = call.args;
+      const domain = {
+        name: "VennorClearinghouse",
+        version: "1",
+        chainId: BigInt(d.chainId),
+        verifyingContract: d.clearinghouse,
+      } as const;
+      if (
+        c.args.flowId !== hashFlowIntent(toWire(i) as Intent, domain) || !sameAddress(i.vault, v.address) ||
+        c.args.nonce !== String(i.nonce) || v.args.amount !== String(i.sellAmount) ||
+        v.args.sellToken0 !== i.sellToken0
+      ) miss("flow-open-calldata-mismatch");
+    } catch {
+      miss("flow-open-calldata-mismatch");
+    }
+  } else if (closed.length && !events.some((e) => e.name === "Redeemed")) {
+    output.kind = "flow-close";
+    for (const f of closed) {
+      const cleared = events.some((e) =>
+        hook(e) && e.name === "OrderCleared" && sameAddress(String(e.args.vault), f.address) && e.logIndex < f.logIndex
+      );
+      if (!cleared) {
+        output.kind = "fragment";
+        miss("flow-close-order-cleared");
+      }
+    }
+  } else if (events.some((e) => hook(e) && e.name === "OrderFilled")) output.kind = "flow-fill";
 }
 
 /** Normalize transaction-local facts. Missing trace evidence stays explicit, especially for redemptions. */
@@ -397,9 +538,11 @@ export function normalizeReceipt(
     const currency = d.currencies.some((a) => sameAddress(a, log.address)) &&
       log.topics[0] === transferTopic;
     const ch = sameAddress(d.clearinghouse, log.address);
+    const hook = sameAddress(d.hook, log.address);
     if (
-      (!vault && !ch && !factory && !currency) || !log.topics[0] ||
-      (!currency && !(vault ? vaultTopics : factory ? factoryTopics : clearingTopics).has(log.topics[0]))
+      (!vault && !ch && !factory && !currency && !hook) || !log.topics[0] ||
+      (!currency &&
+        !(vault ? vaultTopics : factory ? factoryTopics : hook ? hookTopics : clearingTopics).has(log.topics[0]))
     ) continue;
     if (
       log.removed || log.logIndex === null || !Number.isSafeInteger(log.logIndex) ||
@@ -417,6 +560,8 @@ export function normalizeReceipt(
           ? strategyVaultAbi
           : factory
           ? vennorFactoryAbi
+          : hook
+          ? vennorHookAbi
           : pairClearinghouseAbi,
         topics: log.topics,
         data: log.data,
@@ -501,6 +646,11 @@ export function normalizeReceipt(
       for (const e of decoded.errors) miss(e.code);
     } else {
       output.kind = decoded.value.mode;
+      for (const [n, leg] of decoded.value.legs.entries()) {
+        if (leg.flowSell === undefined || !output.legs[n]) continue;
+        output.legs[n]!.flowSell = String(leg.flowSell);
+        output.legs[n]!.flowBuy = String(leg.flowBuy);
+      }
       const sessions = output.events.filter((e) => e.name === "SessionFinished");
       const settlementEvents = output.events.filter((e) => e.name === "VaultSettled");
       if (sessions.length !== output.legs.length) miss("session-count");
@@ -528,6 +678,7 @@ export function normalizeReceipt(
       }
     }
   } else if (output.events.every((e) => e.name === "NonceCancelled")) output.kind = "cancellation";
+  else flowKind(d, output, miss, tx);
   const previousLifecycle = new Map<string, number>();
   for (const e of output.events) {
     if (e.name === "Redeemed" || e.name === "Subscribed") {

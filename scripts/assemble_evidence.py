@@ -43,7 +43,16 @@ SCENARIOS = {
         False,
         "test/StandaloneBenchmark.t.sol:StandaloneBenchmarkTest::testBenchmarkStandalone()",
     ),
+    "flow-then-settle": (
+        "Flow, then settlement",
+        "single",
+        False,
+        "test/FlowBenchmark.t.sol:FlowBenchmarkTest::testBenchmarkFlowThenSettle()",
+    ),
 }
+FLOW = "flow-then-settle"
+SINGLE = {"standalone", FLOW}
+OPTIMIZER_RUNS = 1500
 REQUIRED = {
     "forge-version": {"forge-version.txt"},
     "forge-config": {"forge-config.json"},
@@ -258,7 +267,8 @@ def u(r, key):
 def scenario(name, r, run_id, tests):
     label, group, enabled, producer = SCENARIOS[name]
     require(r.get("runId") == run_id and r.get("id") == name, f"scenario run identity mismatch: {name}")
-    single = name == "standalone"
+    single = name in SINGLE
+    flow = name == FLOW
     mode = "single" if single else "paired"
     legs = "A" if single else "AB"
     require(
@@ -291,9 +301,20 @@ def scenario(name, r, run_id, tests):
         r.get("transfersReconciled") is True
         and r.get("ledgerReconciled") is True
         and type(r.get("settlementLogCount")) is int
-        and r["settlementLogCount"] == len(legs) + 1,
+        and r["settlementLogCount"] == len(legs) + 1 + (2 if flow else 0),
         "missing settlement reconciliation",
     )
+    flow_keys = ("flowSellA", "flowBuyA", "flowLossAQuote", "flowId", "flowIntentDigest", "flowLogsAbi", "flowLogDigest")
+    if flow:
+        for k in ("flowId", "flowIntentDigest", "flowLogDigest"):
+            require(isinstance(r.get(k), str) and WORD.fullmatch(r[k]) and int(r[k], 16) > 0, f"invalid {k}")
+        require(r["flowId"] == r["flowIntentDigest"], "flow id is not the signed FlowIntent digest")
+        require(isinstance(r.get("flowLogsAbi"), str) and r["flowLogsAbi"].startswith("0x"), "missing flow fill logs")
+        flow_sell, flow_buy = u(r, "flowSellA"), u(r, "flowBuyA")
+        require(flow_sell > 0 and flow_buy > 0, "flow scenario without a fill")
+    else:
+        require(not any(k in r for k in flow_keys), f"flow fields outside the flow scenario: {name}")
+        flow_sell = flow_buy = 0
     require(
         r["gasScope"] == "clearinghouse-call-execution-only"
         and type(r["gasUsed"]) is int
@@ -330,7 +351,8 @@ def scenario(name, r, run_id, tests):
         fees += fee
         external[sell] += rs
         bought[1 - sell] += rb
-        gross[sell] += sold
+        # The requested size is what the settlement sold plus what the resting order sold before it.
+        gross[sell] += sold + flow_sell
         before = [u(r, "before" + leg + str(i)) for i in (0, 1)]
         after = [u(r, "after" + leg + str(i)) for i in (0, 1)]
         available = before.copy()
@@ -350,8 +372,10 @@ def scenario(name, r, run_id, tests):
 
         before_value = before[0] * price // 10**18 + before[1]
         after_value = after[0] * price // 10**18 + after[1]
+        # Flow fills are marked at the flow's own opening price by the vault; their loss is added after the max.
+        flow_loss = u(r, "flowLossAQuote") if flow else 0
         require(
-            charged == max(before_value - after_value, stage_cost(ms, mb) + stage_cost(rs, rb) + fee),
+            charged == max(before_value - after_value, stage_cost(ms, mb) + stage_cost(rs, rb) + fee) + flow_loss,
             "per-vault charged cost does not reconcile",
         )
         require(
@@ -403,7 +427,7 @@ def scenario(name, r, run_id, tests):
         "gross requested amount mismatch",
     )
     return {
-        **{k: v for k, v in r.items() if k != "recordedLogsAbi"},
+        **{k: v for k, v in r.items() if k not in ("recordedLogsAbi", "flowLogsAbi")},
         "rawArtifact": name + ".json",
         "label": label,
         "vaults": vaults,
@@ -445,6 +469,23 @@ def bench_groups(
             and all(k in table[a] and k in table[b] and table[a][k] == table[b][k] for k in keys),
             f"incompatible controlled comparison: {a} / {b}",
         )
+
+
+def flow_matches_standalone(scenarios):
+    """The flow scenario starts from the standalone opening state with the same signed Intent."""
+    table = {r["id"]: r for r in scenarios}
+    if FLOW not in table:
+        return
+    keys = (
+        "openingStateDigest", "objectiveDigests", "priceWad", "grossRequestedBase0", "poolId", "token0", "token1",
+        "vaultA", "solver", "clearinghouse", "hook", "poolManager", "initialLower", "initialUpper",
+        "sellToken0A", "lowerA", "upperA", "executionMode",
+    )
+    a, b = table[FLOW], table.get("standalone")
+    require(
+        b is not None and all(k in a and k in b and a[k] == b[k] for k in keys),
+        "flow scenario does not share the standalone opening state and Intent",
+    )
 
 
 GATES = [
@@ -647,6 +688,7 @@ GATES = [
             "test/StrategyVault.t.sol:StrategyVaultTest::test_managementSessionRejectsUnauthorizedStaleAndRapidExecution()",
             "test/Reentrancy.t.sol:ReentrancyTest::testExitRejectsTokenCallbackReentry()",
             "test/Reentrancy.t.sol:ReentrancyTest::testBatchRejectsTokenCallbackReentry()",
+            "test/UnichainFixtures.t.sol:UnichainFixturesTest::test_onlyTheMinterMintsAndMintsTheExactAmount()",
         ),
     ),
     (
@@ -677,6 +719,36 @@ GATES = [
         ),
     ),
     (
+        "L1",
+        "Resting order fills, then one settlement of the remainder",
+        (
+            "test/Flow.t.sol:FlowTest::test_openEscrowsClaimsKeepsRangeAndEpochSpendsNonce()",
+            "test/Flow.t.sol:FlowTest::test_exactInFillThenSolverResidualSettlesOnce()",
+            "test/Flow.t.sol:FlowTest::test_exactOutFillBothDirections()",
+            "test/Flow.t.sol:FlowTest::test_fillNeverWorseThanUntouchedSwap()",
+            "test/Flow.t.sol:FlowTest::test_exitDuringOrderPaysProRataOnClaimsAndClosesFlow()",
+            "test/FlowLifecycle.t.sol:FlowLifecycleTest::test_resumeNeedsTheIntentSignatureOverTheStoredDigest()",
+            "test/FlowLifecycle.t.sol:FlowLifecycleTest::test_flowRemainderCrossedScalesTheQuoteOverTheUnmatchedLeg()",
+            "test/FlowLifecycle.t.sol:FlowLifecycleTest::test_proRataMinimumRefusesAQuoteBelowTheSignedRate()",
+            "test/FlowLifecycle.t.sol:FlowLifecycleTest::test_closeByCuratorAtOnce()",
+            "test/FlowLifecycle.t.sol:FlowLifecycleSelfReferenceTest::test_firstFillCostsAsMuchAsALaterFill()",
+        ),
+    ),
+    (
+        "H1",
+        "Hook trading gate, liquidity guard and fill ordering",
+        (
+            "test/FlowHook.t.sol:FlowGateTest::test_flagsMatchPermissionsAndAddress()",
+            "test/FlowHook.t.sol:FlowGateTest::test_swapRevertsPoolNotOpenWithOneVaultActive()",
+            "test/FlowHook.t.sol:FlowGateTest::test_tradingOpensLazilyWhenBothActive()",
+            "test/FlowHook.t.sol:FlowGateTest::test_activateNeedsTheCuratorsLiveConsent()",
+            "test/FlowHook.t.sol:FlowHookTest::test_swapEndingWithoutInRangeLiquidityReverts()",
+            "test/FlowHook.t.sol:FlowHookTest::test_earlierPostedOrderFillsFirst()",
+            "test/FlowHook.t.sol:FlowHookTest::test_failedFillLeavesTheSwapToThePool()",
+            "test/FlowHook.t.sol:FlowHookTest::test_swapPathCallsOnlyThePoolManager()",
+        ),
+    ),
+    (
         "T1",
         "Official scaffold hook and position manager fixtures",
         (
@@ -693,6 +765,15 @@ GATES = [
         ("test/VennorDomain.t.sol:VennorDomainTest::test_newDomainRejectsLegacyMandateSignature()",),
     ),
 ]
+
+
+def optimizer_settings(config):
+    require(
+        config.get("optimizer") is True
+        and type(config.get("optimizer_runs")) is int
+        and config["optimizer_runs"] == OPTIMIZER_RUNS,
+        f"release evidence requires the optimizer at {OPTIMIZER_RUNS} runs",
+    )
 
 
 def python_count(path):
@@ -802,6 +883,7 @@ def assemble(run_dir: Path):
     )
     require(proc.returncode == 0, "raw benchmark logs failed independent decoding: " + proc.stderr[:1000])
     bench_groups(scenarios)
+    flow_matches_standalone(scenarios)
     gates = []
     for key, title, required in GATES:
         require(all(r in tests for r in required), f"missing exact gate test for {key}")
@@ -838,6 +920,13 @@ def assemble(run_dir: Path):
                 "test": "study-check, integrity-tests",
                 "detail": "Frozen study reproduction and evidence-integrity regressions completed.",
             },
+            {
+                "id": "B5",
+                "label": "Flow fill, then settlement of the remainder",
+                "status": "pass",
+                "test": SCENARIOS[FLOW][3],
+                "detail": "Measured settlement after a public fill; flow amounts equal the summed OrderFilled logs.",
+            },
         ]
     )
     version = file_at(root, "forge-version.txt").read_text().strip()
@@ -856,6 +945,7 @@ def assemble(run_dir: Path):
         version and config["evm_version"] == "cancun",
         "unknown compiler or EVM environment",
     )
+    optimizer_settings(config)
     summary = {
         "solidityTestsPassed": len(tests),
         "pythonTestsPassed": python_count(file_at(root, "python-tests.txt")),

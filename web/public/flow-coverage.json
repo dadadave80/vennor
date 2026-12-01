@@ -1,0 +1,119 @@
+{
+  "schema": "vennor.flow-coverage.v1",
+  "title": "Public swap flow against liquidity-manager rebalance legs",
+  "units": {
+    "shares": "fractions from 0 to 1",
+    "windowKeys": "keys 1, 5, 30 and 60 are window lengths in minutes",
+    "usd": "whole US dollars; WETH at the pool mid before the leg; USDC and USDT at 1 dollar",
+    "bps": "basis points of the amount sold",
+    "seconds": "seconds after the rebalance block",
+    "feeTier": "hundredths of a basis point (500 = 0.05%)"
+  },
+  "definitions": {
+    "rebalance": "a transaction in which one position owner burns liquidity, then mints it in different tick ranges",
+    "leg": "the trade inside a rebalance",
+    "peerNetting": "share of leg USD nettable against an opposite leg of a different manager in the same pool within W minutes",
+    "peerNettingAnyTwoTransactions": "the same with any two rebalance transactions allowed to net; an upper bound if one manager label covers several owners",
+    "swapFlowCoverage": "USD-weighted share of the sold amount matched by public swaps in the same pool within W minutes after the leg that take the sold token out of the pool",
+    "placeboCoverage": "the same measure over the W minutes before the leg",
+    "medianSecondsToFullCover": "median time until that flow reaches the full amount sold",
+    "costPaid": "1 minus value received over value given; samePool legs against their own pool mid, routed legs against the USDC/WETH 0.05% mid; inferred legs are not costed"
+  },
+  "source": {
+    "study": "research/flow-coverage",
+    "chain": "Ethereum mainnet",
+    "chainId": 1,
+    "venue": "Uniswap v3",
+    "fromBlock": 26314000,
+    "toBlock": 26530000,
+    "fromUtc": "2026-10-31T16:41:23Z",
+    "toUtc": "2026-11-30T18:50:11Z",
+    "days": 30.09,
+    "pools": [
+      {"key": "usdc-weth-500", "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640", "feeTier": 500, "pair": "USDC/WETH"},
+      {"key": "weth-usdt-3000", "address": "0x4e68ccd3e89f51c3074ca5072bbac773960dfa36", "feeTier": 3000, "pair": "WETH/USDT"},
+      {"key": "usdc-weth-3000", "address": "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8", "feeTier": 3000, "pair": "USDC/WETH"}
+    ]
+  },
+  "totals": {
+    "rebalances": 975,
+    "managers": 115,
+    "managersWithLegs": 109,
+    "legs": 657,
+    "legUsd": 1784413,
+    "inferredLegs": 330,
+    "inferredLegUsdShare": 0.4273,
+    "byManagerClass": {
+      "automation contract": {"managers": 28, "rebalances": 501, "legs": 437, "legUsd": 1338519},
+      "user via position manager": {"managers": 81, "rebalances": 252, "legs": 198, "legUsd": 433265},
+      "direct vault": {"managers": 6, "rebalances": 222, "legs": 22, "legUsd": 12630}
+    }
+  },
+  "pools": [
+    {
+      "key": "usdc-weth-500",
+      "rebalances": 165,
+      "managers": 32,
+      "legs": 141,
+      "legUsd": 804057,
+      "inferredLegs": 25,
+      "inferredLegUsdShare": 0.017,
+      "peerNetting": {"1": 0.0, "5": 0.0, "30": 0.0, "60": 0.0001},
+      "peerNettingAnyTwoTransactions": {"1": 0.0001, "5": 0.0001, "30": 0.0001, "60": 0.0352},
+      "swapFlowCoverage": {"1": 0.879345, "5": 0.999461, "30": 1.0, "60": 1.0},
+      "placeboCoverage": {"1": 0.644514, "5": 0.923435, "30": 1.0, "60": 1.0},
+      "medianSecondsToFullCover": 24,
+      "costPaid": {
+        "samePool": {"legs": 83, "legUsd": 763170, "costUsd": 497, "weightedBps": 6.5, "medianBps": 5.8},
+        "routed": {"legs": 33, "legUsd": 27208, "costUsd": 100, "weightedBps": 36.8, "medianBps": 0.8}
+      }
+    },
+    {
+      "key": "weth-usdt-3000",
+      "rebalances": 654,
+      "managers": 72,
+      "legs": 414,
+      "legUsd": 728689,
+      "inferredLegs": 282,
+      "inferredLegUsdShare": 0.8774,
+      "peerNetting": {"1": 0.0, "5": 0.0002, "30": 0.0168, "60": 0.0339},
+      "peerNettingAnyTwoTransactions": {"1": 0.0022, "5": 0.0035, "30": 0.0464, "60": 0.0787},
+      "swapFlowCoverage": {"1": 0.161424, "5": 0.375785, "30": 0.820609, "60": 0.888292},
+      "placeboCoverage": {"1": 0.076357, "5": 0.265425, "30": 0.746586, "60": 0.906443},
+      "medianSecondsToFullCover": 642,
+      "costPaid": {
+        "samePool": {"legs": 16, "legUsd": 23608, "costUsd": 71, "weightedBps": 30.2, "medianBps": 30.1},
+        "routed": {"legs": 116, "legUsd": 65724, "costUsd": 26, "weightedBps": 4.0, "medianBps": -3.7}
+      }
+    },
+    {
+      "key": "usdc-weth-3000",
+      "rebalances": 156,
+      "managers": 22,
+      "legs": 102,
+      "legUsd": 251667,
+      "inferredLegs": 23,
+      "inferredLegUsdShare": 0.435,
+      "peerNetting": {"1": 0.0, "5": 0.0, "30": 0.0003, "60": 0.0587},
+      "peerNettingAnyTwoTransactions": {"1": 0.0, "5": 0.0, "30": 0.0003, "60": 0.0587},
+      "swapFlowCoverage": {"1": 0.16174, "5": 0.321522, "30": 0.577122, "60": 0.718161},
+      "placeboCoverage": {"1": 0.183637, "5": 0.299344, "30": 0.793953, "60": 0.875332},
+      "medianSecondsToFullCover": 492,
+      "costPaid": {
+        "samePool": {"legs": 25, "legUsd": 82287, "costUsd": 255, "weightedBps": 31.0, "medianBps": 30.5},
+        "routed": {"legs": 54, "legUsd": 59905, "costUsd": 44, "weightedBps": 7.4, "medianBps": 3.0}
+      }
+    }
+  ],
+  "caveats": [
+    "Coverage counts public swaps in the same pool that take the sold token out of the pool. It ignores each swap's price limit and the order's own limit, so it is an upper bound on what a resting order would have filled.",
+    "Placebo windows, the same measure over the minutes before each leg instead of after, show similar coverage: at 30 minutes 100.0%, 74.7%, 79.4% before against 100.0%, 82.1%, 57.7% after (pools in the order listed), and the placebo is the higher of the two in 4 of the 12 pool and window cells. So the result reflects how much flow these pools carry in general, not something special about rebalance moments.",
+    "A resting order fills when takers trade through its price, so it can be picked off when the market moves. That adverse-selection cost is not measured.",
+    "330 of 657 legs (42.7% of leg USD) are inferred from position changes rather than observed as swaps, because the trade ran on another venue; their sold amount is estimated at the pool mid. In WETH/USDT 0.3% inferred legs are 87.7% of leg USD.",
+    "Most legs come from position-automation contracts (437 legs, $1,338,519) and individual users of the Uniswap v3 position manager (198 legs, $433,265). Vaults that own their pool position directly, the design closest to this project's vaults, made 222 rebalances in these pools but only 22 legs worth $12,630.",
+    "The window is one month. In it 506 of 657 legs sold WETH, and the largest single leg ($93,390) is 37.1% of leg USD in USDC/WETH 0.3%.",
+    "This is Uniswap v3 history on Ethereum mainnet, used as a proxy for Uniswap v4 pools. Uniswap v4, other chains and other periods were not measured.",
+    "The study measures coverage and the cost managers paid. It does not measure what a resting order would have saved them."
+  ],
+  "generatedFrom": "cc779e356ff3140a310c3d4a252edee9aeea8550"
+}

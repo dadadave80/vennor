@@ -9,13 +9,19 @@ import {
   type PublicClient,
   zeroAddress,
 } from "viem";
-import { pairClearinghouseAbi, strategyVaultAbi } from "./abi";
+import { pairClearinghouseAbi, strategyVaultAbi, vennorHookAbi } from "./abi";
 import type { VerifiedDeployment } from "./deployment";
-import { type Intent, toRuntimeIntent } from "./intent";
+import { hashFlowIntent, type Intent, toRuntimeIntent } from "./intent";
 import { isAddress, isHash } from "./validation";
 
 type SignedLeg = { intent: Intent; signature: Hex };
+/**
+ * `flow-open` rests the leg with the curator's `FlowIntent` signature and spends the nonce. A resume is
+ * an ordinary `single` or `paired` call for the same struct, signed by the curator over its `Intent`
+ * digest; its plan quotes the whole unmatched part of the leg.
+ */
 export type SettlementCall =
+  | { mode: "flow-open"; leg: SignedLeg }
   | { mode: "single"; leg: SignedLeg; plan: { residualBuy: bigint; feeQuote: bigint } }
   | {
     mode: "paired";
@@ -33,18 +39,37 @@ export type SettlementCall =
 export type SettlementSimulation =
   | {
     ok: true;
-    value: { blockNumber: bigint; blockHash: Hash; batchId: Hash; to: Address; account: Address; data: Hex };
+    /** For `flow-open`, `batchId` and `flowId` are both the flow id the call returns. */
+    value: {
+      blockNumber: bigint;
+      blockHash: Hash;
+      batchId: Hash;
+      flowId?: Hash;
+      to: Address;
+      account: Address;
+      data: Hex;
+    };
   }
-  | { ok: false; errors: { code: string; path: string; detail?: string }[] };
+  | { ok: false; errors: { code: string; path: string; detail?: string; reason?: string }[] };
 
 const simulationAbi: Abi = [
   ...pairClearinghouseAbi,
   ...strategyVaultAbi.filter((item) => item.type === "error"),
+  ...vennorHookAbi.filter((item) => item.type === "error"),
 ];
-const failed = (code: string, path: string, detail?: string): SettlementSimulation => ({
+const failed = (code: string, path: string, detail?: string, reason?: string): SettlementSimulation => ({
   ok: false,
-  errors: [{ code, path, ...(detail ? { detail } : {}) }],
+  errors: [{ code, path, ...(detail ? { detail } : {}), ...(reason ? { reason } : {}) }],
 });
+/** Stable reasons for reverts a flow path adds; the error name stays in `detail`. */
+const reasons: Record<string, string> = {
+  FlowActive: "flow-active",
+  PoolNotOpen: "pool-not-open",
+  LiquidityExhausted: "liquidity-exhausted",
+  InvalidOrder: "invalid-order",
+  OpenNotApproved: "open-not-approved",
+  InvalidFill: "invalid-fill",
+};
 
 /** eth_call on the verified snapshot, from the actual solver. Returning calldata does not submit it. */
 export async function simulateSettlement(
@@ -54,9 +79,11 @@ export async function simulateSettlement(
   solver: Address,
 ): Promise<SettlementSimulation> {
   if (!isAddress(solver) || solver.toLowerCase() === zeroAddress) return failed("invalid-address", "solver");
-  if (call.mode !== "single" && call.mode !== "paired") return failed("invalid-mode", "mode");
+  if (call.mode !== "single" && call.mode !== "paired" && call.mode !== "flow-open") {
+    return failed("invalid-mode", "mode");
+  }
+  const legs = call.mode === "paired" ? [call.a, call.b] : [call.leg];
   try {
-    const legs = call.mode === "single" ? [call.leg] : [call.a, call.b];
     for (const [index, { intent, signature }] of legs.entries()) {
       const identity = call.mode === "paired"
         ? deployment.vaults[index]
@@ -83,6 +110,30 @@ export async function simulateSettlement(
       abi: simulationAbi,
       blockNumber: deployment.blockNumber,
     } as const;
+    if (call.mode === "flow-open") {
+      const action = {
+        functionName: "openFlow",
+        args: [toRuntimeIntent(call.leg.intent), call.leg.signature],
+      } as const;
+      const data = encodeFunctionData({ abi: pairClearinghouseAbi, ...action });
+      const { result: flowId } = await client.simulateContract({ ...request, ...action });
+      if (flowId !== hashFlowIntent(call.leg.intent, deployment.domain)) {
+        return failed("invalid-simulation-result", "flowId");
+      }
+      if (!await canonical()) return failed("snapshot-reorg", "blockHash");
+      return {
+        ok: true,
+        value: {
+          blockNumber: deployment.blockNumber,
+          blockHash: deployment.verifiedBlockHash,
+          batchId: flowId,
+          flowId,
+          account: solver,
+          to: deployment.clearinghouse,
+          data,
+        },
+      };
+    }
     const action = call.mode === "single"
       ? {
         functionName: "executeSingle",
@@ -117,10 +168,31 @@ export async function simulateSettlement(
     if (error instanceof BaseError) {
       const reverted = error.walk((e) => e instanceof ContractFunctionRevertedError);
       if (reverted instanceof ContractFunctionRevertedError) {
-        return failed("simulation-reverted", "call", reverted.data?.errorName ?? reverted.shortMessage);
+        const name = reverted.data?.errorName;
+        let reason = name ? reasons[name] : undefined;
+        if (name === "InvalidSignature" && call.mode !== "flow-open" && await resuming(client, deployment, legs)) {
+          reason = "resume-needs-intent-signature";
+        }
+        return failed("simulation-reverted", "call", name ?? reverted.shortMessage, reason);
       }
       return failed("simulation-failed", "call", error.shortMessage);
     }
     return failed("simulation-failed", "call", error instanceof Error ? error.message : undefined);
   }
+}
+
+/** True when a leg's vault had this intent's flow open at the snapshot: the call was a resume. */
+async function resuming(client: PublicClient, deployment: VerifiedDeployment, legs: SignedLeg[]) {
+  for (const { intent } of legs) {
+    try {
+      const [open, , , , , id] = await client.readContract({
+        address: intent.vault,
+        abi: strategyVaultAbi,
+        functionName: "flow",
+        blockNumber: deployment.blockNumber,
+      });
+      if (open && id === hashFlowIntent(intent, deployment.domain)) return true;
+    } catch { /* Without the flow read the revert keeps its error name only. */ }
+  }
+  return false;
 }

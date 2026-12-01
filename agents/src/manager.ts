@@ -42,6 +42,11 @@ export interface VaultSnapshot {
   source?: Artifact;
   input?: Evidence["input"];
   execution?: Evidence["execution"];
+  /** The second the hook opened trading, read on hook-referenced pairs only; absent or "0" while closed. */
+  openedAt?: string;
+  /** Operator-supplied outside market price (same units as `market.priceWad`) and the second it was observed.
+   * Required on hook-referenced pairs, where it centres the signed band; ignored on external-oracle pairs. */
+  outside?: { priceWad: string; observedAt: string };
 }
 export interface StrategyPlugin {
   id: StrategyConfig["strategyId"];
@@ -122,6 +127,7 @@ function boundedIntent(
   c: StrategyConfig,
   nonce: string,
   target: Extract<Objective, { action: "propose-rebalance" }>,
+  center: bigint,
 ): Intent | string {
   const { lower, upper, sellAmount, sellToken0 } = target;
   const width = upper - lower, tick = s.market.referenceTick;
@@ -133,8 +139,8 @@ function boundedIntent(
     return "requested-range-outside-policy";
   }
   const wad = 10n ** 18n, bps = 10000n, price = BigInt(s.market.priceWad);
-  const buy = sellAmount * (sellToken0 ? price : wad) * (bps - BigInt(c.maxSlippageBps)) /
-    ((sellToken0 ? wad : price) * bps);
+  const buy = sellAmount * (sellToken0 ? center : wad) * (bps - BigInt(c.maxSlippageBps)) /
+    ((sellToken0 ? wad : center) * bps);
   if (sellAmount && !buy) return "gross-output-rounds-to-zero";
   const value = BigInt(s.assets.token0) * price / wad + BigInt(s.assets.token1);
   const cost = min(
@@ -144,7 +150,7 @@ function boundedIntent(
   const fee = min(cost, BigInt(c.maxExplicitFeeQuote));
   const now = BigInt(s.market.block.timestamp);
   const deadline = min(now + BigInt(c.validForSeconds), BigInt(s.policy.expiry));
-  const band = BigInt(c.priceBandBps), minPrice = price * (bps - band) / bps;
+  const band = BigInt(c.priceBandBps), minPrice = center * (bps - band) / bps;
   const result: Intent = {
     vault: s.vault,
     poolId: s.market.poolId,
@@ -162,7 +168,7 @@ function boundedIntent(
     maxActionCostQuote: cost.toString(),
     maxExplicitFeeQuote: fee.toString(),
     minPriceWad: (minPrice || 1n).toString(),
-    maxPriceWad: (price * (bps + band) / bps).toString(),
+    maxPriceWad: (center * (bps + band) / bps).toString(),
   };
   return validateIntentWire(result).ok ? result : "intent-outside-wire-bounds";
 }
@@ -261,8 +267,36 @@ export function decide(snapshot: VaultSnapshot, config: unknown, nonce = "0"): D
   }
   const objective = c.strategyId === "recenter" ? recenter(snapshot, c) : inventoryTarget(snapshot, c);
   if (objective.action !== "propose-rebalance") return finish(objective.action, objective.reason);
-  const intent = boundedIntent(snapshot, c, nonce, objective);
+  // On a hook-referenced pair the hook's price can be frozen at creation or pushed, so the signed band and the
+  // minimum output are the only ties to the market (spec 3.5, 5.1): sign only once trading is open, around the
+  // operator's outside price. A band that then excludes the pool's price only makes the settlement revert.
+  const hooked = same(snapshot.market.oracle, snapshot.market.hook);
+  let center = BigInt(snapshot.market.priceWad);
+  if (hooked) {
+    const opened = snapshot.openedAt ?? "0";
+    if (!isUint(opened, 48) || opened === "0") return finish("hold", "pool-not-open");
+    const outside = snapshot.outside;
+    if (!outside) return finish("hold", "outside-price-missing");
+    if (!isUint(outside.priceWad) || outside.priceWad === "0" || !isUint(outside.observedAt, 64)) {
+      return finish("insufficient-data", "invalid-outside-price");
+    }
+    if (c.outsidePriceMaxAge === undefined) return finish("hold", "outside-price-max-age-missing");
+    const observedAt = BigInt(outside.observedAt);
+    if (observedAt > now) return finish("hold", "outside-price-after-cutoff");
+    if (now - observedAt > BigInt(c.outsidePriceMaxAge)) return finish("hold", "outside-price-stale");
+    record.fieldProvenance.outsidePrice = {
+      basis: "operator-confirmed",
+      availableAt: new Date(Number(observedAt * 1000n)).toISOString(),
+      artifact: sourceOf(outside),
+    };
+    center = BigInt(outside.priceWad);
+  }
+  const intent = boundedIntent(snapshot, c, nonce, objective, center);
   if (typeof intent === "string") return finish("insufficient-data", intent);
+  const reference = BigInt(snapshot.market.priceWad);
+  if (hooked && (reference < BigInt(intent.minPriceWad) || reference > BigInt(intent.maxPriceWad))) {
+    return finish("hold", "reference-outside-band");
+  }
   record.intent = intent;
   record.readyAt = at;
   record.maxMatchWaitMs = min(BigInt(c.maxMatchWaitMs), (BigInt(intent.deadline) - now) * 1000n - 1n)

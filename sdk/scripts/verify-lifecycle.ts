@@ -18,6 +18,7 @@ import {
   parseAbiParameters,
   type RpcTransactionReceipt,
   stringToHex,
+  zeroAddress,
 } from "viem";
 import type historicalSeed from "../../deployments/31337/seeded-pair.json";
 import { pairClearinghouseAbi, strategyVaultAbi, vennorFactoryAbi } from "../src/abi";
@@ -126,15 +127,19 @@ export function verifySeedReceipts(seed: Seed): DeploymentManifest {
   const parsed = validateDeploymentManifest(seed);
   check(parsed.ok, "seed manifest");
   const d = parsed.value;
+  const atomic = humanPriceToAtomicWad({ numerator: "2000", denominator: "1" }, ...d.decimals);
+  const observed = BigInt(seed.oracleObservation[0]);
   check(
     d.chainId === 31337 && d.decimals[0] === 18 && d.decimals[1] === 6 &&
-      BigInt(seed.oracleObservation[0]) ===
-        humanPriceToAtomicWad({ numerator: "2000", denominator: "1" }, ...d.decimals),
+      (d.referenceSource === "hook"
+        // The hook reports the price at the floor of the initial tick: at most one tick below.
+        ? observed <= atomic && atomic * 10000n < observed * 10001n
+        : observed === atomic),
     "local token identity and atomic price",
   );
   check(seed.receiptCount === seed.receipts.length, "seed receipt count");
   const receipts = seed.receipts.map((r) => mined(r as unknown as RpcTransactionReceipt));
-  const deployments = [d.manager, ...d.currencies, d.oracle, ...Object.values(d.helpers), d.factory];
+  const deployments = [d.manager, ...d.currencies, d.factoryOracle, ...Object.values(d.helpers), d.factory];
   for (const contract of deployments) {
     check(
       receipts.filter((r) => same(r.contractAddress, contract) && same(r.from, seed.payer) && r.to === null)
@@ -444,7 +449,7 @@ function bindSeedCall(stage: Stage, seed: Seed, d: DeploymentManifest) {
   check(
     id === seed.deploymentId && cfg.salt === seed.configSalt && cfg.fee === d.fee &&
       cfg.tickSpacing === d.tickSpacing && cfg.initialSqrtPriceX96 === BigInt(seed.initialSqrtPriceX96) &&
-      same(cfg.manager, d.manager) && same(cfg.oracle, d.oracle) && same(cfg.currency0, d.currencies[0]) &&
+      same(cfg.manager, d.manager) && same(cfg.oracle, d.referenceSource === "hook" ? zeroAddress : d.oracle) && same(cfg.currency0, d.currencies[0]) &&
       same(cfg.currency1, d.currencies[1]),
     "seed configuration",
   );

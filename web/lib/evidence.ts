@@ -31,7 +31,12 @@ export interface Scenario {
     residualSell: string;
     residualBuy: string;
     explicitFeeQuote: string;
+    flowSell?: string;
+    flowBuy?: string;
+    flowLossQuote?: string;
   }[];
+  flowId?: string;
+  flowIntentDigest?: string;
   comparisonGroup?: string;
   openingStateId?: string;
   objectiveIds?: [string, string];
@@ -79,6 +84,15 @@ export interface Evidence {
   gates: Gate[];
   limitations: string[];
   independent: IndependentResult[];
+}
+
+export const flowScenarioId = "flow-then-settle";
+
+/** The execution label of a scenario, and the label of its crossing stage when that stage is not a cross. */
+export function executionLabel(s: Pick<Scenario, "id" | "executionMode" | "crossingEnabled">) {
+  if (s.id === flowScenarioId) return { mode: "Flow, then settlement", stage: "Flow fill, then settlement" };
+  if (s.executionMode === "single") return { mode: "Standalone execution", stage: "Standalone fill" };
+  return { mode: s.crossingEnabled ? "Crossing enabled" : "Crossing disabled", stage: null };
 }
 
 export const pendingGates: Gate[] = [
@@ -267,6 +281,8 @@ export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
       !result.sourceTreeDigest || result.sourceTreeDigest !== item.sourcePreDigest ||
       result.sourceTreeDigest !== item.sourcePostDigest
     ) throw Error("Source tree changed during verification.");
+    const ids = result.scenarios.map((s) => s.id);
+    if (new Set(ids).size !== ids.length) throw Error("Duplicate scenario IDs.");
     const expected = new Set([
       "crossed",
       "crossing-disabled",
@@ -274,26 +290,28 @@ export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
       "same-direction-disabled",
       "standalone",
     ]);
+    if (ids.includes(flowScenarioId)) expected.add(flowScenarioId);
     if (
       result.scenarios.length !== expected.size || !result.sourceTreeDigest ||
       !/^[0-9a-f]{64}$/i.test(result.sourceTreeDigest)
     ) throw Error("Incomplete run evidence.");
     for (const [i, s] of result.scenarios.entries()) {
       const raw = record((item.scenarios as unknown[])[i], "scenario");
+      const single = s.id === "standalone" || s.id === flowScenarioId;
       if (
         !expected.delete(s.id) || raw.runId !== runId ||
-        raw.executionMode !== (s.id === "standalone" ? "single" : "paired") ||
-        s.vaults.length !== (s.id === "standalone" ? 1 : 2)
+        raw.executionMode !== (single ? "single" : "paired") ||
+        s.vaults.length !== (single ? 1 : 2)
       ) throw Error("Scenario run identity or participants disagree.");
       s.runId = runId;
-      s.executionMode = s.id === "standalone" ? "single" : "paired";
+      s.executionMode = single ? "single" : "paired";
+      const atoms = (key: string) => {
+        const v = amount(raw[key], "scenario." + key);
+        if (!v) throw Error("Missing " + key);
+        return v;
+      };
       s.fills = s.vaults.map((_, index) => {
         const suffix = index === 0 ? "A" : "B";
-        const atoms = (key: string) => {
-          const v = amount(raw[key], "scenario." + key);
-          if (!v) throw Error("Missing " + key);
-          return v;
-        };
         if (typeof raw["sellToken0" + suffix] !== "boolean") throw Error("Missing sale direction.");
         return {
           sellToken0: raw["sellToken0" + suffix] as boolean,
@@ -305,6 +323,26 @@ export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
           explicitFeeQuote: atoms("explicitFee" + suffix + "Quote"),
         };
       });
+      if (s.id === flowScenarioId) {
+        const hash = (key: string) => {
+          const v = raw[key];
+          if (typeof v !== "string" || !/^0x[0-9a-f]{64}$/i.test(v)) throw Error("Missing " + key);
+          return v;
+        };
+        const fill = s.fills[0];
+        fill.flowSell = atoms("flowSellA");
+        fill.flowBuy = atoms("flowBuyA");
+        fill.flowLossQuote = atoms("flowLossAQuote");
+        s.flowId = hash("flowId");
+        s.flowIntentDigest = hash("flowIntentDigest");
+        // The recorded requested size is grossRequestedBase0, the Intent's sellAmount in token0 units.
+        const requested = BigInt(fill.sold) + BigInt(fill.flowSell);
+        const price = BigInt(s.priceWad ?? 0);
+        if (
+          s.grossRequestedBase0 === undefined || price === 0n ||
+          BigInt(s.grossRequestedBase0) !== (fill.sellToken0 ? requested : requested * 10n ** 18n / price)
+        ) throw Error("Flow scenario sold plus flowSell disagrees with the requested size.");
+      }
     }
   }
   if (new Set(result.scenarios.map((scenario) => scenario.id)).size !== result.scenarios.length) {

@@ -3,6 +3,10 @@ import { type Address, type Hex, keccak256, type PublicClient } from "viem";
 import { validateDecisionRecord, validateDeploymentManifest, type VerifiedDeployment } from "@vennor/sdk";
 import manifest from "../../deployments/31337/seeded-pair.json";
 import { reconcileNonce, type RouteConfiguration, routeOnce, type RouteProvider } from "../src/router";
+import { admitRequest } from "../src/router";
+import { flowIntentTypedData, type Hash, hashFlowIntent, intentTypedData } from "@vennor/sdk";
+import { zeroHash } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { managerFixture } from "./fixtures";
 import { decide } from "../src/manager";
 import { hashRecord } from "../src/hash";
@@ -214,4 +218,70 @@ test("a trusted request from an orphaned historical block is rejected before RFQ
   expect(result).toEqual({ kind: "reject", reasonCode: "orphaned-decision-cutoff" });
   expect(historicalReads).toBe(1);
   expect(providerCalls).toBe(0);
+});
+
+test("a spent nonce is resumable only while its own flow rests, and only with the curator's Intent signature", async () => {
+  const d = deployment(), curator = privateKeyToAccount(generatePrivateKey());
+  d.vaults[0] = { ...d.vaults[0], curator: curator.address };
+  const intent = {
+    ...fixture().signed.decision.intent!,
+    vault: d.vaults[0].vault,
+    policyHash: d.vaults[0].policyHash,
+    poolId: d.poolId,
+  };
+  const block = { chainId: String(d.chainId), number: "20", hash: d.verifiedBlockHash, timestamp: "1800000001" };
+  const flowId = hashFlowIntent(intent, d.domain);
+  const resume = await curator.signTypedData(intentTypedData(intent, d.domain));
+  const rest = await curator.signTypedData(flowIntentTypedData(intent, d.domain));
+  let used = true, flow: readonly [boolean, Hash] = [true, flowId];
+  const client = {
+    getChainId: async () => d.chainId,
+    getBlock: async () => ({ number: 20n, hash: d.verifiedBlockHash, timestamp: 1800000001n }),
+    readContract: async (args: { functionName: string; blockHash: Hash; requireCanonical: boolean }) => {
+      expect(args).toMatchObject({ blockHash: d.verifiedBlockHash, requireCanonical: true });
+      if (args.functionName === "nonceUsed") return used;
+      if (args.functionName === "flow") return [flow[0], true, 0n, 0n, 0n, flow[1]];
+      throw Error(args.functionName);
+    },
+    call: async () => ({ data: "0x" }),
+  } as unknown as PublicClient;
+  expect(await admitRequest(client, d, intent, resume, block)).toEqual({
+    nonceUsed: true,
+    flowOpen: true,
+    flowForeign: false,
+  });
+  expect(await admitRequest(client, d, intent, rest, block)).toEqual({ reject: "invalid-request-signature" });
+  flow = [true, hashRecord("another flow") as Hash];
+  expect(await admitRequest(client, d, intent, resume, block)).toEqual({
+    nonceUsed: true,
+    flowOpen: false,
+    flowForeign: true,
+  });
+  flow = [false, zeroHash];
+  expect(await admitRequest(client, d, intent, rest, block)).toEqual({
+    nonceUsed: true,
+    flowOpen: false,
+    flowForeign: false,
+  });
+  used = false;
+  expect(await admitRequest(client, d, intent, rest, block)).toEqual({ reject: "invalid-request-signature" });
+  expect(await admitRequest(client, d, intent, resume, block)).toEqual({
+    nonceUsed: false,
+    flowOpen: false,
+    flowForeign: false,
+  });
+});
+
+test("a FlowIntent envelope is opened through openFlow, never routed to settlement", async () => {
+  const { signed, solver, configuration } = fixture();
+  expect(
+    await routeOnce(
+      {} as PublicClient,
+      manifest,
+      [{ ...signed, primaryType: "FlowIntent" }],
+      solver,
+      configuration,
+      unusedProvider,
+    ),
+  ).toEqual({ kind: "reject", reasonCode: "flow-intent-not-settleable" });
 });

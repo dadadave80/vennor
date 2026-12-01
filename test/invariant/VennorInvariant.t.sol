@@ -17,7 +17,7 @@ contract VennorInvariantTest is Test {
     function setUp() public {
         handler = new VennorHandler();
         handler.setUp();
-        bytes4[] memory actions = new bytes4[](10);
+        bytes4[] memory actions = new bytes4[](17);
         actions[0] = handler.activate.selector;
         actions[1] = handler.swap.selector;
         actions[2] = handler.paired.selector;
@@ -28,12 +28,20 @@ contract VennorInvariantTest is Test {
         actions[7] = handler.replay.selector;
         actions[8] = handler.partialExit.selector;
         actions[9] = handler.finalExit.selector;
+        actions[10] = handler.openFlow.selector;
+        actions[11] = handler.flowSwap.selector;
+        actions[12] = handler.settleFlowSingle.selector;
+        actions[13] = handler.settleFlowPair.selector;
+        actions[14] = handler.closeFlow.selector;
+        actions[15] = handler.exitWithFlow.selector;
+        actions[16] = handler.pause.selector;
         targetSelector(FuzzSelector(address(handler), actions));
         targetContract(address(handler));
     }
 
-    function invariant_separateEntitlementsBudgetNoncesPositionsAndSessions() public view {
+    function invariant_separateEntitlementsBudgetNoncesPositionsAndSessions() public {
         handler.assertState();
+        handler.probeExits();
     }
 
     function test_feesManagementAndExitsWithIndependentPeer() public {
@@ -53,6 +61,7 @@ contract VennorInvariantTest is Test {
         handler.transferShares(0);
         handler.cancel(0);
         handler.replay(0);
+        _flowRoute();
         handler.partialExit(0);
         handler.finalExit(0);
         vm.expectRevert(StrategyVault.InvalidState.selector);
@@ -65,8 +74,45 @@ contract VennorInvariantTest is Test {
         assertEq(uint8(a.phase()), uint8(VennorTypes.Phase.Closed));
         assertEq(a.totalSupply(), 0);
         assertEq(a.remainingBudgetQuote(), 0);
-        for (uint256 i; i < 10; ++i) assertGt(handler.successes(i), 0, "action must complete");
+        for (uint256 i; i < 17; ++i) assertGt(handler.successes(i), 0, "action must complete");
         handler.assertState();
+        handler.probeExits();
+    }
+
+    /// @dev Every flow action completes on vault 0, and on both vaults for the pair resume.
+    function _flowRoute() private {
+        handler.openFlow(0);
+        handler.flowSwap(0);
+        assertEq(handler.successes(11), 1, "a public swap fills the open order");
+        handler.settleFlowSingle(0);
+        handler.replay(1024);
+        handler.replay(512);
+        // Vault 0 sells token0 and fills partly; vault 1 sells token1; the pair crosses what is left at the reference.
+        handler.openFlow(0);
+        handler.openFlow(3);
+        uint256 fills = handler.successes(11);
+        handler.flowSwap(0);
+        assertEq(handler.successes(11), fills + 1, "a public swap fills vault 0's order");
+        handler.settleFlowPair(0);
+        handler.assertState();
+        handler.openFlow(2);
+        handler.pause(0);
+        fills = handler.successes(11);
+        handler.flowSwap(0);
+        assertEq(handler.successes(11), fills, "a paused flow does not fill");
+        handler.pause(0);
+        handler.closeFlow(0);
+        handler.openFlow(0);
+        handler.flowSwap(0);
+        handler.closeFlow(2);
+        handler.openFlow(0);
+        // Push the spot 60 ticks below the reference and back: on the way back the order's limit refuses the fill.
+        fills = handler.successes(11);
+        handler.flowSwap(29 << 16 | 3 << 14);
+        assertEq(handler.successes(11), fills, "the order's limit refuses a fill 60 ticks below the reference");
+        handler.exitWithFlow(0);
+        handler.assertState();
+        handler.probeExits();
     }
 
     function test_repeatedSmallCostsResistRefillThenScaleWithShares() public {
@@ -97,8 +143,8 @@ contract VennorInvariantTest is Test {
         uint256 depth = vm.envOr("FOUNDRY_INVARIANT_DEPTH", uint256(32));
         require(depth != 0 && depth <= 32, "evidence window supports 1..32 actions");
         uint256 history = handler.recentActions();
-        uint256[10] memory attempts;
-        uint256[10] memory successes;
+        uint256[17] memory attempts;
+        uint256[17] memory successes;
         for (uint256 i; i < depth; ++i) {
             uint8 record = uint8(history);
             uint256 action = (record & 0x7f) - 1;
@@ -112,7 +158,7 @@ contract VennorInvariantTest is Test {
         );
     }
 
-    function arrayJSON(uint256[10] memory counts) private pure returns (string memory result) {
+    function arrayJSON(uint256[17] memory counts) private pure returns (string memory result) {
         result = string.concat("[", vm.toString(counts[0]));
         for (uint256 i = 1; i < counts.length; ++i) result = string.concat(result, ",", vm.toString(counts[i]));
         return string.concat(result, "]");

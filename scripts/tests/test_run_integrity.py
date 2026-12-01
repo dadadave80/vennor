@@ -7,7 +7,13 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from assemble_evidence import bench_groups, command_outputs, qualified_tests, read_json, source_pair, scenario
+from assemble_evidence import (
+    FLOW, SCENARIOS, bench_groups, command_outputs, optimizer_settings, qualified_tests, read_json, source_pair,
+    scenario,
+)
+
+# Written by `testBenchmarkFlowThenSettle()` with VENNOR_RUN_ID=cand-task10 on the final contracts.
+FLOW_FIXTURE = Path(__file__).resolve().parent / "fixtures/flow-then-settle.json"
 
 
 class RunIntegrityTests(unittest.TestCase):
@@ -88,3 +94,36 @@ class RunIntegrityTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(ValueError, "controlled"):
             bench_groups([enabled, baseline], pairs=[("crossed", "crossing-disabled")])
+
+    def test_release_run_requires_the_optimizer_at_1500_runs(self):
+        optimizer_settings({"optimizer": True, "optimizer_runs": 1500})
+        for config in (
+            {"optimizer": True, "optimizer_runs": 200},
+            {"optimizer": False, "optimizer_runs": 1500},
+            {"optimizer": True, "optimizer_runs": "1500"},
+            {},
+        ):
+            with self.assertRaisesRegex(ValueError, "1500 runs"):
+                optimizer_settings(config)
+
+    def test_flow_scenario_whose_identity_is_off_by_one_is_rejected(self):
+        record = read_json(FLOW_FIXTURE)
+        tests = {SCENARIOS[FLOW][3]: {}}
+        accepted = scenario(FLOW, record, record["runId"], tests)
+        self.assertEqual(
+            int(accepted["soldA"]) + int(accepted["flowSellA"]), int(accepted["grossRequestedBase0"])
+        )
+        self.assertNotIn("flowLogsAbi", accepted)
+        for key, delta in (("flowSellA", 1), ("flowSellA", -1), ("grossRequestedBase0", 1)):
+            tampered = {**record, key: str(int(record[key]) + delta)}
+            with self.assertRaisesRegex(ValueError, "gross requested"):
+                scenario(FLOW, tampered, record["runId"], tests)
+        with self.assertRaisesRegex(ValueError, "charged cost"):
+            scenario(FLOW, {**record, "flowLossAQuote": "1"}, record["runId"], tests)
+        with self.assertRaisesRegex(ValueError, "FlowIntent digest"):
+            scenario(FLOW, {**record, "flowIntentDigest": "0x" + "1" * 64}, record["runId"], tests)
+        with self.assertRaisesRegex(ValueError, "flow fields outside"):
+            label, group, _, producer = SCENARIOS["standalone"]
+            standalone = {**record, "id": "standalone", "comparisonGroup": group, "producer": producer,
+                          "settlementLogCount": 2}
+            scenario("standalone", standalone, record["runId"], {producer: {}})

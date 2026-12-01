@@ -4,18 +4,68 @@ import {
   simulateSettlement,
   toRuntimeIntent,
   verifyDeployment,
+  vennorHookAbi,
 } from "@vennor/sdk";
+import { type Address, decodeEventLog, parseAbi } from "viem";
 import { hashRecord } from "../src/hash";
 import { localContext } from "./local-context";
 
 const [url, file] = process.argv.slice(2);
-const { client, wallet, manifest, solver, store, chain, d, mined, authorizeInventory } = await localContext(
-  url,
-  file,
-);
+const seeded = await Bun.file(file).json();
+// A pair referenced by its hook opens only at a first swap with both vaults openable, so both curators consent.
+const hooked = String(seeded.oracle).toLowerCase() === String(seeded.hook).toLowerCase();
+const { client, wallet, testClient, accounts, manifest, solver, store, chain, d, mined, authorizeInventory } =
+  await localContext(url, file, hooked);
 const vault = d.vaults[0];
+// Loopback has no outside market: the fixture's stated creation price stands in for it, never the hook's read.
+const outsidePriceWad = String(BigInt(manifest.initialSqrtPriceX96) ** 2n * 10n ** 18n >> 192n);
+
+/** Open trading as rehearse-flow.ts does: one public swap through PoolSwapTest, then one second on. */
+async function openTrading() {
+  const swapper = accounts[7];
+  const artifact = await Bun.file(new URL("../../out/PoolSwapTest.sol/PoolSwapTest.json", import.meta.url)).json();
+  const router = (await mined(
+    wallet.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode.object, args: [d.manager], account: accounts[0] }),
+  )).contractAddress as Address;
+  const tokenAbi = parseAbi(["function mint(address,uint256)", "function approve(address,uint256) returns(bool)"]);
+  await mined(wallet.writeContract({ account: accounts[0], address: d.currencies[0], abi: tokenAbi, functionName: "mint", args: [swapper, 10n ** 18n] }));
+  await mined(wallet.writeContract({ account: swapper, address: d.currencies[0], abi: tokenAbi, functionName: "approve", args: [router, 10n ** 18n] }));
+  const request = {
+    account: swapper,
+    address: router,
+    abi: parseAbi([
+      "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+      "struct SwapParams { bool zeroForOne; int256 amountSpecified; uint160 sqrtPriceLimitX96; }",
+      "struct TestSettings { bool takeClaims; bool settleUsingBurn; }",
+      "function swap(PoolKey key, SwapParams params, TestSettings testSettings, bytes hookData) payable returns (int256)",
+    ]),
+    functionName: "swap",
+    args: [
+      { currency0: d.currencies[0], currency1: d.currencies[1], fee: d.fee, tickSpacing: d.tickSpacing, hooks: d.hook },
+      { zeroForOne: true, amountSpecified: -(10n ** 15n), sqrtPriceLimitX96: 4295128739n + 1n },
+      { takeClaims: false, settleUsingBurn: false },
+      "0x",
+    ],
+  } as const;
+  const receipt = await mined(wallet.writeContract({ ...request, gas: await client.estimateContractGas(request) }));
+  const opened = receipt.logs.some((log) => {
+    if (log.address.toLowerCase() !== d.hook.toLowerCase()) return false;
+    try {
+      return decodeEventLog({ abi: vennorHookAbi, topics: log.topics, data: log.data }).eventName === "TradingOpened";
+    } catch {
+      return false;
+    }
+  });
+  if (!opened) throw Error("first swap did not open trading");
+  await testClient.setNextBlockTimestamp({ timestamp: (await client.getBlock()).timestamp + 1n });
+  await testClient.mine({ blocks: 1 });
+  return receipt.transactionHash;
+}
 try {
-  const { decision, signed, s, config, authority, signer, revoke } = await authorizeInventory(0);
+  const opening = hooked ? await openTrading() : undefined;
+  const { decision, signed, s, config, authority, signer, revoke } = hooked
+    ? await authorizeInventory(0, "600", "Intent", "100", outsidePriceWad)
+    : await authorizeInventory(0);
   if (!decision.intent) throw Error("missing local intent");
   const expected = await chain.preflight(decision.intent, s);
   const leg = { intent: decision.intent, signature: signed.signature };
@@ -64,10 +114,13 @@ try {
     evidenceFile,
     JSON.stringify(
       {
-        environment: "local Anvil, controlled tokens and oracle, disposable curator and solver",
+        environment: hooked
+          ? "local Anvil, controlled tokens, pair referenced by its hook, disposable curators, solver and swapper"
+          : "local Anvil, controlled tokens and oracle, disposable curator and solver",
         sourceRevision: manifest.sourceRevision,
         chainId: d.chainId,
         clearinghouse: d.clearinghouse,
+        ...(hooked ? { referenceSource: d.referenceSource, syntheticOutsidePriceWad: outsidePriceWad, opening } : {}),
         vault: vault.vault,
         strategy: config.strategyId,
         configHash: config.configHash,

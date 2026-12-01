@@ -23,3 +23,7 @@ __pycache__/
 /broadcast/*/5/
 /broadcast/**/dry-run/
 /.forge-snapshots/
+.vercel
+
+/research/flow-coverage/raw/
+/research/flow-coverage/derived/pool_swaps.csv.gz

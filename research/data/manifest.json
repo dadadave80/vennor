@@ -9,7 +9,7 @@
     "sha256": "95385406f5b6b06b3612a3abf9a2c373da5effd781efb22323280a7f00a9c5ab"
   },
   "localIdentities": {
-    "pathOrUri": "deployments/31337/seeded-pair.json",
+    "pathOrUri": "research/data/local-identities.json",
     "sha256": "13bcd884e2a9f659d2d34e829f23b364348bc33fa9054f3f365c0fee9d8f0d04"
   },
   "legacyControl": {

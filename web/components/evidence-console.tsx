@@ -8,6 +8,7 @@ import { ComparisonPanel } from "./comparison-panel";
 import { Provenance } from "./provenance";
 import { RecordedReceipts } from "./recorded-receipts";
 import { GateMatrix } from "./gate-matrix";
+import { AppHeader } from "./app-header";
 
 const tabs = ["Transition", "Comparison", "Guarantees"] as const;
 type Tab = (typeof tabs)[number];
@@ -55,14 +56,13 @@ export function EvidenceConsole() {
 
   return <>
     <a className="skip-link" href="#main">Skip to evidence</a>
-    <header className="app-header"><div className="header-inner">
-      <a href="/" className="wordmark" aria-label="Vennor home">Vennor</a>
-      <nav aria-label="Evidence views">{tabs.map((item) => <button key={item} className={tab === item ? "nav-tab selected" : "nav-tab"} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
-      <a href="/workspace" className="workspace-link">Vault workspace <span aria-hidden="true">↗</span></a>
-      <span className={`environment-label ${evidence ? "loaded" : ""}`}><span aria-hidden="true" />{evidenceLabel(evidence?.evidenceLevel)}</span>
-    </div></header>
+    <AppHeader current="/evidence" />
     <main id="main" className="main-shell">
       <section className="intro"><h1>Recorded execution</h1><p>Inspect historical vault transitions, compare executions and download their evidence.</p><div className="scope-row"><span>2 independent vaults</span><span>1 static-fee pool</span><span>WETH / USDC fixture</span><span>Local evidence</span></div></section>
+      <div className="evidence-toolbar">
+        <nav aria-label="Evidence views">{tabs.map((item) => <button key={item} className={tab === item ? "nav-tab selected" : "nav-tab"} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        <span className={`environment-label ${evidence ? "loaded" : ""}`}><span aria-hidden="true" />{evidenceLabel(evidence?.evidenceLevel)}</span>
+      </div>
       <div className="evidence-layout"><div className="primary-surface">
         {tab === "Transition" && <TransitionPanel scenarios={evidence?.scenarios ?? []} selectedId={scenario?.id ?? ""} onSelect={setSelectedId} scenario={scenario} evidenceLevel={evidence?.evidenceLevel} />}
         {tab === "Transition" && <RecordedReceipts />}

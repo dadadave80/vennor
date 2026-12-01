@@ -1,0 +1,96 @@
+$ bun test tests
+bun test v1.4.5 (a7733435c)
+
+tests/pilot.test.ts:
+(pass) decline positive total surplus when the vault loses, then compare the revised quote [0.11ms]
+(pass) a binding reserve or spend cap can exhaust the feasible interval [0.02ms]
+(pass) the desk reproduces the receipt's rejected bid, revised bid and paid gas [0.07ms]
+(pass) import a fixed-size pool observation series and reject ambiguous coverage [0.35ms]
+(pass) depth counts covered seconds, both directions, gaps and equality [0.03ms]
+(pass) choose the best valid cash offer for the entire redemption and preserve in-kind fallback [0.04ms]
+
+tests/flow-coverage.test.ts:
+(pass) the published study parses and still states what the landing page repeats [0.44ms]
+(pass) a study file without caveats is refused [0.09ms]
+(pass) malformed figures are refused [0.17ms]
+(pass) shares keep one decimal so near-complete coverage never prints as complete [0.06ms]
+
+tests/quote-review.test.ts:
+(pass) a positive total cannot override the seller's loss, and equality never counts as improvement [0.27ms]
+(pass) each source must be available, firm and unexpired at the review instant [0.24ms]
+(pass) require declared scope, exact precision, genuine timestamps, sources and known costs, including explicit zero [0.11ms]
+(pass) JSON round trips drafts, recomputes the decision, and rejects malformed or oversized imports [0.39ms]
+(pass) preserve atom precision well beyond Number.MAX_SAFE_INTEGER [0.03ms]
+
+tests/independent.test.ts:
+(pass) different execution times can yield a signed loss after common-state and portfolio reconciliation [0.85ms]
+(pass) unlinked branches, future information, partial costs and missing native histories preserve raw evidence and suppress gain [0.67ms]
+
+tests/overlap.test.ts:
+(pass) multiple possible counterparts count the vault's request once, preserving exact limits and cutoffs [0.53ms]
+(pass) windows are half-open, may end simultaneously, and obey the latest tolerated waiting time [0.12ms]
+(pass) equal limit prices qualify, sub-atom price precision is rejected, and large sizes remain exact [0.05ms]
+(pass) mismatched markets, duplicate vaults, invalid provenance and malformed requests are rejected [0.15ms]
+(pass) file-open time caps even a future declared observation horizon for operator tapes [0.07ms]
+(pass) mixed-source replay observes the earliest declared cutoff and excludes requests ready exactly there [0.08ms]
+
+tests/curator.test.ts:
+(pass) private session desk separates solver identities, preserves match deadline on resubmit and binds every signed field [3.94ms]
+(pass) paired residual quantities and each signed gross minimum remain independent of input order [3.44ms]
+(pass) expired, paused, changed-epoch and closed instructions cannot be reviewed while a surviving vault can execute independently [0.94ms]
+(pass) signing from the wrong account is blocked; declining typed data leaves no request or inventory approvals [1.64ms]
+(pass) a foreign open flow is reported as flow active and blocks settlement; a matching one passes its sold amount [0.04ms]
+(pass) a resumed flow settles only the unfilled part; the plan keeps the whole-leg quote and the solver funds the scaled residual [0.52ms]
+(pass) a resting flow settles singly, never in a pair [0.32ms]
+(pass) a resumed instruction is checked against the inventory it still has to sell [0.33ms]
+(pass) opening consent lasts at most an hour from the pinned block and never past the mandate expiry [0.02ms]
+(pass) the FlowIntent validAfter floor is the second after the opening on a hook-referenced pair only [1.53ms]
+(pass) the curator review resumes its own open flow on a spent nonce and shows flow active for a foreign one [2.01ms]
+(pass) a fully filled flow settles with a zero residual and the whole-leg plan [0.50ms]
+
+tests/lp.test.ts:
+(pass) proportional basket rounds both payments upward and never exceeds the entered token amount [0.04ms]
+(pass) input preserves token decimals without rounding away precision [0.05ms]
+(pass) withdrawal keeps both independently reviewed minimum outputs [0.02ms]
+(pass) recent fee collection includes both zero-modification payments and excludes removed principal [0.86ms]
+(pass) confirmation requires canonical successful transaction identity [0.09ms]
+(pass) same-chain block replacement prevents reads and prevents a wallet write after successful simulation [0.63ms]
+
+tests/evidence.test.ts:
+(pass) evidence claim boundaries > the headline uses gross base equivalent, not token0 sales alone [0.11ms]
+(pass) evidence claim boundaries > undeclared or unequal starting states cannot receive a comparison headline [0.02ms]
+(pass) evidence claim boundaries > missing gross volume and zero denominators do not become savings [0.02ms]
+(pass) evidence claim boundaries > tiny amounts and missing data remain distinct from zero [1.05ms]
+(pass) evidence claim boundaries > floating-point asset inputs and unsupported schemas are rejected [0.25ms]
+(pass) evidence claim boundaries > call gas cannot be relabeled as a transaction receipt [0.02ms]
+(pass) controlled comparisons require shared opening state, ranges and equivalent signed objectives [0.04ms]
+(pass) the historical evidence retains its measured 88.9% inventory delta only for the verified artifact [0.50ms]
+(pass) an increase in external inventory is visible even for quantities beyond floating-point precision [0.02ms]
+(pass) bound v2 cases retain the standalone leg and reject a scenario copied from another run [0.37ms]
+(pass) every published run still parses [2.81ms]
+(pass) a six-scenario run with a flow scenario parses [0.35ms]
+(pass) a flow scenario whose sold plus flowSell differs from the requested size is rejected [0.39ms]
+(pass) a repeated scenario id is rejected [0.36ms]
+(pass) a flow scenario with two vaults is rejected [0.22ms]
+(pass) a token1 flow scenario checks sold plus flowSell against grossRequestedBase0 at the recorded price [0.25ms]
+(pass) the flow scenario has its own execution label; other single scenarios stay standalone [0.22ms]
+
+tests/replay.test.ts:
+(pass) the opposing replay preserves both assets, exact vault charges and gas scope [0.37ms]
+(pass) missing, inconsistent, or economically different recordings cannot drive the exhibit [0.57ms]
+(pass) a flow scenario replays at its requested size, and a sold amount that already includes the flow is rejected [0.43ms]
+
+tests/client.test.ts:
+(pass) an unrecognized wallet network cannot reach deployment reads or signing [0.34ms]
+(pass) wallet rejection retains its meaning through wrapped provider errors [0.03ms]
+(pass) settlement, flow and exit sends carry the SDK margin over a fresh estimate of the same call [0.12ms]
+
+tests/deployment.test.ts:
+(pass) an external-oracle deployment forwards its factory oracle and reference source [1.03ms]
+(pass) a hook-referenced deployment is labelled by its hook and keeps the factory oracle separate [0.66ms]
+(pass) a manifest without its factory oracle is refused [0.55ms]
+
+ 67 pass
+ 0 fail
+ 366 expect() calls
+Ran 67 tests across 11 files. [82.00ms]

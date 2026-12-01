@@ -28,7 +28,12 @@ export interface DeploymentManifest {
   factory: Address;
   buildId: Hash;
   manager: Address;
+  /** The vaults' price reference: the pair's own hook on a hook-referenced pair, else the factory's oracle. */
   oracle: Address;
+  /** The factory's constructor oracle. It stays deployed on a hook-referenced pair. */
+  factoryOracle: Address;
+  /** Derived from `oracle`, never read from the manifest file. */
+  referenceSource: "external" | "hook";
   clearinghouse: Address;
   hook: Address;
   poolId: Hash;
@@ -130,10 +135,13 @@ export function validateDeploymentManifest(input: unknown): ValidationResult<Dep
     const vaults = tuple(m.vaults, "vaults", parseVault);
     const manager = address(m.manager, "manager");
     const oracle = address(m.oracle, "oracle");
+    const factoryOracle = address(m.factoryOracle, "factoryOracle");
     const factory = address(m.factory, "factory");
+    const referenceSource = oracle === hook ? "hook" : "external";
+    requireField(referenceSource === "hook" || oracle === factoryOracle, "oracle");
     const expected = [
       manager,
-      oracle,
+      factoryOracle,
       ...currencies,
       factory,
       ...Object.values(helpers),
@@ -174,6 +182,8 @@ export function validateDeploymentManifest(input: unknown): ValidationResult<Dep
         buildId: hash(m.buildId, "buildId"),
         manager,
         oracle,
+        factoryOracle,
+        referenceSource,
         clearinghouse,
         hook,
         poolId,
@@ -232,7 +242,7 @@ export async function verifyDeployment(
     for (
       const [name, expected] of Object.entries({
         manager: m.manager,
-        oracle: m.oracle,
+        oracle: m.factoryOracle,
         currency0: m.currencies[0],
         currency1: m.currencies[1],
         buildId: m.buildId,

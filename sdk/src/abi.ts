@@ -5,17 +5,30 @@ export const pairClearinghouseAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "bootstrapper_",
+        "name": "_bootstrapper",
         "type": "address",
         "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "FLOW_INTENT_TYPEHASH",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -48,12 +61,12 @@ export const pairClearinghouseAbi = [
     "name": "cancelNonce",
     "inputs": [
       {
-        "name": "vault",
+        "name": "_vault",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "nonce",
+        "name": "_nonce",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -109,9 +122,9 @@ export const pairClearinghouseAbi = [
     "name": "execute",
     "inputs": [
       {
-        "name": "a",
+        "name": "_a",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.Intent",
+        "internalType": "struct VennorTypes.Intent",
         "components": [
           {
             "name": "vault",
@@ -201,9 +214,9 @@ export const pairClearinghouseAbi = [
         ]
       },
       {
-        "name": "b",
+        "name": "_b",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.Intent",
+        "internalType": "struct VennorTypes.Intent",
         "components": [
           {
             "name": "vault",
@@ -293,19 +306,19 @@ export const pairClearinghouseAbi = [
         ]
       },
       {
-        "name": "signatureA",
+        "name": "_signatureA",
         "type": "bytes",
         "internalType": "bytes"
       },
       {
-        "name": "signatureB",
+        "name": "_signatureB",
         "type": "bytes",
         "internalType": "bytes"
       },
       {
-        "name": "plan",
+        "name": "_plan",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.FillPlan",
+        "internalType": "struct VennorTypes.FillPlan",
         "components": [
           {
             "name": "enableCross",
@@ -337,7 +350,7 @@ export const pairClearinghouseAbi = [
     ],
     "outputs": [
       {
-        "name": "batchId",
+        "name": "batchId_",
         "type": "bytes32",
         "internalType": "bytes32"
       }
@@ -349,9 +362,9 @@ export const pairClearinghouseAbi = [
     "name": "executeSingle",
     "inputs": [
       {
-        "name": "intent",
+        "name": "_intent",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.Intent",
+        "internalType": "struct VennorTypes.Intent",
         "components": [
           {
             "name": "vault",
@@ -441,14 +454,14 @@ export const pairClearinghouseAbi = [
         ]
       },
       {
-        "name": "signature",
+        "name": "_signature",
         "type": "bytes",
         "internalType": "bytes"
       },
       {
-        "name": "plan",
+        "name": "_plan",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.SingleFillPlan",
+        "internalType": "struct VennorTypes.SingleFillPlan",
         "components": [
           {
             "name": "residualBuy",
@@ -465,7 +478,7 @@ export const pairClearinghouseAbi = [
     ],
     "outputs": [
       {
-        "name": "batchId",
+        "name": "batchId_",
         "type": "bytes32",
         "internalType": "bytes32"
       }
@@ -474,12 +487,12 @@ export const pairClearinghouseAbi = [
   },
   {
     "type": "function",
-    "name": "hashIntent",
+    "name": "hashFlowIntent",
     "inputs": [
       {
-        "name": "intent",
+        "name": "_intent",
         "type": "tuple",
-        "internalType": "struct PairClearinghouse.Intent",
+        "internalType": "struct VennorTypes.Intent",
         "components": [
           {
             "name": "vault",
@@ -571,7 +584,113 @@ export const pairClearinghouseAbi = [
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "digest_",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "hashIntent",
+    "inputs": [
+      {
+        "name": "_intent",
+        "type": "tuple",
+        "internalType": "struct VennorTypes.Intent",
+        "components": [
+          {
+            "name": "vault",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "poolId",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "policyHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "positionEpoch",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "nonce",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "validAfter",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "deadline",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "lower",
+            "type": "int24",
+            "internalType": "int24"
+          },
+          {
+            "name": "upper",
+            "type": "int24",
+            "internalType": "int24"
+          },
+          {
+            "name": "sellToken0",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "sellAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minBuyAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minLiquidity",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "maxActionCostQuote",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "maxExplicitFeeQuote",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minPriceWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "maxPriceWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "digest_",
         "type": "bytes32",
         "internalType": "bytes32"
       }
@@ -583,24 +702,135 @@ export const pairClearinghouseAbi = [
     "name": "nonceUsed",
     "inputs": [
       {
-        "name": "vault",
+        "name": "_vault",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "nonce",
+        "name": "_nonce",
         "type": "uint256",
         "internalType": "uint256"
       }
     ],
     "outputs": [
       {
-        "name": "used",
+        "name": "used_",
         "type": "bool",
         "internalType": "bool"
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "openFlow",
+    "inputs": [
+      {
+        "name": "_intent",
+        "type": "tuple",
+        "internalType": "struct VennorTypes.Intent",
+        "components": [
+          {
+            "name": "vault",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "poolId",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "policyHash",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "positionEpoch",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "nonce",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "validAfter",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "deadline",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "lower",
+            "type": "int24",
+            "internalType": "int24"
+          },
+          {
+            "name": "upper",
+            "type": "int24",
+            "internalType": "int24"
+          },
+          {
+            "name": "sellToken0",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "sellAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minBuyAmount",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minLiquidity",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "maxActionCostQuote",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "maxExplicitFeeQuote",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "minPriceWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "maxPriceWad",
+            "type": "uint256",
+            "internalType": "uint256"
+          }
+        ]
+      },
+      {
+        "name": "_signature",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "flowId_",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -620,12 +850,12 @@ export const pairClearinghouseAbi = [
     "name": "registerPair",
     "inputs": [
       {
-        "name": "a",
+        "name": "_a",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "b",
+        "name": "_b",
         "type": "address",
         "internalType": "address"
       }
@@ -638,14 +868,14 @@ export const pairClearinghouseAbi = [
     "name": "unlockCallback",
     "inputs": [
       {
-        "name": "data",
+        "name": "_data",
         "type": "bytes",
         "internalType": "bytes"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "callbackData_",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -725,6 +955,68 @@ export const pairClearinghouseAbi = [
     "type": "event",
     "name": "EIP712DomainChanged",
     "inputs": [],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "FlowOpened",
+    "inputs": [
+      {
+        "name": "flowId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "vault",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "nonce",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "priceWad",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "FlowSettled",
+    "inputs": [
+      {
+        "name": "batchId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "vault",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "flowSell",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "flowBuy",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
     "anonymous": false
   },
   {
@@ -927,6 +1219,11 @@ export const pairClearinghouseAbi = [
   },
   {
     "type": "error",
+    "name": "FlowActive",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "IntentNotLive",
     "inputs": []
   },
@@ -968,6 +1265,11 @@ export const pairClearinghouseAbi = [
   {
     "type": "error",
     "name": "NonceAlreadyUsed",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PoolNotOpen",
     "inputs": []
   },
   {
@@ -1024,12 +1326,12 @@ export const strategyVaultAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "manager",
+        "name": "_poolManager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "key",
+        "name": "_poolKey",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -1061,22 +1363,22 @@ export const strategyVaultAbi = [
         ]
       },
       {
-        "name": "curator_",
+        "name": "_curator",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "clearinghouse_",
+        "name": "_clearinghouse",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "referenceOracle",
+        "name": "_referenceOracle",
         "type": "address",
         "internalType": "contract IReferenceOracle"
       },
       {
-        "name": "policy",
+        "name": "_mandate",
         "type": "tuple",
         "internalType": "struct VennorTypes.Mandate",
         "components": [
@@ -1163,7 +1465,7 @@ export const strategyVaultAbi = [
         ]
       },
       {
-        "name": "bootstrapper_",
+        "name": "_bootstrapper",
         "type": "address",
         "internalType": "address"
       }
@@ -1172,17 +1474,30 @@ export const strategyVaultAbi = [
   },
   {
     "type": "function",
+    "name": "MAX_OPEN_CONSENT",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "activate",
     "inputs": [
       {
-        "name": "minLiquidity",
+        "name": "_minLiquidity",
         "type": "uint128",
         "internalType": "uint128"
       }
     ],
     "outputs": [
       {
-        "name": "liquidity",
+        "name": "liquidity_",
         "type": "uint128",
         "internalType": "uint128"
       }
@@ -1194,24 +1509,24 @@ export const strategyVaultAbi = [
     "name": "addPosition",
     "inputs": [
       {
-        "name": "lower",
+        "name": "_lower",
         "type": "int24",
         "internalType": "int24"
       },
       {
-        "name": "upper",
+        "name": "_upper",
         "type": "int24",
         "internalType": "int24"
       },
       {
-        "name": "minLiquidity",
+        "name": "_minLiquidity",
         "type": "uint128",
         "internalType": "uint128"
       }
     ],
     "outputs": [
       {
-        "name": "liquidity",
+        "name": "liquidity_",
         "type": "uint128",
         "internalType": "uint128"
       }
@@ -1268,6 +1583,19 @@ export const strategyVaultAbi = [
   },
   {
     "type": "function",
+    "name": "approveOpen",
+    "inputs": [
+      {
+        "name": "_validUntil",
+        "type": "uint48",
+        "internalType": "uint48"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "balanceOf",
     "inputs": [
       {
@@ -1290,12 +1618,12 @@ export const strategyVaultAbi = [
     "name": "beginSession",
     "inputs": [
       {
-        "name": "batchId",
+        "name": "_batchId",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "expectedEpoch",
+        "name": "_expectedEpoch",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1331,6 +1659,13 @@ export const strategyVaultAbi = [
   },
   {
     "type": "function",
+    "name": "closeFlow",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "curator",
     "inputs": [],
     "outputs": [
@@ -1360,39 +1695,39 @@ export const strategyVaultAbi = [
     "name": "deposit",
     "inputs": [
       {
-        "name": "max0",
+        "name": "_max0",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "max1",
+        "name": "_max1",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "minShares",
+        "name": "_minShares",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "receiver",
+        "name": "_receiver",
         "type": "address",
         "internalType": "address"
       }
     ],
     "outputs": [
       {
-        "name": "shares",
+        "name": "shares_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "used0",
+        "name": "used0_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "used1",
+        "name": "used1_",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1404,34 +1739,34 @@ export const strategyVaultAbi = [
     "name": "exit",
     "inputs": [
       {
-        "name": "shares",
+        "name": "_shares",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "receiver",
+        "name": "_receiver",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "min0",
+        "name": "_min0",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "min1",
+        "name": "_min1",
         "type": "uint256",
         "internalType": "uint256"
       }
     ],
     "outputs": [
       {
-        "name": "amount0",
+        "name": "amount0_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "amount1",
+        "name": "amount1_",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1443,7 +1778,57 @@ export const strategyVaultAbi = [
     "name": "finishSession",
     "inputs": [
       {
-        "name": "costQuoteAtoms",
+        "name": "_costQuoteAtoms",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_priceWad",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_beforeValueQuoteAtoms",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_maxActionCostQuoteAtoms",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "chargedCost_",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "flow",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "open",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "sellToken0",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "sellStart",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -1453,24 +1838,12 @@ export const strategyVaultAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "beforeValueQuoteAtoms",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "maxActionCostQuoteAtoms",
-        "type": "uint256",
-        "internalType": "uint256"
+        "name": "id",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
-    "outputs": [
-      {
-        "name": "chargedCost",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "nonpayable"
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -1478,7 +1851,7 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "",
+        "name": "hookContext_",
         "type": "tuple",
         "internalType": "struct VennorTypes.HookContext",
         "components": [
@@ -1554,7 +1927,7 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "",
+        "name": "mandate_",
         "type": "tuple",
         "internalType": "struct VennorTypes.Mandate",
         "components": [
@@ -1658,6 +2031,76 @@ export const strategyVaultAbi = [
   },
   {
     "type": "function",
+    "name": "openConsentUntil",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint48",
+        "internalType": "uint48"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "openFlow",
+    "inputs": [
+      {
+        "name": "_flowId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "_expectedEpoch",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_sellToken0",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "_amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_signedLimitWad",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "priceWad_",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "openable",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "openable_",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "oracle",
     "inputs": [],
     "outputs": [
@@ -1674,17 +2117,17 @@ export const strategyVaultAbi = [
     "name": "paySettlement",
     "inputs": [
       {
-        "name": "to",
+        "name": "_to",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "amount0",
+        "name": "_amount0",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "amount1",
+        "name": "_amount1",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1737,7 +2180,7 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "",
+        "name": "poolKey_",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -1790,7 +2233,7 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "",
+        "name": "position_",
         "type": "tuple",
         "internalType": "struct VennorTypes.Position",
         "components": [
@@ -1833,12 +2276,12 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "before0",
+        "name": "before0_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "before1",
+        "name": "before1_",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1860,21 +2303,44 @@ export const strategyVaultAbi = [
   },
   {
     "type": "function",
-    "name": "sessionReference",
+    "name": "sessionFlow",
     "inputs": [],
     "outputs": [
       {
-        "name": "",
+        "name": "flowId_",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sold_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "",
+        "name": "bought_",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sessionReference",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "priceWad_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "referenceTick_",
         "type": "int24",
         "internalType": "int24"
       },
       {
-        "name": "",
+        "name": "updatedAt_",
         "type": "uint64",
         "internalType": "uint64"
       }
@@ -1886,7 +2352,7 @@ export const strategyVaultAbi = [
     "name": "setManagementPaused",
     "inputs": [
       {
-        "name": "paused",
+        "name": "_paused",
         "type": "bool",
         "internalType": "bool"
       }
@@ -1939,12 +2405,12 @@ export const strategyVaultAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "amount0",
+        "name": "amount0_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "amount1",
+        "name": "amount1_",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2022,14 +2488,14 @@ export const strategyVaultAbi = [
     "name": "unlockCallback",
     "inputs": [
       {
-        "name": "data",
+        "name": "_data",
         "type": "bytes",
         "internalType": "bytes"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "callbackData_",
         "type": "bytes",
         "internalType": "bytes"
       }
@@ -2082,6 +2548,74 @@ export const strategyVaultAbi = [
   },
   {
     "type": "event",
+    "name": "FlowClosed",
+    "inputs": [
+      {
+        "name": "flowId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sold",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "bought",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "lossQuote",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "FlowOpened",
+    "inputs": [
+      {
+        "name": "flowId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sellToken0",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "limitPriceWad",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "ManagementPauseChanged",
     "inputs": [
       {
@@ -2089,6 +2623,19 @@ export const strategyVaultAbi = [
         "type": "bool",
         "indexed": false,
         "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "OpenApproved",
+    "inputs": [
+      {
+        "name": "validUntil",
+        "type": "uint48",
+        "indexed": false,
+        "internalType": "uint48"
       }
     ],
     "anonymous": false
@@ -2393,6 +2940,11 @@ export const strategyVaultAbi = [
   },
   {
     "type": "error",
+    "name": "OpenNotApproved",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
   },
@@ -2449,17 +3001,30 @@ export const vennorHookAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "initializer_",
+        "name": "_initializer",
         "type": "address",
         "internalType": "address"
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "MAX_TICKS_PER_SECOND",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -3250,11 +3815,86 @@ export const vennorHookAbi = [
   },
   {
     "type": "function",
+    "name": "clearOrder",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "fill",
+    "inputs": [
+      {
+        "name": "_key",
+        "type": "tuple",
+        "internalType": "struct PoolKey",
+        "components": [
+          {
+            "name": "currency0",
+            "type": "address",
+            "internalType": "Currency"
+          },
+          {
+            "name": "currency1",
+            "type": "address",
+            "internalType": "Currency"
+          },
+          {
+            "name": "fee",
+            "type": "uint24",
+            "internalType": "uint24"
+          },
+          {
+            "name": "tickSpacing",
+            "type": "int24",
+            "internalType": "int24"
+          },
+          {
+            "name": "hooks",
+            "type": "address",
+            "internalType": "contract IHooks"
+          }
+        ]
+      },
+      {
+        "name": "_params",
+        "type": "tuple",
+        "internalType": "struct SwapParams",
+        "components": [
+          {
+            "name": "zeroForOne",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "amountSpecified",
+            "type": "int256",
+            "internalType": "int256"
+          },
+          {
+            "name": "sqrtPriceLimitX96",
+            "type": "uint160",
+            "internalType": "uint160"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "swapDelta_",
+        "type": "int256",
+        "internalType": "BeforeSwapDelta"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "getHookPermissions",
     "inputs": [],
     "outputs": [
       {
-        "name": "p",
+        "name": "permissions_",
         "type": "tuple",
         "internalType": "struct Hooks.Permissions",
         "components": [
@@ -3361,6 +4001,81 @@ export const vennorHookAbi = [
   },
   {
     "type": "function",
+    "name": "mark",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "tick_",
+        "type": "int24",
+        "internalType": "int24"
+      },
+      {
+        "name": "observedAt_",
+        "type": "uint48",
+        "internalType": "uint48"
+      },
+      {
+        "name": "blockNumber_",
+        "type": "uint48",
+        "internalType": "uint48"
+      },
+      {
+        "name": "tradingOpen_",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "openedAt",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "openedAt_",
+        "type": "uint48",
+        "internalType": "uint48"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "orders",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "active",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "sellToken0",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "limitPriceWad",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "poolManager",
     "inputs": [],
     "outputs": [
@@ -3374,10 +4089,56 @@ export const vennorHookAbi = [
   },
   {
     "type": "function",
+    "name": "postOrder",
+    "inputs": [
+      {
+        "name": "_sellToken0",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "_limitPriceWad",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "_deadline",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "read",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "priceWad_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "referenceTick_",
+        "type": "int24",
+        "internalType": "int24"
+      },
+      {
+        "name": "updatedAt_",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "registerVault",
     "inputs": [
       {
-        "name": "vault",
+        "name": "_vault",
         "type": "address",
         "internalType": "address"
       }
@@ -3429,14 +4190,14 @@ export const vennorHookAbi = [
     "name": "registeredVault",
     "inputs": [
       {
-        "name": "",
+        "name": "_vault",
         "type": "address",
         "internalType": "address"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "registered_",
         "type": "bool",
         "internalType": "bool"
       }
@@ -3464,8 +4225,109 @@ export const vennorHookAbi = [
     "stateMutability": "view"
   },
   {
+    "type": "function",
+    "name": "vaults",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "OrderCleared",
+    "inputs": [
+      {
+        "name": "vault",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "OrderFilled",
+    "inputs": [
+      {
+        "name": "vault",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "sold",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "bought",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "OrderPosted",
+    "inputs": [
+      {
+        "name": "vault",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "sellToken0",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      },
+      {
+        "name": "limitPriceWad",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "deadline",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
+      }
+    ],
+    "anonymous": false
+  },
+  {
     "type": "event",
     "name": "RegistryFinalized",
+    "inputs": [
+      {
+        "name": "poolId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "TradingOpened",
     "inputs": [
       {
         "name": "poolId",
@@ -3507,6 +4369,11 @@ export const vennorHookAbi = [
   },
   {
     "type": "error",
+    "name": "InvalidOrder",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "InvalidPool",
     "inputs": []
   },
@@ -3517,12 +4384,22 @@ export const vennorHookAbi = [
   },
   {
     "type": "error",
+    "name": "LiquidityExhausted",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "NotPoolManager",
     "inputs": []
   },
   {
     "type": "error",
     "name": "NotSelf",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PoolNotOpen",
     "inputs": []
   },
   {
@@ -3552,42 +4429,42 @@ export const vennorFactoryAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "manager_",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "currency0_",
+        "name": "_currency0",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "currency1_",
+        "name": "_currency1",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "oracle_",
+        "name": "_oracle",
         "type": "address",
         "internalType": "contract IReferenceOracle"
       },
       {
-        "name": "clearinghouseDeployer_",
+        "name": "_clearinghouseDeployer",
         "type": "address",
         "internalType": "contract ClearinghouseDeployer"
       },
       {
-        "name": "hookDeployer_",
+        "name": "_hookDeployer",
         "type": "address",
         "internalType": "contract HookDeployer"
       },
       {
-        "name": "vaultDeployer_",
+        "name": "_vaultDeployer",
         "type": "address",
         "internalType": "contract VaultDeployer"
       },
       {
-        "name": "buildId_",
+        "name": "_buildId",
         "type": "bytes32",
         "internalType": "bytes32"
       }
@@ -3625,9 +4502,9 @@ export const vennorFactoryAbi = [
     "name": "createPair",
     "inputs": [
       {
-        "name": "cfg",
+        "name": "_cfg",
         "type": "tuple",
-        "internalType": "struct VennorFactory.PairConfig",
+        "internalType": "struct VennorTypes.PairConfig",
         "components": [
           {
             "name": "manager",
@@ -3764,9 +4641,9 @@ export const vennorFactoryAbi = [
         ]
       },
       {
-        "name": "seeds",
+        "name": "_seeds",
         "type": "tuple[2]",
-        "internalType": "struct VennorFactory.Seed[2]",
+        "internalType": "struct VennorTypes.Seed[2]",
         "components": [
           {
             "name": "receiver",
@@ -3788,9 +4665,9 @@ export const vennorFactoryAbi = [
     ],
     "outputs": [
       {
-        "name": "deployment",
+        "name": "deployment_",
         "type": "tuple",
-        "internalType": "struct VennorFactory.Deployment",
+        "internalType": "struct VennorTypes.Deployment",
         "components": [
           {
             "name": "deploymentId",
@@ -3897,9 +4774,9 @@ export const vennorFactoryAbi = [
     "name": "predictPair",
     "inputs": [
       {
-        "name": "cfg",
+        "name": "_cfg",
         "type": "tuple",
-        "internalType": "struct VennorFactory.PairConfig",
+        "internalType": "struct VennorTypes.PairConfig",
         "components": [
           {
             "name": "manager",
@@ -4036,9 +4913,9 @@ export const vennorFactoryAbi = [
         ]
       },
       {
-        "name": "seeds",
+        "name": "_seeds",
         "type": "tuple[2]",
-        "internalType": "struct VennorFactory.Seed[2]",
+        "internalType": "struct VennorTypes.Seed[2]",
         "components": [
           {
             "name": "receiver",
@@ -4058,16 +4935,16 @@ export const vennorFactoryAbi = [
         ]
       },
       {
-        "name": "payer",
+        "name": "_payer",
         "type": "address",
         "internalType": "address"
       }
     ],
     "outputs": [
       {
-        "name": "deployment",
+        "name": "deployment_",
         "type": "tuple",
-        "internalType": "struct VennorFactory.Deployment",
+        "internalType": "struct VennorTypes.Deployment",
         "components": [
           {
             "name": "deploymentId",
@@ -4284,7 +5161,7 @@ export const clearinghouseDeployerAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "factory_",
+        "name": "_factory",
         "type": "address",
         "internalType": "address"
       }
@@ -4296,19 +5173,19 @@ export const clearinghouseDeployerAbi = [
     "name": "deploy",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "clearinghouse_",
         "type": "address",
         "internalType": "contract PairClearinghouse"
       }
@@ -4333,19 +5210,19 @@ export const clearinghouseDeployerAbi = [
     "name": "predict",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "predictedAddress_",
         "type": "address",
         "internalType": "address"
       }
@@ -4395,7 +5272,7 @@ export const vaultDeployerAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "factory_",
+        "name": "_factory",
         "type": "address",
         "internalType": "address"
       }
@@ -4407,17 +5284,17 @@ export const vaultDeployerAbi = [
     "name": "deploy",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "key",
+        "name": "_key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -4449,22 +5326,22 @@ export const vaultDeployerAbi = [
         ]
       },
       {
-        "name": "curator",
+        "name": "_curator",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "clearinghouse",
+        "name": "_clearinghouse",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "oracle",
+        "name": "_oracle",
         "type": "address",
         "internalType": "contract IReferenceOracle"
       },
       {
-        "name": "policy",
+        "name": "_policy",
         "type": "tuple",
         "internalType": "struct VennorTypes.Mandate",
         "components": [
@@ -4553,7 +5430,7 @@ export const vaultDeployerAbi = [
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "vault_",
         "type": "address",
         "internalType": "contract StrategyVault"
       }
@@ -4578,17 +5455,17 @@ export const vaultDeployerAbi = [
     "name": "predict",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       },
       {
-        "name": "key",
+        "name": "_key",
         "type": "tuple",
         "internalType": "struct PoolKey",
         "components": [
@@ -4620,22 +5497,22 @@ export const vaultDeployerAbi = [
         ]
       },
       {
-        "name": "curator",
+        "name": "_curator",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "clearinghouse",
+        "name": "_clearinghouse",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "oracle",
+        "name": "_oracle",
         "type": "address",
         "internalType": "contract IReferenceOracle"
       },
       {
-        "name": "policy",
+        "name": "_policy",
         "type": "tuple",
         "internalType": "struct VennorTypes.Mandate",
         "components": [
@@ -4724,7 +5601,7 @@ export const vaultDeployerAbi = [
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "predictedAddress_",
         "type": "address",
         "internalType": "address"
       }
@@ -4774,7 +5651,7 @@ export const hookDeployerAbi = [
     "type": "constructor",
     "inputs": [
       {
-        "name": "factory_",
+        "name": "_factory",
         "type": "address",
         "internalType": "address"
       }
@@ -4786,19 +5663,19 @@ export const hookDeployerAbi = [
     "name": "deploy",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "hook_",
         "type": "address",
         "internalType": "contract VennorHook"
       }
@@ -4823,19 +5700,19 @@ export const hookDeployerAbi = [
     "name": "predict",
     "inputs": [
       {
-        "name": "salt",
+        "name": "_salt",
         "type": "bytes32",
         "internalType": "bytes32"
       },
       {
-        "name": "manager",
+        "name": "_manager",
         "type": "address",
         "internalType": "contract IPoolManager"
       }
     ],
     "outputs": [
       {
-        "name": "",
+        "name": "predictedAddress_",
         "type": "address",
         "internalType": "address"
       }
@@ -4887,17 +5764,17 @@ export const referenceOracleAbi = [
     "inputs": [],
     "outputs": [
       {
-        "name": "priceWad",
+        "name": "priceWad_",
         "type": "uint256",
         "internalType": "uint256"
       },
       {
-        "name": "referenceTick",
+        "name": "referenceTick_",
         "type": "int24",
         "internalType": "int24"
       },
       {
-        "name": "updatedAt",
+        "name": "updatedAt_",
         "type": "uint64",
         "internalType": "uint64"
       }

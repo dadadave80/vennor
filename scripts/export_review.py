@@ -22,6 +22,8 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 WAD = 10**18
+FLOW = "flow-then-settle"
+SINGLE = {"standalone", FLOW}
 
 
 def esc(value: object) -> str:
@@ -88,11 +90,18 @@ def validate(data: dict) -> None:
         raise ValueError("Nonempty, uniquely identified execution scenarios are required")
     if data["schemaVersion"] == 2:
         required={"crossed","crossing-disabled","same-direction-enabled","same-direction-disabled","standalone"}
-        if not data.get("runId") or {s["id"] for s in scenarios} != required:
+        if not data.get("runId") or {s["id"] for s in scenarios} - {FLOW} != required:
             raise ValueError("Incomplete version 2 scenario set")
         for s in scenarios:
-            if s.get("runId") != data["runId"] or s.get("executionMode") != ("single" if s["id"]=="standalone" else "paired"):
+            if s.get("runId") != data["runId"] or s.get("executionMode") != ("single" if s["id"] in SINGLE else "paired"):
                 raise ValueError("Scenario identity mismatch")
+        flow = next((s for s in scenarios if s["id"] == FLOW), None)
+        if flow is not None:
+            for key in ("flowSellA", "flowBuyA", "flowLossAQuote"):
+                integer(flow.get(key), f"{FLOW}.{key}")
+            standalone = next(s for s in scenarios if s["id"] == "standalone")
+            if any(flow.get(k) != standalone.get(k) for k in ("openingStateDigest", "objectiveDigests", "priceWad")):
+                raise ValueError("Flow scenario does not share the standalone opening state and Intent")
     for scenario in scenarios:
         if not isinstance(scenario.get("success"), bool) or not isinstance(scenario.get("crossingEnabled"), bool):
             raise ValueError("Scenario execution and crossing flags must be booleans")
@@ -224,6 +233,33 @@ class Report:
           <p class="table-note">Difference = enabled − disabled. Group <code>{esc(enabled['comparisonGroup'])}</code>. Matching is the changed feature within the same batch structure.</p>
         </article>'''
 
+    def flow_panel(self, flow: dict, standalone: dict, number: int) -> str:
+        """The flow scenario against standalone: same opening state and Intent, part of the leg sold to public swaps first."""
+        sell = 0 if flow["sellToken0A"] else 1
+        metrics = [
+            ("Sold to public swaps by the resting order", int(flow["flowSellA"]), 0, sell),
+            ("Bought from public swaps", int(flow["flowBuyA"]), 0, 1 - sell),
+            ("Residual sent to the solver", int(flow["residualSellA"]), int(standalone["residualSellA"]), sell),
+            ("External reference notional", quote_notional(flow), quote_notional(standalone), 1),
+            ("Vault A charged cost", int(flow["vaults"][0]["chargedCostQuote"]), int(standalone["vaults"][0]["chargedCostQuote"]), 1),
+            ("Flow loss at the flow's price", int(flow["flowLossAQuote"]), 0, 1),
+        ]
+        rows = [f'<tr><th scope="row">{esc(label)}<span class="unit">{esc(self.assets[asset]["symbol"])}</span></th>'
+                f'<td>{esc(self.token(left, asset))}</td><td>{esc(self.token(right, asset))}</td>'
+                f'<td>{esc(self.token(left - right, asset, True))}</td></tr>' for label, left, right, asset in metrics]
+        gas = int(flow["gasUsed"]) - int(standalone["gasUsed"])
+        rows.append(f'<tr><th scope="row">Measured settlement call gas<span class="unit">gas units</span></th>'
+                    f'<td>{int(flow["gasUsed"]):,}</td><td>{int(standalone["gasUsed"]):,}</td>'
+                    f'<td>{esc(amount(gas, 0, True))}</td></tr>')
+        return f'''<article class="panel comparison" data-comparison="{number}">
+          <div class="section-kicker">Comparison {number:02d}</div><h3>Flow, then settlement</h3>
+          <p class="gas-note">The same signed Intent and opening state as independent execution. Its resting order filled public swaps first; the solver settled what was left.</p>
+          <div class="table-scroll" tabindex="0" aria-label="Flow comparison table">
+            <table><thead><tr><th scope="col">Metric</th><th scope="col">Flow</th><th scope="col">Standalone</th><th scope="col">Difference</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
+          </div>
+          <p class="table-note">Difference = flow − standalone. Gas covers the settlement call only; the opening and the filling swap are not included.</p>
+        </article>'''
+
     def vault(self, vault: dict) -> str:
         rows = []
         for index in (0, 1):
@@ -310,6 +346,9 @@ class Report:
             disabled = [s for s in members if not s["crossingEnabled"]]
             if len(enabled) == len(disabled) == 1:
                 comparisons.append(self.compare(enabled[0], disabled[0], len(comparisons) + 1))
+        by_id = {s["id"]: s for s in data["scenarios"]}
+        if data["schemaVersion"] == 2 and FLOW in by_id and "standalone" in by_id:
+            comparisons.append(self.flow_panel(by_id[FLOW], by_id["standalone"], len(comparisons) + 1))
         gate_counts = Counter(gate.get("status", "pending") for gate in data["gates"])
         generated = datetime.fromisoformat(data["generatedAt"]).strftime("%d %B %Y · %H:%M UTC")
         stats = [
@@ -439,13 +478,74 @@ def load_manifest(path: Path) -> tuple[str, dict]:
     data = json.loads(raw, object_pairs_hook=unique_keys)
     validate(data)
     if data["schemaVersion"] == 2:
-        if __package__:
-            from .assemble_evidence import assemble
+        run_dir = path.resolve().parent
+        if FLOW in {s["id"] for s in data["scenarios"]}:
+            if __package__:
+                from .assemble_evidence import assemble
+            else:
+                from assemble_evidence import assemble
+            recomputed = assemble(run_dir)
         else:
-            from assemble_evidence import assemble
-        if json.dumps(assemble(path.resolve().parent), sort_keys=True) != json.dumps(data, sort_keys=True):
+            recomputed = assemble_pre_flow(run_dir, data)
+        if json.dumps(recomputed, sort_keys=True) != json.dumps(data, sort_keys=True):
             raise ValueError("Manifest differs from recomputed run evidence")
     return raw, data
+
+
+# The evidence scripts a run's own assembler needs, read back from the run's source revision.
+PRE_FLOW_SCRIPTS = (
+    "scripts/assemble_evidence.py",
+    "scripts/invariant_evidence.py",
+    "sdk/scripts/verify-benchmark-logs.ts",
+    "sdk/src",
+    "sdk/package.json",
+)
+
+
+def assemble_pre_flow(run_dir: Path, data: dict) -> dict:
+    """Recompute a run that declares no flow scenario with the evidence scripts that run recorded.
+
+    The scripts come from git at the run's source revision, and each one must hash to the value in
+    the run's own source-before.json. A run whose recorded tree already has the flow benchmark must
+    declare the flow scenario, so a new run cannot drop it.
+    """
+    import subprocess
+    import sys
+
+    before = json.loads((run_dir / "source-before.json").read_text())
+    files = before["files"]
+    if "test/FlowBenchmark.t.sol" in files:
+        raise ValueError("A run whose source has the flow benchmark must include the flow scenario")
+    revision = data["sourceRevision"]
+    if data["sourceDirty"] is not False or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("A run without the flow scenario needs a clean recorded source revision")
+    with tempfile.TemporaryDirectory(prefix="vennor-run-scripts-") as temp:
+        tree = Path(temp)
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", revision, *PRE_FLOW_SCRIPTS], capture_output=True)
+        if archive.returncode != 0:
+            raise ValueError("The run's evidence scripts are not readable at its source revision " + revision)
+        subprocess.run(["tar", "-x", "-C", str(tree)], input=archive.stdout, check=True)
+        extracted = [p for p in tree.rglob("*") if p.is_file()]
+        for name in ("scripts/assemble_evidence.py", "scripts/invariant_evidence.py", "sdk/scripts/verify-benchmark-logs.ts"):
+            if name not in files or not (tree / name).is_file():
+                raise ValueError(f"Run source does not record its evidence script: {name}")
+        for p in extracted:
+            name = p.relative_to(tree).as_posix()
+            if files.get(name) != hashlib.sha256(p.read_bytes()).hexdigest():
+                raise ValueError(f"Evidence script differs from the run's recorded source: {name}")
+        (tree / "sdk/node_modules").symlink_to(ROOT / "sdk/node_modules")
+        code = (
+            "import json, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+            "from assemble_evidence import assemble; print(json.dumps(assemble(Path(sys.argv[2]))))"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", code, str(tree / "scripts"), str(run_dir)],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            raise ValueError("The run's own assembler rejected it: " + proc.stderr.strip()[-1000:])
+        return json.loads(proc.stdout)
 
 
 def write_atomic(path: Path, content: bytes) -> None:

@@ -1,0 +1,24 @@
+{
+  "schema": "vennor.overlap-tape.v1",
+  "origin": "synthetic",
+  "observedThroughUtc": "2026-11-01T10:05:00Z",
+  "chainId": "31337",
+  "poolId": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "vault": "Alder",
+  "base": "WETH",
+  "quote": "USDC",
+  "requests": [
+    {
+      "id": "A-01", "side": "sell", "sizeWeth": "0.8", "limitUsdcPerWeth": "1998",
+      "readyAtUtc": "2026-11-01T10:00:00Z", "expiresAtUtc": "2026-11-01T10:01:00Z", "maxWaitSeconds": 30
+    },
+    {
+      "id": "A-02", "side": "buy", "sizeWeth": "0.6", "limitUsdcPerWeth": "1960",
+      "readyAtUtc": "2026-11-01T10:02:00Z", "expiresAtUtc": "2026-11-01T10:02:20Z"
+    },
+    {
+      "id": "A-03", "side": "sell", "sizeWeth": "0.3", "limitUsdcPerWeth": "1990",
+      "readyAtUtc": "2026-11-01T10:04:00Z", "expiresAtUtc": "2026-11-01T10:04:30Z"
+    }
+  ]
+}

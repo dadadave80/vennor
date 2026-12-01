@@ -30,13 +30,13 @@ export function managerFixture(id: "inventory-target" | "recenter" = "inventory-
   const snapshot: VaultSnapshot = {
     market: {
       block: { chainId: "31337", number: "10", hash: hashRecord("test block"), timestamp: String(now) },
-      poolId: "0x661275d05997a01f973a8036994a49de65fad2f6d13cfa6ae62a8623c04f5731",
+      poolId: "0x667a4a54c760606d6a8c32341255f11c28ea437bcc715057d5fa9afd543a17a9",
       clearinghouse: addr(3),
       currency0: { address: addr(1), decimals: 18 },
       currency1: { address: addr(2), decimals: 6 },
       staticFee: 3000,
       tickSpacing: 60,
-      hook: addr(0x2a00),
+      hook: addr(0x2ac8),
       oracle: addr(4),
       priceWad: "2000000000",
       referenceTick: -200312,

@@ -3,7 +3,9 @@ import {
   type BlockRef,
   type DecisionRecord,
   encodePolicyHash,
+  flowIntentTypedData,
   type Hash,
+  hashFlowIntent,
   hashIntent,
   type Intent,
   type IntentDomain,
@@ -13,7 +15,7 @@ import {
   type UInt,
   validateDecisionRecord,
 } from "@vennor/sdk";
-import type { Hex } from "viem";
+import { type Hex, zeroHash } from "viem";
 import { hashRecord } from "./hash";
 import { decide, type StrategyConfig, validateStrategyConfig, type VaultSnapshot } from "./manager";
 import type { AgentStore } from "./store";
@@ -32,16 +34,23 @@ export interface OperatorGrant {
   revoked: boolean;
 }
 
+/** `Intent` settles through `execute`/`executeSingle`; `FlowIntent` rests the same struct through `openFlow`. */
+export type PrimaryType = "Intent" | "FlowIntent";
+
 /** Implementations read an operator-controlled approval record and its current revocation state. */
 export interface AuthoritySource {
-  resolve(decision: DecisionRecord): Promise<{ config: StrategyConfig; grant: OperatorGrant } | null>;
+  resolve(
+    decision: DecisionRecord,
+    primaryType?: PrimaryType,
+  ): Promise<{ config: StrategyConfig; grant: OperatorGrant } | null>;
 }
 export interface CustodyRequest {
   authorizationId: string;
   grantId: string;
   curator: Address;
   digest: Hash;
-  typedData: ReturnType<typeof intentTypedData>;
+  primaryType: PrimaryType;
+  typedData: ReturnType<typeof intentTypedData> | ReturnType<typeof flowIntentTypedData>;
 }
 export interface Custody {
   sign(request: CustodyRequest): Promise<Hex>;
@@ -61,12 +70,29 @@ export interface PreflightOutcome {
 }
 
 export interface SignerChain {
-  /** Read from the latest verified deployment, with snapshot, digest and used bit pinned to one block. */
+  /** Read from the latest verified deployment, with snapshot, digest, used bit and the vault's flow pinned to one
+   * block. `onchainDigest` is the clearinghouse's digest for `primaryType`. `openedAt` is the second trading
+   * opened, or null where the hook does not expose it. */
   read(
     intent: Intent,
-  ): Promise<{ snapshot: VaultSnapshot; onchainDigest: Hash; nonceUsed: boolean; spotTick: number }>;
+    primaryType?: PrimaryType,
+  ): Promise<{
+    snapshot: VaultSnapshot;
+    onchainDigest: Hash;
+    nonceUsed: boolean;
+    spotTick: number;
+    flow?: { open: boolean; id: Hash };
+    openedAt?: bigint | null;
+  }>;
   /** Model a complete standalone execution at minimum gross output and maximum explicit fee. */
   preflight(intent: Intent, snapshot: VaultSnapshot): Promise<PreflightOutcome>;
+  /** Run the vault's side of `openFlow` at the snapshot block as the clearinghouse calls it; returns its price. */
+  preflightFlow?(intent: Intent, snapshot: VaultSnapshot): Promise<{ blockHash: Hash; priceWad: UInt }>;
+  /** Simulate `clearinghouse.openFlow` with the curator's FlowIntent signature at the latest verified block. */
+  simulateOpenFlow?(
+    intent: Intent,
+    signature: Hex,
+  ): Promise<{ ok: true; flowId: Hash } | { ok: false; reason: string }>;
   verifySignature(curator: Address, digest: Hash, signature: Hex, block: BlockRef): Promise<boolean>;
 }
 
@@ -94,6 +120,7 @@ function checkPolicy(
   config: StrategyConfig,
   spot: number,
   now: bigint,
+  resuming = false,
 ) {
   const { market, policy } = snapshot;
   const blockTime = BigInt(market.block.timestamp);
@@ -136,10 +163,11 @@ function checkPolicy(
       cap <= BigInt(config.maxActionCostQuote) && fee <= cap && fee <= BigInt(config.maxExplicitFeeQuote),
     "spending authority exceeded",
   );
+  // Fills have already moved part of a resumed leg; the clearinghouse settles only what flow left.
   check(
     BigInt(intent.minLiquidity) >= BigInt(config.minLiquidity) &&
-      BigInt(intent.sellAmount) <=
-        BigInt(intent.sellToken0 ? snapshot.assets.token0 : snapshot.assets.token1),
+      (resuming || BigInt(intent.sellAmount) <=
+          BigInt(intent.sellToken0 ? snapshot.assets.token0 : snapshot.assets.token1)),
     "insufficient inventory or liquidity bound",
   );
 }
@@ -204,18 +232,24 @@ function checkOutcome(snapshot: VaultSnapshot, intent: Intent, digest: Hash, out
 }
 
 export interface SignerBoundary {
-  authorize(decision: DecisionRecord, snapshot: VaultSnapshot): Promise<{
+  authorize(decision: DecisionRecord, snapshot: VaultSnapshot, primaryType?: PrimaryType): Promise<{
     digest: Hash;
     signature: Hex;
     authorizationId: string;
+    primaryType: PrimaryType;
   }>;
 }
 
 export class BoundedSigner implements SignerBoundary {
   constructor(private readonly services: SignerServices) {}
 
-  async authorize(submitted: DecisionRecord, suppliedSnapshot: VaultSnapshot) {
+  /**
+   * `Intent` signs a fresh settlement, or, for a decision already signed as `FlowIntent`, the resume of its flow
+   * while that flow is open on chain (spec 3.3). `FlowIntent` rests the decision's order; the route is fixed then.
+   */
+  async authorize(submitted: DecisionRecord, suppliedSnapshot: VaultSnapshot, primaryType: PrimaryType = "Intent") {
     const { chain, authority, store, custody } = this.services;
+    check(primaryType === "Intent" || primaryType === "FlowIntent", "unknown primary type");
     const submittedHash = hashRecord(submitted);
     const snapshotHash = hashRecord(suppliedSnapshot);
     const decision = structuredClone(submitted);
@@ -242,21 +276,33 @@ export class BoundedSigner implements SignerBoundary {
       chainId: BigInt(market.block.chainId),
       verifyingContract: market.clearinghouse,
     };
-    const typedData = intentTypedData(intent, domain);
-    const digest = hashIntent(intent, domain);
+    const resting = primaryType === "FlowIntent";
+    const typedData = resting ? flowIntentTypedData(intent, domain) : intentTypedData(intent, domain);
+    const intentDigest = hashIntent(intent, domain), flowId = hashFlowIntent(intent, domain);
+    const digest = resting ? flowId : intentDigest;
 
     const recheck = async () => {
-      const [live, approval] = await Promise.all([chain.read(intent), authority.resolve(decision)]);
+      const [read, approval] = await Promise.all([
+        chain.read(intent, primaryType),
+        authority.resolve(decision, primaryType),
+      ]);
+      // The outside price is operator input, not chain state: the live read carries the one the decision used.
+      const live = snapshot.outside ? { ...read, snapshot: { ...read.snapshot, outside: snapshot.outside } } : read;
       const now = await (this.services.nowSeconds?.() ?? BigInt(Math.floor(Date.now() / 1000)));
+      const flow = live.flow ?? { open: false, id: zeroHash };
+      // The nonce was spent by this intent's openFlow and its flow still rests: only a resume can settle it.
+      const resuming = !resting && live.nonceUsed === true && flow.open === true && same(flow.id, flowId);
       check(
-        approval && live.nonceUsed === false && same(live.onchainDigest, digest) &&
+        approval && (live.nonceUsed === false || resuming) && same(live.onchainDigest, digest) &&
           hashRecord(live.snapshot) === snapshotHash,
         "stale snapshot, used nonce or missing approval",
       );
+      check(flow.open === false || resuming, "another flow is open on the vault");
       const config = validateStrategyConfig(approval.config);
+      // A resume answers chain state that moved since the decision; the decision is the one stored as FlowIntent.
       check(
         config.ok && same(config.value.configHash, decision.configHash) &&
-          hashRecord(decide(live.snapshot, config.value, intent.nonce)) === submittedHash,
+          (resuming || hashRecord(decide(live.snapshot, config.value, intent.nonce)) === submittedHash),
         "approved strategy decision mismatch",
       );
       const grant = approval.grant;
@@ -271,13 +317,35 @@ export class BoundedSigner implements SignerBoundary {
           BigInt(intent.deadline) <= BigInt(grant.expiresAt),
         "grant invalid, expired or revoked",
       );
-      checkPolicy(live.snapshot, intent, config.value, live.spotTick, now);
-      return { fingerprint: hashRecord(grant), id: grant.id };
+      checkPolicy(live.snapshot, intent, config.value, live.spotTick, now, resuming);
+      const pinned = live.snapshot.market;
+      if (resting && same(pinned.oracle, pinned.hook) && live.openedAt !== undefined && live.openedAt !== null) {
+        check(BigInt(intent.validAfter) > live.openedAt, "flow intent valid before the pool's opening");
+      }
+      return { fingerprint: hashRecord({ grant, resuming }), id: grant.id, resuming };
     };
     const approval = await recheck();
-    checkOutcome(snapshot, intent, digest, await chain.preflight(intent, snapshot));
+    // The native preview models a fresh execution, so a resume relies on the router's settlement simulation.
+    if (!approval.resuming) checkOutcome(snapshot, intent, intentDigest, await chain.preflight(intent, snapshot));
+    if (resting) {
+      check(chain.preflightFlow && chain.simulateOpenFlow, "flow preflight unavailable");
+      const opened = await chain.preflightFlow(intent, snapshot);
+      check(
+        same(opened.blockHash, market.block.hash) && isUint(opened.priceWad) &&
+          BigInt(intent.minPriceWad) <= BigInt(opened.priceWad) &&
+          BigInt(opened.priceWad) <= BigInt(intent.maxPriceWad),
+        "flow open preflight",
+      );
+    }
     check((await recheck()).fingerprint === approval.fingerprint, "approval changed before custody");
-    const reservation = store.beginAuthorization(decision, decision.configHash, digest, snapshot.curator);
+    const reservation = store.beginAuthorization(
+      decision,
+      decision.configHash,
+      digest,
+      snapshot.curator,
+      primaryType,
+      approval.resuming ? flowId : undefined,
+    );
     const { authorizationId } = reservation;
     try {
       let signature: Hex;
@@ -288,6 +356,7 @@ export class BoundedSigner implements SignerBoundary {
           grantId: approval.id,
           curator: snapshot.curator,
           digest,
+          primaryType,
           typedData,
         });
       }
@@ -297,8 +366,15 @@ export class BoundedSigner implements SignerBoundary {
         "curator signature verification failed",
       );
       check((await recheck()).fingerprint === approval.fingerprint, "approval changed before release");
+      if (resting) {
+        const simulated = await chain.simulateOpenFlow!(intent, signature);
+        check(
+          simulated.ok && same(simulated.flowId, flowId),
+          "flow open simulation failed: " + (simulated.ok ? "flow id" : simulated.reason),
+        );
+      }
       if (reservation.kind === "sign") store.completeAuthorization(authorizationId, signature);
-      return { digest, signature, authorizationId };
+      return { digest, signature, authorizationId, primaryType };
     } catch (error) {
       if (reservation.kind === "sign") store.markUncertain(authorizationId);
       throw error;

@@ -3,7 +3,6 @@ pragma solidity ^0.8.26;
 
 import {NativeFixture} from "test/helpers/NativeFixture.sol";
 import {PoolDonateTest} from "v4-core/src/test/PoolDonateTest.sol";
-import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 
@@ -41,11 +40,11 @@ contract VennorReferenceSequenceTest is NativeFixture {
     function manage(uint256 nonce, uint256 fee) private {
         vm.warp(vm.getBlockTimestamp() + policy.minRebalanceInterval);
         refFeed.set(QUOTE, currentTick, uint64(vm.getBlockTimestamp()));
-        PairClearinghouse.Intent memory a = intent(true, true, 0, 0);
+        VennorTypes.Intent memory a = intent(true, true, 0, 0);
         a.nonce = nonce;
         a.lower = policy.initialLower;
         a.upper = policy.initialUpper;
-        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(0, fee));
+        clearing.executeSingle(a, sign(a, MANAGER_KEY_1), VennorTypes.SingleFillPlan(0, fee));
     }
 
     function withdraw(string memory step, address holder) private {

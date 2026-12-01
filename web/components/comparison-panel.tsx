@@ -214,7 +214,7 @@ export function ComparisonPanel({ evidence }: { evidence: Evidence | null }) {
                 {!comparison.comparable && (
                   <ul>{comparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
                 )}
-                <div className="table-scroll">
+                <div className="table-scroll" role="region" aria-label="Execution comparison table" tabIndex={0}>
                   <table className="comparison-table">
                     <thead>
                       <tr>

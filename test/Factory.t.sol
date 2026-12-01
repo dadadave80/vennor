@@ -15,7 +15,7 @@ import {VennorHook, VENNOR_HOOK_FLAGS} from "src/VennorHook.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
 import {ClearinghouseDeployer} from "src/deploy/ClearinghouseDeployer.sol";
 import {HookDeployer} from "src/deploy/HookDeployer.sol";
 import {VaultDeployer} from "src/deploy/VaultDeployer.sol";
@@ -27,6 +27,7 @@ contract FactoryTest is BaseTest {
     using StateLibrary for IPoolManager;
 
     bytes32 constant BUILD_ID = keccak256("Vennor factory fixture");
+    uint24 constant CAP_DIVISOR = 100;
     IPoolManager core;
     NativeTestToken coin0;
     NativeTestToken coin1;
@@ -35,9 +36,9 @@ contract FactoryTest is BaseTest {
     HookDeployer hookDeployer;
     VaultDeployer vaultDeployer;
     VennorFactory factory;
-    VennorFactory.PairConfig cfg;
-    VennorFactory.Seed[2] seeds;
-    VennorFactory.Deployment prediction;
+    VennorTypes.PairConfig cfg;
+    VennorTypes.Seed[2] seeds;
+    VennorTypes.Deployment prediction;
 
     function setUp() public {
         vm.warp(1_800_000_000);
@@ -81,8 +82,8 @@ contract FactoryTest is BaseTest {
         );
         cfg.mandates[1] = cfg.mandates[0];
         cfg.mandates[1].sessionBudgetQuote = 2 ether;
-        seeds[0] = VennorFactory.Seed(address(0x111), 10 ether, 12 ether);
-        seeds[1] = VennorFactory.Seed(address(0x222), 24 ether, 20 ether);
+        seeds[0] = VennorTypes.Seed(address(0x111), 10 ether, 12 ether);
+        seeds[1] = VennorTypes.Seed(address(0x222), 24 ether, 20 ether);
         cfg.salt = mineSalt(cfg, seeds);
         prediction = factory.predictPair(cfg, seeds, address(this));
         coin0.mint(address(this), 100 ether);
@@ -97,7 +98,7 @@ contract FactoryTest is BaseTest {
         );
     }
 
-    function mineSalt(VennorFactory.PairConfig memory config, VennorFactory.Seed[2] memory seed)
+    function mineSalt(VennorTypes.PairConfig memory config, VennorTypes.Seed[2] memory seed)
         private
         view
         returns (bytes32)
@@ -128,8 +129,8 @@ contract FactoryTest is BaseTest {
     }
 
     function test_predictionMatchesComponentsRegistryPoolAndReceivers() public {
-        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
-        VennorFactory.Deployment memory p = prediction;
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
+        VennorTypes.Deployment memory p = prediction;
         assertEq(keccak256(abi.encode(d)), keccak256(abi.encode(p)));
         assertEq(
             d.deploymentId,
@@ -280,13 +281,71 @@ contract FactoryTest is BaseTest {
         assertEq(coin0.balanceOf(address(this)), 100 ether);
     }
 
+    function test_zeroOracleWiresTheHookIntoBothVaults() public {
+        cfg.oracle = IReferenceOracle(address(0));
+        cfg.mandates[0].maxSpotDeviation = int24(uint24(cfg.fee / CAP_DIVISOR)) - 1;
+        cfg.mandates[1].maxSpotDeviation = cfg.mandates[0].maxSpotDeviation;
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorTypes.Deployment memory p = factory.predictPair(cfg, seeds, address(this));
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(keccak256(abi.encode(d)), keccak256(abi.encode(p)));
+        VennorHook hook = VennorHook(d.hook);
+        assertEq(hook.registeredOracle(), d.hook);
+        assertEq(hook.vaultCount(), 2);
+        assertTrue(hook.isSealed());
+        for (uint256 i; i < 2; ++i) {
+            assertEq(StrategyVault(d.vaults[i]).oracle(), d.hook);
+            assertTrue(hook.registeredVault(d.vaults[i]));
+        }
+        assertEq(address(factory.oracle()), address(oracle), "the factory's own oracle is untouched");
+    }
+
+    /// @dev Amendment 3.1: on a hook-referenced pair neither mandate may let a rebalance install
+    /// further from the reference than the displacement cap, fee / CAP_DIVISOR - 1 ticks.
+    function test_hookReferencedPairCapsTheSpotDeviation() public {
+        cfg.oracle = IReferenceOracle(address(0));
+        int24 cap = int24(uint24(cfg.fee / CAP_DIVISOR)) - 1;
+        for (uint256 i; i < 2; ++i) {
+            cfg.mandates[i].maxSpotDeviation = cap + 1;
+            vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
+            factory.predictPair(cfg, seeds, address(this));
+            rejectConfig();
+            cfg.mandates[i].maxSpotDeviation = cap;
+        }
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(StrategyVault(d.vaults[0]).mandate().maxSpotDeviation, cap);
+        assertEq(StrategyVault(d.vaults[1]).mandate().maxSpotDeviation, cap);
+        assertEq(StrategyVault(d.vaults[0]).oracle(), d.hook);
+    }
+
+    /// @dev On an external-oracle pair maxSpotDeviation keeps its meaning and is not capped.
+    function test_externalOraclePairIsNotCapped() public {
+        cfg.mandates[0].maxSpotDeviation = 600;
+        cfg.mandates[1].maxSpotDeviation = 600;
+        cfg.salt = mineSalt(cfg, seeds);
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
+        assertEq(StrategyVault(d.vaults[0]).mandate().maxSpotDeviation, 600);
+        assertEq(StrategyVault(d.vaults[1]).mandate().maxSpotDeviation, 600);
+        assertEq(StrategyVault(d.vaults[1]).oracle(), address(oracle));
+    }
+
+    function test_foreignOracleRejected() public {
+        cfg.oracle = IReferenceOracle(address(core));
+        rejectConfig();
+        cfg.oracle = IReferenceOracle(address(new NativeTestOracle()));
+        rejectConfig();
+        vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
+        factory.predictPair(cfg, seeds, address(this));
+    }
+
     function rejectConfig() private {
         vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
         factory.createPair(cfg, seeds);
     }
 
     function test_invalidSeedAndHookBits() public {
-        VennorFactory.Seed[2] memory invalid = seeds;
+        VennorTypes.Seed[2] memory invalid = seeds;
         invalid[1].receiver = address(0);
         vm.expectRevert(VennorFactory.InvalidConfiguration.selector);
         factory.createPair(cfg, invalid);
@@ -305,10 +364,10 @@ contract FactoryTest is BaseTest {
     function test_predictionBindsConfigurationPayerAndBothSeeds() public view {
         bytes32 id = prediction.deploymentId;
         assertNotEq(factory.predictPair(cfg, seeds, address(0x123)).deploymentId, id);
-        VennorFactory.PairConfig memory changed = cfg;
+        VennorTypes.PairConfig memory changed = cfg;
         changed.mandates[1].maxIdleBps++;
         assertNotEq(factory.predictPair(changed, seeds, address(this)).deploymentId, id);
-        VennorFactory.Seed[2] memory different = seeds;
+        VennorTypes.Seed[2] memory different = seeds;
         different[0].amount0++;
         assertNotEq(factory.predictPair(cfg, different, address(this)).deploymentId, id);
         different = seeds;
@@ -389,7 +448,7 @@ contract FactoryTest is BaseTest {
     }
 
     function test_deployedCodeAndFullInitcodeFitOrdinaryEVM() public {
-        VennorFactory.Deployment memory d = factory.createPair(cfg, seeds);
+        VennorTypes.Deployment memory d = factory.createPair(cfg, seeds);
         assertSize(address(factory), "VennorFactory.sol:VennorFactory", factoryArguments());
         bytes memory helperArgs = abi.encode(factory);
         assertSize(address(clearingDeployer), "ClearinghouseDeployer.sol:ClearinghouseDeployer", helperArgs);

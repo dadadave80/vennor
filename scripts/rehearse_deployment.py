@@ -61,7 +61,7 @@ def source_files(lifecycle=False):
         files.update(ROOT.glob("sdk/src/**/*.ts"))
         files.update(ROOT / name for name in (
             "agents/scripts/capture-lifecycle.ts", "agents/scripts/local-context.ts",
-            "agents/scripts/rehearse-rfq.ts", "agents/scripts/export-preflight.py",
+            "agents/scripts/rehearse-rfq.ts", "agents/scripts/rehearse-flow.ts", "agents/scripts/export-preflight.py",
             "agents/fixtures/local-rfq.ts", "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
             "scripts/resolve-forge.sh", "scripts/evidence_run.py", "scripts/export_sdk_abi.py",
             "script/AgentPreflight.sol", "package.json", "agents/package.json", "sdk/package.json",
@@ -99,7 +99,9 @@ def lifecycle_provenance(binaries):
             "pythonVersion": sys.version}
 
 
-def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compiler=None):
+def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compiler=None, reference="external"):
+    hook_reference = reference == "hook"
+
     def rpc(method, *params):
         payload = json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params)).encode()
         req = Request(url, data=payload, headers={"Content-Type": "application/json"})
@@ -242,7 +244,8 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
             120,
             3600,
             1200,
-            600,
+            # A pair referenced by its hook allows at most fee / 100 - 1 ticks of spot deviation (29 at 0.30%).
+            29 if hook_reference else 600,
             60,
             3600,
             now + 600,
@@ -256,7 +259,9 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         )
     ] * 2
     seeds = [(accounts[i], 20 * 10**18, 40_000 * 10**6) for i in (3, 4)]
-    config = (*addresses, 3000, 60, sqrt_price, accounts[1:3], policies)
+    # A zero pair oracle selects the hook as reference; the factory keeps its constructor oracle.
+    pair_oracle = "0x" + "0" * 40 if hook_reference else oracle
+    config = (manager, t0, t1, pair_oracle, 3000, 60, sqrt_price, accounts[1:3], policies)
 
     factory_before = [read(token, "balanceOf(address)(uint256)", factory) for token in (t0, t1)]
     runtime = artifact("VennorFactory")["deployedBytecode"]
@@ -306,7 +311,8 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     )
     getter = next(item for item in artifact("VennorHook")["abi"] if item.get("name") == "getHookPermissions")
     fields = getter["outputs"][0]["components"]
-    expected = [field["name"] in {"beforeInitialize", "beforeAddLiquidity", "beforeRemoveLiquidity"} for field in fields]
+    enabled = {"beforeInitialize", "beforeAddLiquidity", "beforeRemoveLiquidity", "beforeSwap", "afterSwap", "beforeSwapReturnDelta"}
+    expected = [field["name"] in enabled for field in fields]
     signature = "getHookPermissions()((" + ",".join(field["type"] for field in fields) + "))"
     check(read(hook, signature) == expected, "reported hook permissions")
     mask = int("".join("1" if flag else "0" for flag in expected), 2)
@@ -421,9 +427,20 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
     sources = source_files(lifecycle is not None)
     if lifecycle is not None:
         check(sources == lifecycle["sources"], "source inputs changed during deployment")
+    reference_oracle = hook if hook_reference else oracle
+    for vault in vaults:
+        check(read(vault, "oracle()(address)").lower() == reference_oracle.lower(), "vault reference oracle")
     manifest = dict(
-        environment="ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle",
-        trust="Direct contracts. Fixture token decimals, minting and oracle observations are unrestricted test controls.",
+        environment=(
+            "ephemeral local Anvil, canonical PoolManager, controlled tokens, pair referenced by its hook"
+            if hook_reference else "ephemeral local Anvil, canonical PoolManager, controlled tokens and oracle"
+        ),
+        trust=(
+            "Direct contracts. Fixture token decimals and minting are unrestricted test controls. The pair's reference "
+            "is its own hook; the factory's constructor oracle is a deployed test control the pair does not read."
+            if hook_reference else
+            "Direct contracts. Fixture token decimals, minting and oracle observations are unrestricted test controls."
+        ),
         chainId=chain,
         payer=payer,
         factory=factory,
@@ -434,8 +451,9 @@ def rehearse(url, forge, cast, output, broadcast_dir, *, lifecycle=None, compile
         decimals=decimals,
         factoryBalancesBefore=factory_before,
         factoryBalancesAfter=factory_after,
-        oracle=oracle,
-        oracleObservation=read(oracle, "read()(uint256,int24,uint64)"),
+        oracle=reference_oracle,
+        factoryOracle=oracle,
+        oracleObservation=read(reference_oracle, "read()(uint256,int24,uint64)"),
         buildId=build,
         helpers=dict(zip(HELPERS, helper_addresses)),
         buildCreationCodeHashes=artifacts,
@@ -484,7 +502,11 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "deployments/31337/seeded-pair.json")
     parser.add_argument("--sdk-check", action="store_true", help="Verify the generated manifest with the Bun SDK before stopping Anvil")
     parser.add_argument("--agents-check", action="store_true", help="Run the bounded manager and curator signing rehearsal on this local Anvil")
+    parser.add_argument("--buyback-check", action="store_true", help="Compare a funded treasury offer with a local fallback desk and settle the revised buyback")
     parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
+    parser.add_argument("--reference", choices=("external", "hook"), default="external", help="Price reference of the seeded pair: the test oracle, or the pair's own hook")
+    parser.add_argument("--flow-check", action="store_true", help="Rest, fill, resume and close flows with the agents on a hook-referenced pair")
+    parser.add_argument("--flow-output", type=Path, default=ROOT / "evidence/flow-rehearsal.json", help="Where --flow-check writes its record")
     parser.add_argument("--index-check", action="store_true", help="Verify indexed receipts and a same-block exit on local Anvil")
     parser.add_argument("--workspace-check", action="store_true", help="Exercise connected LP and curator workflows on fresh local snapshots")
     parser.add_argument("--lifecycle-check", action="store_true", help="Record seed, activation, settlement and both full exits on an isolated local chain")
@@ -495,6 +517,12 @@ def main():
             parser.error("--lifecycle-check requires the fresh seeded state; run other agent rehearsals separately")
         if args.output.resolve() == (ROOT / "deployments/31337/seeded-pair.json").resolve():
             parser.error("Choose a separate --output directory for the lifecycle evidence")
+    if args.reference == "hook" and args.output.resolve() == (ROOT / "deployments/31337/seeded-pair.json").resolve():
+        parser.error("--reference hook needs its own --output; the default manifest is the external-oracle pair")
+    if args.flow_check and args.reference != "hook":
+        parser.error("--flow-check runs on a hook-referenced pair; add --reference hook")
+    if args.flow_check and args.lifecycle_check:
+        parser.error("--lifecycle-check requires the fresh seeded state; run the flow rehearsal separately")
     check_rfq = args.rfq_check or args.index_check
     forge = run(["bash", "scripts/resolve-forge.sh"])
     cast = os.environ.get("VENNOR_CAST") or shutil.which("cast")
@@ -551,11 +579,32 @@ def main():
                 cast,
                 args.output,
                 Path(tmp) / "broadcast",
-                lifecycle=lifecycle, compiler=compiler,
+                lifecycle=lifecycle, compiler=compiler, reference=args.reference,
             )
             if args.sdk_check:
                 print(run(["bun", "sdk/scripts/verify-local.ts", f"http://127.0.0.1:{port}", str(args.output.resolve())]))
             rpc_url = f"http://127.0.0.1:{port}"
+            if args.buyback_check:
+                isolate = args.workspace_check or args.agents_check or check_rfq or args.lifecycle_check
+                if isolate:
+                    checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
+                print(run(["bun", "agents/scripts/rehearse-buyback.ts", rpc_url, str(args.output.resolve())]))
+                if isolate:
+                    check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "restore seeded state after buyback rehearsal")
+            if args.flow_check:
+                isolate = args.workspace_check or args.agents_check or check_rfq
+                if isolate:
+                    checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
+                args.flow_output.parent.mkdir(parents=True, exist_ok=True)
+                print(run(["bun", "agents/scripts/rehearse-flow.ts", rpc_url, str(args.output.resolve()), str(args.flow_output.resolve())]))
+                record = json.loads(args.flow_output.read_text())
+                settled = record["first"]["settlement"]
+                check(record["referenceSource"] == "hook", "flow rehearsal did not run on the hook reference")
+                check(int(settled["flowSell"]) > 0 and int(settled["residualSell"]) > 0, "flow rehearsal settled no fill or no remainder")
+                check(int(settled["sold"]) + int(settled["flowSell"]) == int(record["first"]["sellAmount"]), "flow rehearsal leg identity")
+                check(record["second"]["closeTransaction"], "flow rehearsal second flow not closed")
+                if isolate:
+                    check(json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_revert", checkpoint])), "restore seeded state after flow rehearsal")
             if args.workspace_check:
                 manifest = json.loads(args.output.read_text())
                 result = {key: manifest[key] for key in ("chainId", "blockHash", "sourceRevision", "sourceDirty", "environment")}

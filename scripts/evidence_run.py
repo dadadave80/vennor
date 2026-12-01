@@ -14,7 +14,11 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN_EVIDENCE = {"evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json", "evidence/index-rehearsal.json"}
+FROZEN_EVIDENCE = {
+    "evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json",
+    "evidence/index-rehearsal.json", "evidence/buyback-rehearsal.json",
+    "research/results/controls.json", "research/results/summary.json",
+}
 FORGE_INPUTS = {
     "foundry.toml",
     "foundry.lock",
@@ -33,6 +37,7 @@ SCENARIOS = (
     "same-direction-enabled",
     "same-direction-disabled",
     "standalone",
+    "flow-then-settle",
 )
 
 

@@ -73,3 +73,25 @@ export function intentTypedData(intent: Intent, domain: IntentDomain) {
 export function hashIntent(intent: Intent, domain: IntentDomain): Hex {
   return hashTypedData(intentTypedData(intent, domain));
 }
+
+const flowFields = getAbiItem({ abi: pairClearinghouseAbi, name: "hashFlowIntent" }).inputs[0].components;
+
+/** The EIP-712 type string the clearinghouse hashes into `FLOW_INTENT_TYPEHASH`. */
+export const flowIntentTypeString = "FlowIntent(" + flowFields.map((f) => f.type + " " + f.name).join(",") +
+  ")";
+
+/** The same members as an Intent under the `FlowIntent` type name: consent to rest the leg against swaps. */
+export function flowIntentTypedData(intent: Intent, domain: IntentDomain) {
+  const typed = intentTypedData(intent, domain);
+  return {
+    domain: typed.domain,
+    types: { FlowIntent: flowFields.map(({ name, type }) => ({ name, type })) },
+    primaryType: "FlowIntent",
+    message: typed.message,
+  } as const;
+}
+
+/** The flow id: `PairClearinghouse.hashFlowIntent` of the same struct. */
+export function hashFlowIntent(intent: Intent, domain: IntentDomain): Hex {
+  return hashTypedData(flowIntentTypedData(intent, domain));
+}

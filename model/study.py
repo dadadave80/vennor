@@ -304,7 +304,7 @@ def economic_report(study, artifacts, scenarios, controls, diagnostic=False):
 def generate():
     # Freeze revision 4a7f4a6 pins the config, which transitively pins every raw source.
     verify_refs(
-        {"pathOrUri": CONFIG, "sha256": "47e46c3bcc66f29e6f1a3689b63390475554cce49d126bea943040e2b3fb4064"},
+        {"pathOrUri": CONFIG, "sha256": "b1d426046c6955647cc5937c9d202d35d6a386ada18b815c588fa80caff18c49"},
         {},
     )
     cfg = strict_json_loads((ROOT / CONFIG).read_text())

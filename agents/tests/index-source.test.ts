@@ -4,6 +4,9 @@ import { pairClearinghouseAbi, validateDeploymentManifest, type VerifiedDeployme
 import manifest from "../../deployments/31337/seeded-pair.json";
 import { RpcIndexSource } from "../src/index-source";
 import { hashRecord } from "../src/hash";
+import { ReceiptIndex } from "../src/indexer";
+import { encodeAbiParameters } from "viem";
+import { vennorHookAbi } from "@vennor/sdk";
 
 function fixture() {
   const parsed = validateDeploymentManifest(manifest);
@@ -115,4 +118,43 @@ test("a receipt moved to another transaction or conflicting duplicate logs inval
   const conflicted = fixture();
   conflicted.receipts[0].logs[1].data = "0x01";
   await expect(conflicted.source.block(conflicted.h)).rejects.toThrow("index-log-order");
+});
+
+test("a fill in a stranger's router transaction normalizes as flow-fill and indexes without stalling sync", async () => {
+  const f = fixture(), m = validateDeploymentManifest(manifest);
+  if (!m.ok) throw Error("invalid-test-manifest");
+  const router = "0x00000000000000000000000000000000000f1111" as const;
+  f.txs[2].to = router;
+  f.receipts[2].to = router;
+  f.receipts[2].logs = [{
+    ...f.receipts[0].logs[0],
+    address: m.value.hook,
+    topics: encodeEventTopics({
+      abi: vennorHookAbi,
+      eventName: "OrderFilled",
+      args: { vault: m.value.vaults[0].vault },
+    }) as [Hash, Hash],
+    data: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }], [3n, 7n]),
+    transactionHash: f.txs[2].hash,
+    transactionIndex: 2,
+    logIndex: 1,
+  }];
+  const block = await f.source.block(f.h);
+  expect(block.transactions.map((r) => r.kind)).toEqual(["cancellation", "reverted", "flow-fill"]);
+  expect(block.transactions[2].events).toEqual([{
+    name: "OrderFilled",
+    address: m.value.hook,
+    logIndex: 1,
+    args: { vault: m.value.vaults[0].vault, sold: "3", bought: "7" },
+  }]);
+  const index = new ReceiptIndex(":memory:", {
+    chainId: m.value.chainId,
+    startBlock: f.h.number,
+    deploymentHash: f.h.hash,
+    confirmations: 1,
+  });
+  await index.sync({ head: async () => f.h.number, header: async () => f.h, block: async () => block });
+  expect(index.receipt(f.txs[2].hash)?.kind).toBe("flow-fill");
+  expect(index.requests().map((r) => [r.nonce, r.status])).toEqual([["257", "cancelled"]]);
+  index.close();
 });

@@ -8,11 +8,12 @@ import {
   type EIP1474Methods,
   getAddress,
   type Hash,
+  type Hex,
   isAddress,
   type PublicClient,
   type WalletClient,
 } from "viem";
-import { type Address, type VerifiedDeployment, verifyDeployment } from "@vennor/sdk";
+import { type Address, type VerifiedDeployment, verifyDeployment, withGasMargin } from "@vennor/sdk";
 import type { WorkspaceDeployment } from "./deployment";
 
 export type WorkspaceSession = {
@@ -93,4 +94,18 @@ export async function currentDeployment(c: PublicClient, d: VerifiedDeployment) 
     throw Error("The verified chain changed. Reconnect and verify the deployment.");
   }
   return { ...d, blockNumber: head.number, verifiedBlockHash: head.hash };
+}
+
+/** Sends a settlement, flow or exit call at a fresh estimate plus the SDK's shared margin. */
+export async function sendWithMargin(
+  c: Pick<PublicClient, "estimateGas">,
+  w: Pick<WalletClient, "sendTransaction">,
+  tx: { account: Address; chain: WalletClient["chain"] | null; to: Address; data: Hex },
+) {
+  const gas = withGasMargin(await c.estimateGas({ account: tx.account, to: tx.to, data: tx.data }));
+  return w.sendTransaction({ ...tx, gas });
+}
+
+export function referenceLabel(m: { referenceSource: "external" | "hook" }) {
+  return m.referenceSource === "hook" ? "Pool hook" : "External oracle";
 }

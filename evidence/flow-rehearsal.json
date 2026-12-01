@@ -1,0 +1,79 @@
+{
+  "environment": "local Anvil, test assets, PoolSwapTest router, disposable curator, solver and swapper",
+  "sourceRevision": "10bf14dbf51968c270eceaa92dcb88ec113f82c5",
+  "sourceDirty": true,
+  "chainId": 31337,
+  "clearinghouse": "0xbb445Fc1503901C453D51244d3635F9F8496629D",
+  "hook": "0xaa67E929e61B32de8F10F52C5290a1bEc80c2aC8",
+  "referenceSource": "hook",
+  "syntheticOutsidePriceWad": "1999999999",
+  "vault": "0x2269B97D8d3213308c995736E5B159294358C413",
+  "router": "0xc6e7df5e7b4f2a278906862b61205850344d4e7d",
+  "opening": {
+    "transactionHash": "0x10f7cf6d6723a3afaef3474b99686f69fade3e35a1109ae061d1050593d95585",
+    "gasEstimate": "186581"
+  },
+  "first": {
+    "flowId": "0xd45f2da50afd9a269d0ad20855f958348d6baccc105e5857ba1d1f59a117a8f5",
+    "nonce": "0",
+    "sellAmount": "1000000000000000000",
+    "openTransaction": "0x36c92fe864245dcbcad31d301db5dff2f748ca180168ebcce2d63e353c8901af",
+    "openedAt": "1800000684",
+    "validAfter": "1800000685",
+    "openTimestamp": "1800000686",
+    "fills": [
+      {
+        "transactionHash": "0x7947f70f68ddccf0cf59b7448bd2a1f13298b1c4c6ae3866d4d77a8c695d8ecd",
+        "blockNumber": "35",
+        "gasEstimate": "153444",
+        "gasUsed": "150590",
+        "sold": "149550444230462995",
+        "bought": "300000000"
+      },
+      {
+        "transactionHash": "0x7c03addf2bc4292ad4de102fe9449cbdb8641c2572a10af98897777b767cbb58",
+        "blockNumber": "36",
+        "gasEstimate": "153444",
+        "gasUsed": "150590",
+        "sold": "149550444230462995",
+        "bought": "300000000"
+      }
+    ],
+    "resumeDigest": "0x35e8f80658f1928fb0483615a5767ea40febba4e2f872e86cd4bbb765ad55e04",
+    "resumePrimaryType": "Intent",
+    "settlement": {
+      "transactionHash": "0xea75509cb52be1b91160786d7c30dc512bef11f51125b2f642aa44b6047a5c0e",
+      "gasEstimate": "907055",
+      "gasLimit": "1088466",
+      "gasUsed": "708640",
+      "sold": "700899111539074010",
+      "flowSell": "299100888460925990",
+      "flowBuy": "600000000",
+      "residualSell": "700899111539074010",
+      "residualBuy": "1399583764",
+      "chargedCostQuote": "2102530"
+    },
+    "routeReasons": [
+      "flow-resume-single",
+      "standalone-preferred",
+      "fresh-single-rfq"
+    ]
+  },
+  "second": {
+    "flowId": "0x6e0a7906bafaaf6a4493fb4f2cbec3801953470eec821058cfb736225fa18fa9",
+    "nonce": "1",
+    "openTransaction": "0x20459587ce185e157ee6936439d19f2d3788116c2168dbeacb8f4f0856c0ed75",
+    "openedAt": "1800000684",
+    "validAfter": "1800000754",
+    "openTimestamp": "1800000755",
+    "fill": {
+      "transactionHash": "0x09f2fb9a9f29cbfc7d20e983584733c01da72cd0961d3d11f53207970781064e",
+      "blockNumber": "40",
+      "gasEstimate": "153444",
+      "gasUsed": "150590",
+      "sold": "99700296153641997",
+      "bought": "200000000"
+    },
+    "closeTransaction": "0xd1112a930894d2843d7156307dec1f7764262a4480a31dc0e89ffbb07d65816f"
+  }
+}

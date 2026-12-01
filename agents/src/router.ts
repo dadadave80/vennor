@@ -4,6 +4,7 @@ import {
   type BlockRef,
   type DecisionRecord,
   type Hash,
+  hashFlowIntent,
   hashIntent,
   type Intent,
   isAddress,
@@ -13,6 +14,7 @@ import {
   type SettlementCall,
   type SettlementSimulation,
   simulateSettlement,
+  strategyVaultAbi,
   type UTC,
   validateDecisionRecord,
   validateRFQRecords,
@@ -30,8 +32,10 @@ import {
   type QueuePolicy,
 } from "./queue";
 import { qualifyQuote } from "./rfq";
+import type { PrimaryType } from "./signer";
 
-export type SignedRequest = { decision: DecisionRecord; signature: Hex };
+/** `primaryType` names what `signature` signs; settlement takes only `Intent` signatures (default). */
+export type SignedRequest = { decision: DecisionRecord; signature: Hex; primaryType?: PrimaryType };
 export type RouteConfiguration = Pick<QueuePolicy, "rules" | "configHash"> & {
   decisionHashes: Record<string, Hash>;
 };
@@ -95,6 +99,39 @@ export async function reconcileNonce(
       timestamp: String(head.timestamp),
     },
   };
+}
+
+/**
+ * Settlement state of one signed request at the verified block. A spent nonce is resumable only while this
+ * intent's own flow is open (its FlowIntent digest is the flow id); a resume, like a fresh settlement, needs the
+ * curator's signature over the plain Intent digest (spec 3.3). Another intent's open flow blocks the vault.
+ */
+export async function admitRequest(
+  client: PublicClient,
+  d: VerifiedDeployment,
+  intent: Intent,
+  signature: Hex,
+  block: BlockRef,
+): Promise<{ nonceUsed: boolean; flowOpen: boolean; flowForeign: boolean } | { reject: string }> {
+  const identity = d.vaults.find((v) => same(intent.vault, v.vault));
+  if (!identity) return { reject: "request-deployment-mismatch" };
+  const [used, flow] = await Promise.all([
+    nonceAt(client, d, intent, d.verifiedBlockHash),
+    client.readContract({
+      address: identity.vault,
+      abi: strategyVaultAbi,
+      functionName: "flow",
+      blockHash: d.verifiedBlockHash,
+      requireCanonical: true,
+    }),
+  ]);
+  const [open, , , , , id] = flow;
+  const flowOpen = used && open && same(id, hashFlowIntent(intent, d.domain));
+  if (
+    (!used || flowOpen) &&
+    !await verifyCuratorSignature(client, d.clearinghouse, identity.curator, hashIntent(intent, d.domain), signature, block)
+  ) return { reject: "invalid-request-signature" };
+  return { nonceUsed: used, flowOpen, flowForeign: open && !flowOpen };
 }
 
 function settlement(
@@ -168,7 +205,8 @@ export async function routeOnce(
     if (records.length < 1 || records.length > 2 || !isAddress(solver) || BigInt(solver) === 0n) {
       return reject("invalid-routing-input");
     }
-    for (const { decision, signature } of records) {
+    for (const { decision, signature, primaryType } of records) {
+      if (primaryType !== undefined && primaryType !== "Intent") return reject("flow-intent-not-settleable");
       if (
         !validateDecisionRecord(decision).ok || decision.action !== "propose-rebalance" || !decision.intent ||
         !decision.requestId ||
@@ -256,29 +294,15 @@ async function atHead(
       input: decision.evidence.input,
       execution: decision.evidence.execution,
     });
-    const [{ snapshot }, used] = await Promise.all([
-      reader.observe(d, intent.vault),
-      nonceAt(client, d, intent, d.verifiedBlockHash),
-    ]);
-    if (
-      !used &&
-      !await verifyCuratorSignature(
-        client,
-        d.clearinghouse,
-        identity.curator,
-        hashIntent(intent, d.domain),
-        signature,
-        snapshot.market.block,
-      )
-    ) {
-      return reject("invalid-request-signature");
-    }
-    states[id] = { snapshot, nonceUsed: used };
+    const { snapshot } = await reader.observe(d, intent.vault);
+    const state = await admitRequest(client, d, intent, signature, snapshot.market.block);
+    if ("reject" in state) return reject(state.reject);
+    states[id] = { snapshot, ...state };
   }
   const ids = signed.map((r) => r.decision.requestId!);
   const requests = signed.map((r) => r.decision);
   const { block, priceWad } = states[ids[0]].snapshot.market;
-  if (ids.every((id) => states[id].nonceUsed)) return reject("nonce-consumed");
+  if (ids.every((id) => states[id].nonceUsed && !states[id].flowOpen)) return reject("nonce-consumed");
   const funding = await Promise.all(d.currencies.map(async (token) => {
     const scope = {
       address: token,

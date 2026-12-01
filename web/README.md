@@ -1,6 +1,20 @@
 # Vennor web app
 
-The home page explores recorded execution without a wallet. Open **Vault workspace** to verify the configured deployment against an injected Ethereum wallet, subscribe, withdraw, review a curator instruction or act as its solver.
+The home page opens on the Split V sculpture. Choose **Replay a rebalance** to follow opposing and same-direction orders through a controlled Uniswap v4 benchmark. **Evidence console** opens the underlying records at `/evidence`. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies a configured deployment against an injected Ethereum wallet for LP, curator and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
+
+## Public deployment
+
+[Vennor](https://usevennor.vercel.app) serves the recorded evidence and operator scenarios without a wallet. The hosted workspace uses the bundled Anvil manifest for chain 31337. Wallet actions require a matching deployment, and the receipt-service proxy only accepts loopback requests.
+
+The Vercel project is `usevennor`, with the Next.js root directory set to `web` and files outside that directory enabled. Run `vercel deploy --prod` from the linked implementation root. Its `.vercelignore` includes the app, shared SDK, workspace manifests and public rehearsal data. The install command is `bun install --frozen-lockfile`.
+
+## Replay and private operator review
+
+The [public replay](https://usevennor.vercel.app/replay) compares two controlled benchmark recordings for each order direction. Each of the four views has its own URL, social preview and downloadable SVG card. Token quantities, per-vault charges and clearinghouse call gas come from the [benchmark packaged with the replay](https://usevennor.vercel.app/recordings/replay-benchmark). Both comparison routes are paired batches.
+
+For a read-only operator pilot, start with [Find historical overlap](https://usevennor.vercel.app/review#overlap). Each manager can fill in one WETH/USDC request template with a vault alias, v4 pool ID, side, size, price limit, ready time and cutoff. The browser intersects the two sets of time and price limits. Several candidate rows can refer to the same request. Open a [quote review](https://usevennor.vercel.app/review) when there are contemporaneous prices for a specific full-size trade, including the separate routes each side could have taken. “My quotes” starts a blank draft. Exporting a review saves the inputs and calculated decision locally. Opening it recalculates from the inputs.
+
+To exercise the public screens with synthetic files, run `bun web/scripts/review-public.mjs http://127.0.0.1:3000` from the implementation root against a production build. It also accepts `https://usevennor.vercel.app`. Set `PLAYWRIGHT_MODULE` for a local Playwright installation, `CHROMIUM_PATH` for Chromium or `WEBKIT_PATH` for WebKit.
 
 ## Run locally
 
@@ -23,6 +37,18 @@ Open `http://127.0.0.1:3000/workspace`. Without an override, the app selects the
 For indexed receipts and strategy reasons, run the [local receipt service](../agents/README.md#local-receipt-service) with the same RPC and manifest, and provide `VENNOR_RECEIPT_SERVICE=http://127.0.0.1:8787` to Next.js. The service accepts an optional private operator database, opened read-only. The Activity tab identifies an absent feed or stale index. Direct contract actions work independently of indexing.
 
 The LP signs individual token approvals to the selected vault. The curator separately reviews, signs, then delivers the instruction to a private solver desk in the same tab. Switching wallet accounts retains this inbox. Reloading clears it. The named solver reviews one standalone or two compatible requests, approves its own exact residual inventory and submits the simulated clearinghouse call. This desk uses a 15 bps residual spread and zero explicit fee. Its quotes are local demonstration terms.
+
+## Operator pilot
+
+Start the web app with `cd web && bun run dev` from the implementation root. Open [the operator pilot](http://127.0.0.1:3000/pilot). The three scenarios work without a wallet.
+
+- **Rebalance and buyback.** Start with the local receipt’s one-WETH order. Compare both sides against their own alternatives, request a bid that splits the available surplus, and record a decision. Each of the three simulated orders has its own deadline and draws from one 6,000 USDC session budget. Simulated fills reserve the displayed gas cap. The separate [mined Anvil receipt](../evidence/buyback-rehearsal.json) records a 1,999 USDC transfer and the gas actually paid. The treasury enforces its budget before sending its own transaction. The signed curator deadline is enforced by the clearinghouse.
+- **Depth target.** Set a two-sided price-impact limit. The synthetic hour has ten unobserved minutes. Import a [pool observation file](public/pilot-depth-example.json) to run the calculation privately in your browser. Each sorted, non-overlapping interval supplies both impacts at the declared size. Supply an optional `managementCharges` object with `usdcAtoms` (a decimal string, six decimals per USDC) and `source` (a receipt or accounting reference for that window). Without it, the desk reports cost as unknown. The operator supplies the observations and supporting evidence.
+- **LP cash exit.** Compare two expiring mock conversion offers for the entire WETH entitlement with immediately selling the same amount after redemption. Increase the cash minimum or advance the clock to see when the existing in-kind exit is preferable.
+
+To reproduce the separate funded fill, run `python3 scripts/rehearse_deployment.py --buyback-check --output /tmp/vennor-pilot.json` from the implementation root. The runner writes `/tmp/vennor-pilot.buyback.json`. Outside prices and the ETH-to-USDC gas conversion are synthetic. The three-order budget and the cash offers are browser scenarios. [Rehearsal details](../agents/README.md)
+
+With the built app running locally and Playwright available, run `bun web/scripts/review-pilot.mjs http://127.0.0.1:3000` from the implementation root to exercise all three scenarios at desktop and phone widths. The browser runner accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the workspace check.
 
 ## Verify
 
@@ -49,6 +75,8 @@ Optional `independentComparisons` entries contain an SDK `LegComparison` in `leg
 
 The recorded receipt selector also reads the public Task 8 rehearsal from `evidence/index-rehearsal.json`. Its download is available at `/recordings/index-rehearsal`. These receipts contain transaction-local observations for the paired executions, standalone executions, withdrawal and cancellation.
 
+A run may carry a sixth scenario, `flow-then-settle`, labelled **Flow, then settlement**. A resting order is filled by public swaps, then one standalone settlement sells the remainder. The parser requires it to run in `single` mode for one vault, and it must share its opening state and signed objective with `standalone`. Its `sold` plus `flowSell` must equal the requested size. Published runs before the flow route have five scenarios and still parse. No published run contains the flow scenario yet; it first appears in the release run that follows the owner’s commit. [Flow route](../docs/flow-route.md)
+
 `externalSold0` and `externalSold1` are distinct amounts of tokens sold externally. The aggregate comparison uses the separately supplied `externalBaseEquivalent0`, not token0 sales alone. `grossRequestedBase0` can preserve the shared intended gross quantity. The displayed reduction is a mechanical quantity comparison, never a yield or net-saving claim.
 
 Set `gasScope` to `clearinghouse-call-execution-only` for `gasleft()` measurements around execution; the UI labels this **EVM call gas** and discloses excluded intrinsic/calldata cost. Use `transaction-receipt` only for an actual full transaction receipt. A missing scope is visibly unconfirmed.
@@ -66,6 +94,6 @@ Useful optional fields include `beforeLower`/`beforeUpper`, scenario `detail`, s
 
 ## Design and verification
 
-The design uses an off-white canvas, forest text, sage borders, one native-position panel and an unboxed provenance rail. Vault B has a terracotta accent. All UI and data text is semantic HTML, not a raster screenshot. No fabricated activity feed, wallet balance or deployment badge is included.
+The home page pairs the Split V sculpture with the custom wordmark. “See how the vaults work” leads to the recorded rebalance below the sculpture. The console and workspace share the ink masthead and blue-paper palette. The evidence console labels Vault A in forest and Vault B in terracotta, with the per-vault results alongside the provenance rail. UI controls and recorded values use semantic HTML.
 
-The visual concept and QA ledger are under `design/`. See the final ledger for the actual browser, viewport, interaction checks and any intentional deviations. Do not treat a successful build as a substitute for visual QA.
+The Split V artwork lives in `public/brand/`. The original evidence-console concept and its historical QA ledger are under `design/`.

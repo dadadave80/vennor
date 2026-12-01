@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type DecisionRecord, hashIntent } from "@vennor/sdk";
+import { type DecisionRecord, hashFlowIntent, hashIntent } from "@vennor/sdk";
+import { Database } from "bun:sqlite";
 import { AgentStore } from "../src/store";
 import { hashRecord } from "../src/hash";
 import { decide } from "../src/manager";
@@ -219,4 +220,75 @@ test("public request directory scopes by deployment and omits signatures and pri
     directory.close();
     db.close();
   }
+});
+
+test("a FlowIntent authorization admits one resume Intent authorization, and only for its open flow", () => {
+  const f = fixture(), db = new AgentStore(":memory:"), proposed = f.decision("0");
+  const domain = {
+    name: "VennorClearinghouse" as const,
+    version: "1" as const,
+    chainId: BigInt(f.scope.chainId),
+    verifyingContract: f.scope.clearinghouse,
+  };
+  const flowDigest = (d: DecisionRecord) => hashFlowIntent(d.intent!, domain);
+  const intentDigest = f.digest(proposed), flowId = flowDigest(proposed);
+  try {
+    expect(() => db.beginAuthorization(proposed, f.configHash, flowId, f.signer, "Intent")).toThrow(
+      "authorization-digest-mismatch",
+    );
+    expect(() => db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "FlowIntent")).toThrow(
+      "authorization-digest-mismatch",
+    );
+    const rest = db.beginAuthorization(proposed, f.configHash, flowId, f.signer, "FlowIntent");
+    expect(rest.kind).toBe("sign");
+    expect(db.getDecision(proposed.decisionId)?.primaryType).toBe("FlowIntent");
+    expect(() => db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent", flowId)).toThrow(
+      "flow-authorization-incomplete",
+    );
+    db.completeAuthorization(rest.authorizationId, "0xaa");
+    expect(() => db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent")).toThrow(
+      "flow-not-open-for-resume",
+    );
+    expect(() =>
+      db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent", hashRecord("other flow"))
+    ).toThrow("flow-not-open-for-resume");
+    const resume = db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent", flowId);
+    expect(resume.kind).toBe("sign");
+    expect(resume.authorizationId).not.toBe(rest.authorizationId);
+    expect(() => db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent", flowId)).toThrow(
+      "in-flight-or-uncertain",
+    );
+    db.completeAuthorization(resume.authorizationId, "0xbb");
+    expect(db.beginAuthorization(proposed, f.configHash, intentDigest, f.signer, "Intent", flowId)).toEqual({
+      kind: "signed",
+      authorizationId: resume.authorizationId,
+      signature: "0xbb",
+    });
+    expect(db.beginAuthorization(proposed, f.configHash, flowId, f.signer, "FlowIntent")).toEqual({
+      kind: "signed",
+      authorizationId: rest.authorizationId,
+      signature: "0xaa",
+    });
+    expect(db.getDecision(proposed.decisionId)?.status).toBe("signed");
+    const plain = f.decision("1");
+    expect(db.beginAuthorization(plain, f.configHash, f.digest(plain), f.signer).kind).toBe("sign");
+    expect(db.getDecision(plain.decisionId)?.primaryType).toBe("Intent");
+    expect(() => db.beginAuthorization(plain, f.configHash, flowDigest(plain), f.signer, "FlowIntent")).toThrow(
+      "authorization-conflict",
+    );
+  } finally {
+    db.close();
+  }
+});
+
+test("a store written before primary types fails to open with a clear error", () => {
+  const path = filename();
+  writeFileSync(path, "", { mode: 0o600 });
+  const old = new Database(path);
+  old.exec(`CREATE TABLE decisions (
+    decision_id TEXT PRIMARY KEY, body TEXT NOT NULL, decision_hash TEXT NOT NULL, config_hash TEXT NOT NULL,
+    scope TEXT, nonce TEXT, status TEXT NOT NULL, authorization_id TEXT UNIQUE, digest TEXT, signer TEXT,
+    signature TEXT, UNIQUE(scope,nonce))`);
+  old.close();
+  expect(() => new AgentStore(path)).toThrow("agent-store-schema-outdated");
 });

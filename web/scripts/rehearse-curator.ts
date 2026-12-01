@@ -1,7 +1,7 @@
 import { currentDeployment } from "../lib/client";
 // Called only by the disposable, funded local Anvil deployment rehearsal.
 import { type Address, erc20Abi, type PublicClient, type WalletClient } from "viem";
-import { pairClearinghouseAbi, readSettlementReceipt, strategyVaultAbi } from "@vennor/sdk";
+import { pairClearinghouseAbi, readSettlementReceipt, strategyVaultAbi, withGasMargin } from "@vennor/sdk";
 import { localContext } from "../../agents/scripts/local-context";
 import {
   approveSolver,
@@ -111,15 +111,14 @@ try {
       args: [fund],
     });
   if (shares === 0n) throw Error("missing peer seed shares");
-  await mined(
-    wallet.writeContract({
-      address: peer.vault,
-      abi: strategyVaultAbi,
-      account: fund,
-      functionName: "exit",
-      args: [shares, fund, 0n, 0n],
-    }),
-  );
+  const peerExit = {
+    address: peer.vault,
+    abi: strategyVaultAbi,
+    account: fund,
+    functionName: "exit",
+    args: [shares, fund, 0n, 0n],
+  } as const;
+  await mined(wallet.writeContract({ ...peerExit, gas: withGasMargin(await c.estimateContractGas(peerExit)) }));
   if (await c.readContract({ address: peer.vault, abi: strategyVaultAbi, functionName: "phase" }) !== 2) {
     throw Error("peer did not close");
   }

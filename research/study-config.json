@@ -4,7 +4,7 @@
   "generatedAt": "2026-11-01T01:00:00.000Z",
   "sourceManifest": {
     "pathOrUri": "research/data/manifest.json",
-    "sha256": "25ac7157d17ceb34b41e56d5b001d3921085d8c76538e49ac5fecbd86f93848d"
+    "sha256": "eebcd7fa2ba84779e5e30285bac85adbf2a8b247bfc325232ab3ad4a5e57ea73"
   },
   "chainId": "31337",
   "poolId": "0x674f528d2a91d7957622768328d2f8d99cb651cfadc7143b551f1bd6463cccc0",

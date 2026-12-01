@@ -1,0 +1,19 @@
+test_every_named_gate_and_producer_test_is_found_by_forge (test_gates.GateTests.test_every_named_gate_and_producer_test_is_found_by_forge) ... ok
+test_historical_schema_is_named_on_all_portable_outputs (test_reporting.ExportTests.test_historical_schema_is_named_on_all_portable_outputs) ... ok
+test_published_run_without_the_flow_scenario_is_recomputed_by_its_own_recorded_scripts (test_reporting.ExportTests.test_published_run_without_the_flow_scenario_is_recomputed_by_its_own_recorded_scripts) ... ok
+test_v2_public_projection_and_portable_download_preserve_verified_bytes (test_reporting.ExportTests.test_v2_public_projection_and_portable_download_preserve_verified_bytes) ... ok
+test_cross_run_or_legacy_artifact_cannot_be_a_current_measurement (test_run_integrity.RunIntegrityTests.test_cross_run_or_legacy_artifact_cannot_be_a_current_measurement) ... ok
+test_duplicate_qualified_identity_is_rejected_but_different_suites_can_share_names (test_run_integrity.RunIntegrityTests.test_duplicate_qualified_identity_is_rejected_but_different_suites_can_share_names) ... ok
+test_flow_scenario_whose_identity_is_off_by_one_is_rejected (test_run_integrity.RunIntegrityTests.test_flow_scenario_whose_identity_is_off_by_one_is_rejected) ... ok
+test_group_name_is_insufficient_to_identify_comparable_runs (test_run_integrity.RunIntegrityTests.test_group_name_is_insufficient_to_identify_comparable_runs) ... ok
+test_missing_failed_and_tampered_commands_rejected (test_run_integrity.RunIntegrityTests.test_missing_failed_and_tampered_commands_rejected) ... ok
+test_release_run_requires_the_optimizer_at_1500_runs (test_run_integrity.RunIntegrityTests.test_release_run_requires_the_optimizer_at_1500_runs) ... ok
+test_source_hashes_bind_pre_and_post_and_recompute_contents (test_run_integrity.RunIntegrityTests.test_source_hashes_bind_pre_and_post_and_recompute_contents) ... ok
+test_generated_publications_are_outside_source_fingerprint (test_runner.RunnerTests.test_generated_publications_are_outside_source_fingerprint) ... ok
+test_run_is_new_and_path_cannot_escape (test_runner.RunnerTests.test_run_is_new_and_path_cannot_escape) ... ok
+test_scratch_imports_only_verified_inputs (test_runner.RunnerTests.test_scratch_imports_only_verified_inputs) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.555s
+
+OK

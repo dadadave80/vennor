@@ -2,8 +2,9 @@ import { resolve } from "node:path";
 import { Database } from "bun:sqlite";
 import { closeSync, constants, fstatSync, openSync } from "node:fs";
 import { type Address, type Hash, type Hex, isAddress, isHex, zeroAddress } from "viem";
-import { type DecisionRecord, hashIntent, validateDecisionRecord } from "@vennor/sdk";
+import { type DecisionRecord, hashFlowIntent, hashIntent, validateDecisionRecord } from "@vennor/sdk";
 import { hashRecord } from "./hash";
+import type { PrimaryType } from "./signer";
 
 export type NonceScope = { chainId: string; clearinghouse: Address; vault: Address };
 type Status = "observed" | "reserved" | "signing" | "uncertain" | "signed";
@@ -25,6 +26,7 @@ type StoredAuthorization = {
   digest: Hash | null;
   signature: Hex | null;
   status: Status;
+  primary_type: PrimaryType | null;
 };
 const maxUint = (1n << 256n) - 1n;
 
@@ -61,12 +63,22 @@ export class AgentStore {
     this.#db = new Database(filename, { strict: true });
     try {
       this.#db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;");
+      const columns = this.#db.query<{ name: string }, []>("SELECT name FROM pragma_table_info('decisions')").all();
+      if (columns.length && !columns.some((c) => c.name === "primary_type")) {
+        throw Error("agent-store-schema-outdated: decisions has no primary_type column; start a new store");
+      }
       this.#db.exec(`
         CREATE TABLE IF NOT EXISTS decisions (
           decision_id TEXT PRIMARY KEY, body TEXT NOT NULL, decision_hash TEXT NOT NULL, config_hash TEXT NOT NULL,
           scope TEXT, nonce TEXT, status TEXT NOT NULL CHECK(status IN ('observed','reserved','signing','uncertain','signed')),
           authorization_id TEXT UNIQUE, digest TEXT, signer TEXT, signature TEXT,
+          primary_type TEXT CHECK(primary_type IN ('Intent','FlowIntent')),
           UNIQUE(scope,nonce)
+        );
+        CREATE TABLE IF NOT EXISTS resume_authorizations (
+          decision_id TEXT PRIMARY KEY REFERENCES decisions(decision_id), authorization_id TEXT NOT NULL UNIQUE,
+          digest TEXT NOT NULL, signer TEXT NOT NULL, signature TEXT,
+          status TEXT NOT NULL CHECK(status IN ('signing','uncertain','signed'))
         );
         CREATE UNIQUE INDEX IF NOT EXISTS decision_request_ids ON decisions(json_extract(body,'$.requestId'));
         CREATE TABLE IF NOT EXISTS nonce_cursors (scope TEXT PRIMARY KEY,next_nonce TEXT NOT NULL);
@@ -199,22 +211,38 @@ export class AgentStore {
   /** Read decision evidence without exposing the separately restricted signer identity or signature. */
   getDecision(
     id: string,
-  ): { decision: DecisionRecord; decisionHash: Hash; configHash: Hash; status: Status } | null {
-    const row = this.#db.query<StoredDecision, [string]>(
-      "SELECT decision_id,body,decision_hash,config_hash,status FROM decisions WHERE decision_id=?",
+  ): {
+    decision: DecisionRecord;
+    decisionHash: Hash;
+    configHash: Hash;
+    status: Status;
+    primaryType: PrimaryType | null;
+  } | null {
+    const row = this.#db.query<StoredDecision & { primary_type: PrimaryType | null }, [string]>(
+      "SELECT decision_id,body,decision_hash,config_hash,status,primary_type FROM decisions WHERE decision_id=?",
     ).get(id);
     if (!row) return null;
     const decision = JSON.parse(row.body) as DecisionRecord;
     if (hashRecord(decision) !== row.decision_hash) throw Error("stored-decision-hash-mismatch");
-    return { decision, decisionHash: row.decision_hash, configHash: row.config_hash, status: row.status };
+    return {
+      decision,
+      decisionHash: row.decision_hash,
+      configHash: row.config_hash,
+      status: row.status,
+      primaryType: row.primary_type,
+    };
   }
 
-  /** Commit signing intent before invoking an external signer. A crash leaves the digest in flight. */
+  /** Commit signing intent before invoking an external signer. A crash leaves the digest in flight.
+   * A decision is signed once, as `Intent` or as `FlowIntent`. A `FlowIntent` decision may later get one
+   * `Intent` authorization to resume its flow (spec 3.3); the caller passes the flow id it read open on chain. */
   beginAuthorization(
     decision: DecisionRecord,
     configHash: Hash,
     digest: Hash,
     signer: Address,
+    primaryType: PrimaryType = "Intent",
+    openFlowId?: Hash,
   ): Authorization {
     const config = hash(configHash);
     const message = hash(digest);
@@ -228,9 +256,11 @@ export class AgentStore {
       }
       this.#reserve(decision, config);
       const market = decision.market;
+      if (primaryType !== "Intent" && primaryType !== "FlowIntent") throw Error("invalid-primary-type");
+      const hashFor = primaryType === "FlowIntent" ? hashFlowIntent : hashIntent;
       if (
         market.domainName !== "VennorClearinghouse" || market.domainVersion !== "1" ||
-        hashIntent(decision.intent, {
+        hashFor(decision.intent, {
             name: market.domainName,
             version: market.domainVersion,
             chainId: BigInt(market.block.chainId),
@@ -238,10 +268,15 @@ export class AgentStore {
           }) !== message
       ) throw Error("authorization-digest-mismatch");
       const row = this.#db.query<StoredAuthorization, [string]>(
-        "SELECT authorization_id,signer,digest,signature,status FROM decisions WHERE decision_id=?",
+        "SELECT authorization_id,signer,digest,signature,status,primary_type FROM decisions WHERE decision_id=?",
       ).get(decision.decisionId)!;
+      if (row.authorization_id && row.primary_type === "FlowIntent" && primaryType === "Intent") {
+        return this.#beginResume(decision, config, row, message, identity, openFlowId);
+      }
       if (row.authorization_id) {
-        if (row.digest !== message || row.signer !== identity) throw Error("authorization-conflict");
+        if (row.digest !== message || row.signer !== identity || row.primary_type !== primaryType) {
+          throw Error("authorization-conflict");
+        }
         if (row.status === "signed" && row.signature !== null) {
           return { kind: "signed", authorizationId: row.authorization_id, signature: row.signature };
         }
@@ -254,11 +289,45 @@ export class AgentStore {
         signer: identity,
       });
       this.#db.query(
-        "UPDATE decisions SET authorization_id=?,digest=?,signer=?,status='signing' WHERE decision_id=?",
+        "UPDATE decisions SET authorization_id=?,digest=?,signer=?,primary_type=?,status='signing' WHERE decision_id=?",
       )
-        .run(authorizationId, message, identity, decision.decisionId);
+        .run(authorizationId, message, identity, primaryType, decision.decisionId);
       return { kind: "sign", authorizationId };
     }).immediate();
+  }
+
+  #beginResume(
+    decision: DecisionRecord,
+    config: Hash,
+    flow: StoredAuthorization,
+    message: Hash,
+    identity: Address,
+    openFlowId: Hash | undefined,
+  ): Authorization {
+    if (flow.status !== "signed" || flow.signature === null) throw Error("flow-authorization-incomplete");
+    if (openFlowId === undefined || hash(openFlowId) !== flow.digest) throw Error("flow-not-open-for-resume");
+    if (flow.signer !== identity) throw Error("authorization-conflict");
+    const row = this.#db.query<Omit<StoredAuthorization, "primary_type">, [string]>(
+      "SELECT authorization_id,signer,digest,signature,status FROM resume_authorizations WHERE decision_id=?",
+    ).get(decision.decisionId);
+    if (row) {
+      if (row.digest !== message || row.signer !== identity) throw Error("authorization-conflict");
+      if (row.status === "signed" && row.signature !== null) {
+        return { kind: "signed", authorizationId: row.authorization_id!, signature: row.signature };
+      }
+      throw Error("authorization-in-flight-or-uncertain");
+    }
+    const authorizationId = hashRecord({
+      decisionHash: hashRecord(decision),
+      configHash: config,
+      digest: message,
+      signer: identity,
+      resumes: flow.digest,
+    });
+    this.#db.query(
+      "INSERT INTO resume_authorizations(decision_id,authorization_id,digest,signer,status) VALUES (?,?,?,?,'signing')",
+    ).run(decision.decisionId, authorizationId, message, identity);
+    return { kind: "sign", authorizationId };
   }
 
   completeAuthorization(id: string, signature: Hex): void {
@@ -266,16 +335,24 @@ export class AgentStore {
       throw Error("invalid-signature-bytes");
     }
     const bytes = signature.toLowerCase();
-    const result = this.#db.query(`UPDATE decisions SET status='signed',signature=? WHERE authorization_id=?
-      AND (status IN ('signing','uncertain') OR (status='signed' AND signature=?))`).run(bytes, id, bytes);
-    if (result.changes !== 1) throw Error("authorization-completion-conflict");
+    const changes = ["decisions", "resume_authorizations"].reduce(
+      (n, table) =>
+        n + this.#db.query(`UPDATE ${table} SET status='signed',signature=? WHERE authorization_id=?
+      AND (status IN ('signing','uncertain') OR (status='signed' AND signature=?))`).run(bytes, id, bytes).changes,
+      0,
+    );
+    if (changes !== 1) throw Error("authorization-completion-conflict");
   }
 
   markUncertain(id: string): void {
-    const result = this.#db.query(
-      "UPDATE decisions SET status='uncertain' WHERE authorization_id=? AND status IN ('signing','uncertain')",
-    ).run(id);
-    if (result.changes !== 1) throw Error("authorization-status-conflict");
+    const changes = ["decisions", "resume_authorizations"].reduce(
+      (n, table) =>
+        n + this.#db.query(
+          `UPDATE ${table} SET status='uncertain' WHERE authorization_id=? AND status IN ('signing','uncertain')`,
+        ).run(id).changes,
+      0,
+    );
+    if (changes !== 1) throw Error("authorization-status-conflict");
   }
 }
 

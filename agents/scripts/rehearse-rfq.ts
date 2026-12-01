@@ -13,7 +13,7 @@ import { type QueueRules } from "../src/queue";
 import { reconcileNonce, routeOnce, type RouteProvider } from "../src/router";
 import { localRFQModel, localRFQProvider } from "../fixtures/local-rfq";
 import { awaitExecution } from "../src/routing-loop";
-import { localContext } from "./local-context";
+import { localContext, mockOperators } from "./local-context";
 import { captureLifecycle } from "./capture-lifecycle";
 
 const [url, file, scenario] = process.argv.slice(2);
@@ -243,6 +243,13 @@ async function rehearse() {
     environment: "local Anvil, test assets and oracle, team-operated synthetic RFQ terms",
     sourceRevision: manifest.sourceRevision,
     sourceDirty: manifest.sourceDirty,
+    mockOperators: [a, b].map(({ config }, index) => ({
+      name: mockOperators[index].name,
+      vault: config.vault,
+      curator: d.vaults[index].curator,
+      targetBaseBps: config.targetBaseBps,
+      configHash: config.configHash,
+    })),
     chainId: d.chainId,
     clearinghouse: d.clearinghouse,
     policy,

@@ -12,7 +12,7 @@ ARTIFACTS = {
     "clearinghouseDeployerAbi": ("ClearinghouseDeployer", "ClearinghouseDeployer"),
     "vaultDeployerAbi": ("VaultDeployer", "VaultDeployer"),
     "hookDeployerAbi": ("HookDeployer", "HookDeployer"),
-    "referenceOracleAbi": ("IStrategyVault", "IReferenceOracle"),
+    "referenceOracleAbi": ("IReferenceOracle", "IReferenceOracle"),
 }
 
 

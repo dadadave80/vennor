@@ -25,6 +25,8 @@ interface CommonConfig {
   minLiquidity: string;
   maxSlippageBps: string;
   priceBandBps: string;
+  /** Seconds an operator-supplied outside price stays usable; needed to sign on a hook-referenced pair. */
+  outsidePriceMaxAge?: string;
 }
 /** Width is edge-to-edge; trigger is the absolute tick distance from the current center. */
 export interface RecenterConfig extends CommonConfig {
@@ -84,7 +86,9 @@ export function validateStrategyConfig(input: unknown): ValidationResult<Strateg
       ? ["widthTicks", "triggerTicks"]
       : ["targetBaseBps", "toleranceBps", "maxSellToken0", "maxSellToken1"],
   );
-  for (const key of Object.keys(c)) if (!keys.includes(key)) return reject("unknown-field", key);
+  for (const key of Object.keys(c)) {
+    if (!keys.includes(key) && key !== "outsidePriceMaxAge") return reject("unknown-field", key);
+  }
   for (const key of keys) if (!Object.hasOwn(c, key)) return reject("missing-field", key);
   if (c.pluginVersion !== "1") return reject("unknown-version", "pluginVersion");
   if (!isAddress(c.vault) || BigInt(c.vault) === 0n) return reject("invalid-vault", "vault");
@@ -107,6 +111,9 @@ export function validateStrategyConfig(input: unknown): ValidationResult<Strateg
       validForSeconds: 64,
     }[key];
     if (!isUint(c[key], bits)) return reject("invalid-cap", key);
+  }
+  if (Object.hasOwn(c, "outsidePriceMaxAge") && !isUint(c.outsidePriceMaxAge, 64)) {
+    return reject("invalid-cap", "outsidePriceMaxAge");
   }
   if (c.minLiquidity === "0" || c.validForSeconds === "0") {
     return reject("zero-bound", c.minLiquidity === "0" ? "minLiquidity" : "validForSeconds");

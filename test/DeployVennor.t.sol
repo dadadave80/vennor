@@ -7,7 +7,8 @@ import {DeployVennor} from "script/DeployVennor.s.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorFactory} from "src/VennorFactory.sol";
-import {IReferenceOracle} from "src/interfaces/IStrategyVault.sol";
+import {IReferenceOracle} from "src/interfaces/IReferenceOracle.sol";
+import {IStrategyVault} from "src/interfaces/IStrategyVault.sol";
 import {NativeTestOracle, NativeTestToken} from "test/helpers/NativeFixture.sol";
 
 contract DeployVennorTest is Test {
@@ -51,7 +52,7 @@ contract DeployVennorTest is Test {
         return script.stage(abi.encode(env));
     }
 
-    function _config() private view returns (VennorFactory.PairConfig memory cfg) {
+    function _config() private view returns (VennorTypes.PairConfig memory cfg) {
         cfg.manager = IPoolManager(env.contracts[0]);
         cfg.currency0 = env.contracts[1];
         cfg.currency1 = env.contracts[2];
@@ -59,13 +60,13 @@ contract DeployVennorTest is Test {
     }
 
     function _seedAttempt() private {
-        VennorFactory.Seed[2] memory seeds;
+        VennorTypes.Seed[2] memory seeds;
         script.run(env, expectedFactory.codehash, _config(), seeds);
     }
 
     function test_runMinesFromRequestedSaltAndRejectsRepeatBeforeApprovals() public {
         assertEq(_stage(), expectedFactory);
-        VennorFactory.PairConfig memory cfg = _config();
+        VennorTypes.PairConfig memory cfg = _config();
         cfg.tickSpacing = 60;
         cfg.fee = 3000;
         cfg.initialSqrtPriceX96 = uint160(1) << 96;
@@ -90,8 +91,8 @@ contract DeployVennorTest is Test {
         );
         cfg.mandates[1] = cfg.mandates[0];
         cfg.salt = bytes32(uint256(1) << 128);
-        VennorFactory.Seed[2] memory seeds = [
-            VennorFactory.Seed(address(0x111), 2 ether, 2 ether), VennorFactory.Seed(address(0x222), 2 ether, 2 ether)
+        VennorTypes.Seed[2] memory seeds = [
+            VennorTypes.Seed(address(0x111), 2 ether, 2 ether), VennorTypes.Seed(address(0x222), 2 ether, 2 ether)
         ];
         NativeTestToken(cfg.currency0).mint(address(this), 10 ether);
         NativeTestToken(cfg.currency1).mint(address(this), 10 ether);
@@ -106,6 +107,48 @@ contract DeployVennorTest is Test {
         script.run(env, expectedFactory.codehash, cfg, seeds);
         assertEq(NativeTestToken(cfg.currency0).allowance(address(this), expectedFactory), 0);
         assertEq(NativeTestToken(cfg.currency1).allowance(address(this), expectedFactory), 0);
+    }
+
+    function test_runSeedsAPairWhoseVaultsReadTheirHook() public {
+        assertEq(_stage(), expectedFactory);
+        VennorTypes.PairConfig memory cfg = _config();
+        cfg.oracle = IReferenceOracle(address(0));
+        cfg.tickSpacing = 60;
+        cfg.fee = 3000;
+        cfg.initialSqrtPriceX96 = uint160(1) << 96;
+        cfg.curators = [address(0xa), address(0xb)];
+        cfg.mandates[0] = VennorTypes.Mandate(
+            -120,
+            120,
+            120,
+            600,
+            120,
+            29,
+            60,
+            3600,
+            uint64(block.timestamp + 1 days),
+            uint64(block.timestamp + 7 days),
+            5000,
+            0,
+            10000,
+            100,
+            1 ether,
+            10
+        );
+        cfg.mandates[1] = cfg.mandates[0];
+        cfg.salt = bytes32(uint256(1) << 128);
+        VennorTypes.Seed[2] memory seeds = [
+            VennorTypes.Seed(address(0x111), 2 ether, 2 ether), VennorTypes.Seed(address(0x222), 2 ether, 2 ether)
+        ];
+        NativeTestToken(cfg.currency0).mint(address(this), 10 ether);
+        NativeTestToken(cfg.currency1).mint(address(this), 10 ether);
+
+        cfg.salt = bytes32(script.run(env, expectedFactory.codehash, cfg, seeds));
+        VennorTypes.Deployment memory d = VennorFactory(expectedFactory).predictPair(cfg, seeds, address(this));
+        assertEq(address(VennorFactory(expectedFactory).oracle()), env.contracts[3]);
+        for (uint256 i; i < 2; ++i) {
+            assertEq(IStrategyVault(d.vaults[i]).oracle(), d.hook);
+        }
     }
 
     function test_stageRejectsUnboundBuildBeforeDeploying() public {

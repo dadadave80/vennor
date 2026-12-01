@@ -5,6 +5,7 @@ import { configHashFor, decide } from "../src/manager";
 import {
   chooseExecution,
   chooseStandalone,
+  type ExecutionChoice,
   explainExecution,
   type QueuePolicy,
   type QueueRoute,
@@ -273,4 +274,26 @@ test("each operator can predeclare a signed benefit floor and still keeps their 
   limits.maxAllInCostQuote = "4999999";
   f.policy.configHash = hashRecord(f.policy.rules);
   expect(f.go().choice.kind).toBe("single");
+});
+
+test("a resumable flow settles singly at once, ahead of a waiting peer; a spent nonce or a foreign flow is refused", () => {
+  const f = fixture(), [a, b] = f.requests;
+  f.policy.states[a.requestId!] = { ...f.policy.states[a.requestId!], nonceUsed: true, flowOpen: true };
+  const single: ExecutionChoice = { kind: "single", requestIds: [a.requestId!], quoteIds: ["s0"] };
+  for (const order of [[a, b], [b, a], [a]]) {
+    const resumed = f.go(order);
+    expect(resumed.choice).toEqual(single);
+    expect(resumed.reasons).toContain("flow-resume-single");
+  }
+  const peer = fixture();
+  peer.policy.states[peer.requests[1].requestId!].flowOpen = true;
+  peer.policy.states[peer.requests[1].requestId!].nonceUsed = true;
+  expect(peer.go().choice).toEqual({ kind: "single", requestIds: [peer.requests[1].requestId!], quoteIds: ["s1"] });
+  const spent = fixture();
+  spent.policy.states[spent.requests[0].requestId!].nonceUsed = true;
+  spent.policy.states[spent.requests[0].requestId!].flowOpen = false;
+  expect(spent.go([spent.requests[0]]).choice).toEqual({ kind: "reject", reasonCode: "nonce-consumed" });
+  const foreign = fixture();
+  foreign.policy.states[foreign.requests[0].requestId!].flowForeign = true;
+  expect(foreign.go([foreign.requests[0]]).choice).toEqual({ kind: "reject", reasonCode: "flow-active" });
 });

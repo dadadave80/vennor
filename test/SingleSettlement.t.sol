@@ -3,6 +3,7 @@ pragma solidity ^0.8.26;
 
 import {Vm} from "forge-std/Vm.sol";
 import {NativeFixture} from "./helpers/NativeFixture.sol";
+import {VennorTypes} from "src/VennorTypes.sol";
 import {PairClearinghouse} from "../src/PairClearinghouse.sol";
 import {StrategyVault} from "../src/StrategyVault.sol";
 import {IPoolManager} from "v4-core/src/interfaces/IPoolManager.sol";
@@ -17,12 +18,12 @@ contract ChangedKindManager {
 }
 
 contract SingleSettlementTest is NativeFixture {
-    function fill(uint256 buy) private pure returns (PairClearinghouse.SingleFillPlan memory) {
-        return PairClearinghouse.SingleFillPlan(buy, 0);
+    function fill(uint256 buy) private pure returns (VennorTypes.SingleFillPlan memory) {
+        return VennorTypes.SingleFillPlan(buy, 0);
     }
 
     function test_singletonIntersectionRevertsOnReferenceDriftAndPreservesBothRequests() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         a.minPriceWad = QUOTE - 10;
         b.maxPriceWad = QUOTE + 10;
         bytes memory sigA = sign(a, MANAGER_KEY_1);
@@ -41,7 +42,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_fullInputSingleCanSettleAtAnotherReferenceInsideSignedBand() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.minPriceWad = QUOTE - 10;
         a.maxPriceWad = QUOTE + 10;
         bytes memory signature = sign(a, MANAGER_KEY_1);
@@ -55,7 +56,7 @@ contract SingleSettlementTest is NativeFixture {
         vm.prank(investor2);
         vault2.exit(1 ether, investor2, 0, 0);
         bytes32 peer = snapshot(vault2, investor2, 1);
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         uint256 solver0 = coin0.balanceOf(address(this));
         uint256 solver1 = coin1.balanceOf(address(this));
         vm.recordLogs();
@@ -69,7 +70,7 @@ contract SingleSettlementTest is NativeFixture {
         assertEq(snapshot(vault2, investor2, 1), peer);
     }
 
-    function assertSingleReceipt(Vm.Log[] memory logs, bytes32 id, PairClearinghouse.Intent memory a) private view {
+    function assertSingleReceipt(Vm.Log[] memory logs, bytes32 id, VennorTypes.Intent memory a) private view {
         uint256 legs;
         uint256 singles;
         for (uint256 i; i < logs.length; ++i) {
@@ -108,10 +109,10 @@ contract SingleSettlementTest is NativeFixture {
         vm.prank(vm.addr(MANAGER_KEY_1));
         vault1.setManagementPaused(true);
         bytes32 peer = snapshot(vault1, investor1, 1);
-        PairClearinghouse.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
+        VennorTypes.Intent memory b = intent(false, false, 1600e6, 0.79 ether);
         uint256 solver0 = coin0.balanceOf(address(this));
         uint256 solver1 = coin1.balanceOf(address(this));
-        clearing.executeSingle(b, sign(b, MANAGER_KEY_2), PairClearinghouse.SingleFillPlan(0.8 ether, 1e6));
+        clearing.executeSingle(b, sign(b, MANAGER_KEY_2), VennorTypes.SingleFillPlan(0.8 ether, 1e6));
         assertEq(coin0.balanceOf(address(this)), solver0 - 0.8 ether);
         assertEq(coin1.balanceOf(address(this)), solver1 + 1601e6);
         assertTrue(clearing.nonceUsed(address(vault2), b.nonce));
@@ -120,16 +121,16 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_zeroTradeRecenter() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 0, 0);
+        VennorTypes.Intent memory a = intent(true, true, 0, 0);
         clearing.executeSingle(a, sign(a, MANAGER_KEY_1), fill(0));
         assertEq(vault1.position().lower, a.lower);
         assertGt(vault1.position().liquidity, 0);
     }
 
     function expectFailure(
-        PairClearinghouse.Intent memory a,
+        VennorTypes.Intent memory a,
         bytes memory sig,
-        PairClearinghouse.SingleFillPlan memory plan,
+        VennorTypes.SingleFillPlan memory plan,
         bytes memory reason
     ) private {
         bytes32 state = snapshot(vault1, investor1, a.nonce);
@@ -149,7 +150,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_wrongSignerDomainAndCancellation() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         bytes memory wrong = abi.encodeWithSelector(PairClearinghouse.InvalidSignature.selector);
         expectFailure(a, sign(a, MANAGER_KEY_2), fill(2000e6), wrong);
@@ -163,7 +164,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_vaultAndPriceBounds() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.vault = address(this);
         expectFailure(
             a, sign(a, MANAGER_KEY_1), fill(2000e6), abi.encodeWithSelector(PairClearinghouse.InvalidPair.selector)
@@ -180,7 +181,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_staleEpochAndReference() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         ++a.positionEpoch;
         expectFailure(
             a, sign(a, MANAGER_KEY_1), fill(2000e6), abi.encodeWithSelector(StrategyVault.StaleEpoch.selector)
@@ -193,7 +194,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_partialExitInvalidatesSignedSingle() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         vm.prank(investor1);
         vault1.exit(0.5 ether, investor1, 0, 0);
@@ -201,7 +202,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_lateLiquidityFailureRollsBackSingle() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         a.minLiquidity = type(uint128).max;
         expectFailure(
             a, sign(a, MANAGER_KEY_1), fill(1995e6), abi.encodeWithSelector(StrategyVault.MinimumNotMet.selector)
@@ -209,14 +210,14 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_remainingBudgetBindsAfterPriorSingleAndRollsBackFiniteAllowance() public {
-        PairClearinghouse.Intent memory first = intent(true, true, 0, 0);
+        VennorTypes.Intent memory first = intent(true, true, 0, 0);
         first.maxExplicitFeeQuote = 500e6;
         first.maxActionCostQuote = 501e6;
-        clearing.executeSingle(first, sign(first, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(0, 500e6));
+        clearing.executeSingle(first, sign(first, MANAGER_KEY_1), VennorTypes.SingleFillPlan(0, 500e6));
         assertLe(vault1.remainingBudgetQuote(), 500e6);
 
         vm.warp(block.timestamp + policy.minRebalanceInterval);
-        PairClearinghouse.Intent memory next = intent(true, true, 1 ether, 2000e6);
+        VennorTypes.Intent memory next = intent(true, true, 1 ether, 2000e6);
         next.nonce = first.nonce + 1;
         next.maxActionCostQuote = 520e6;
         next.maxExplicitFeeQuote = 510e6;
@@ -229,24 +230,24 @@ contract SingleSettlementTest is NativeFixture {
         expectFailure(
             next,
             sign(next, MANAGER_KEY_1),
-            PairClearinghouse.SingleFillPlan(2000e6, 510e6),
+            VennorTypes.SingleFillPlan(2000e6, 510e6),
             abi.encodeWithSelector(StrategyVault.CostLimitExceeded.selector)
         );
 
         // The same signed intent and allowance can settle when the quoted fee fits the remaining budget.
-        clearing.executeSingle(next, sign(next, MANAGER_KEY_1), PairClearinghouse.SingleFillPlan(2000e6, 490e6));
+        clearing.executeSingle(next, sign(next, MANAGER_KEY_1), VennorTypes.SingleFillPlan(2000e6, 490e6));
         assertEq(coin1.allowance(address(this), address(clearing)), 0);
         assertLe(vault1.remainingBudgetQuote(), 10e6);
     }
 
     function test_fillAndCostLimits() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         bytes memory sig = sign(a, MANAGER_KEY_1);
         expectFailure(a, sig, fill(1989e6), abi.encodeWithSelector(PairClearinghouse.MinimumOutput.selector));
         expectFailure(
             a,
             sig,
-            PairClearinghouse.SingleFillPlan(2000e6, a.maxExplicitFeeQuote + 1),
+            VennorTypes.SingleFillPlan(2000e6, a.maxExplicitFeeQuote + 1),
             abi.encodeWithSelector(PairClearinghouse.ExcessFee.selector)
         );
         a.maxActionCostQuote = 1e6;
@@ -260,7 +261,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_rangeAndAllowance() public {
-        PairClearinghouse.Intent memory a = intent(true, true, 1 ether, 1990e6);
+        VennorTypes.Intent memory a = intent(true, true, 1 ether, 1990e6);
         coin1.approve(address(clearing), 0);
         expectFailure(
             a,
@@ -276,7 +277,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_singleThenPairReplayFails() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         clearing.executeSingle(a, sa, fill(1995e6));
@@ -286,7 +287,7 @@ contract SingleSettlementTest is NativeFixture {
     }
 
     function test_pairThenSingleReplayFails() public {
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sb = sign(b, MANAGER_KEY_2);
         executePair(a, b, crossedFill());
         vm.expectRevert(PairClearinghouse.NonceAlreadyUsed.selector);
@@ -296,7 +297,7 @@ contract SingleSettlementTest is NativeFixture {
     function test_modeSubstitutionRejectedInBothDirections() public {
         ChangedKindManager manager = new ChangedKindManager();
         vm.mockFunction(address(core), address(manager), abi.encodePacked(IPoolManager.unlock.selector));
-        (PairClearinghouse.Intent memory a, PairClearinghouse.Intent memory b) = pair();
+        (VennorTypes.Intent memory a, VennorTypes.Intent memory b) = pair();
         bytes memory sa = sign(a, MANAGER_KEY_1);
         bytes memory sb = sign(b, MANAGER_KEY_2);
         expectFailure(a, sa, fill(1995e6), abi.encodeWithSelector(PairClearinghouse.Unauthorized.selector));

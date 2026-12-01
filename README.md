@@ -6,21 +6,76 @@ Vennor is a bounded UHI11 reference project for Active Management & Curation. Ea
 
 Vennor starts from the preserved Mandate reference. The original source archive, historical revisions and receipts are identified in the handoff’s source provenance.
 
+**What the hook does.**
+
+1. **Price reference.** A pair created with `oracle = 0` uses its own hook as the reference. Before the first swap of each block the hook records the pool’s tick, moving at most one tick per second and only while in-range liquidity backs it. Pairs with an external oracle keep working.
+2. **Flow-filled rebalances.** A curator signs a `FlowIntent` to rest part of a rebalance in the hook. Public swaps in the opposite direction fill it at the pre-swap spot price plus the pool fee, never below the vault’s reference or the signed rate. A second signature from the curator settles the rest: it crosses with the peer vault and the solver pays for what is left.
+3. **Vault-only liquidity.** Only the two registered vaults can add or remove liquidity. No swap is possible until both vaults have left Setup and each active vault’s curator has given live opening consent.
+
+[How the flow route works](docs/flow-route.md). Read its [limits](#flow-route-limits) before using it.
+
+**What real data says.** In 30 days of Uniswap v3 history on Ethereum mainnet there were 975 rebalances by 115 managers; the 657 legs come from 109 of them. Within 60 minutes, at most 5.87% of leg USD in any of the three pools could net against another manager’s opposite leg. Public swaps in the same pool moved enough of the sold token to cover 32.2% to 99.9% of leg USD within 5 minutes. That coverage is an upper bound that ignores price limits. 330 of the 657 legs (42.7% of leg USD) are inferred from position changes. Placebo coverage is not merely similar: it is higher than measured coverage in 4 of the 12 pool and window cells. The study measures coverage and the cost managers paid. It does not measure savings. [Study, scope and limits](docs/flow-coverage.md)
+
+**Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The release benchmark on these contracts (run `vennor-flow-release`) has not run yet. The benchmark figures in the reviewer guide below come from run `vennor-solar-release`, before the flow route.
+
+**On Unichain Sepolia.** The public deployment predates the flow route. [Its addresses and receipts](docs/TESTNET.md) The flow lifecycle has not been broadcast there yet; its addresses and transaction links will be added to the same page.
+
+**Run the tests.**
+
+```sh
+bash scripts/bootstrap.sh && bun install --frozen-lockfile
+export PATH="$PWD/tooling:$PATH"
+forge test --offline
+(cd sdk && bun run typecheck && bun test)
+(cd agents && bun run typecheck && bun test)
+(cd web && bun run typecheck && bun test)
+```
+
 ## UHI11 reviewer guide
 
 A liquidity operator can run one of two vaults in a shared v4 pool. When the curators want opposite inventory changes, a solver can cross the overlap and fund the residual. Either curator can authorize a standalone transition. Each LP can redeem both assets in kind.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark, crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,641 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-solar-release/release.md) · [Economic study](research/results/report.md)
+[Replay a rebalance](https://usevennor.vercel.app/replay) to follow both sides of the recorded benchmark and compare each vault’s charge with crossing on or off. The [private quote review](https://usevennor.vercel.app/review) evaluates a full-size WETH/USDC quote against both parties’ stated alternatives. To check whether two vaults had overlapping requests in the first place, [compare their anonymized histories](https://usevennor.vercel.app/review#overlap). Both operator tools run locally in the browser.
+
+**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-solar-release` (source `0d63496`, before the flow route), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,641 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-solar-release/release.md) · [Economic study](research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
 | What can I see in 90 seconds or three minutes? | [Timed demo and replay commands](docs/demo-script.md) |
+| Can a treasury buy the inventory a vault needs to sell? | [Try the operator pilot](web/README.md#operator-pilot) · [Reconciled local fill](evidence/buyback-rehearsal.json) |
 | What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
 | Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](research/operator-reviews/) |
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
 | What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
 
-The public Unichain Sepolia demo has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+The public Unichain Sepolia demo, deployed from source `acea1de` before the flow route, has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+
+## Flow route limits
+
+The flow route and the hook-referenced price come with these limits. Each is stated in full, with its test, in [the flow route’s stated limits](docs/flow-route.md#stated-limits).
+
+- **The pool prices itself.** When the hook is the reference, cost caps and the loss budget are measured against a price the pool sets. The curator’s signed price band and minimum output are the only ties to the outside market. Centre the band on the outside market, not on the pool.
+- **Pick-off.** A resting order can be picked off when the outside market jumps by more than the fee before the reference catches up. The loss is bounded by the order size times the jump, and by the signed band.
+- **Held push.** The reference follows the pool at one tick per second. A push held for h seconds lets a rebalance or a flow install up to h ticks further from the market than the cap. Sign a band narrower than the fee and a deadline of seconds.
+- **Timing a signed flow.** Whoever holds a signed `FlowIntent` chooses when it opens, inside the signed band.
+- **Whole ticks.** The reference is the price at the floor of its tick. A sale of token0 can settle up to one tick below the honest price with no push at all. A one-wei push at a range edge costs the vault one atom.
+- **Opening a hook-referenced pair.** While one curator’s consent is live, the side that becomes ready last chooses when the frozen creation price meets the market. The loss grows with the square of the drift. Consent lasts at most an hour; revoke it with `approveOpen(0)` when the market moves.
+- **The first price after opening a hook-referenced pair.** A flow opened before any swap has moved the price after the opening rests at the creation price. Measured: −21 bps of the vault with the market 900 ticks away. Never sign a `FlowIntent` while the pool is closed. A plain `Intent` signed before the opening has only its band and minimum output as protection.
+- **A closed pool stays closed.** A vault that is not openable (consent lapsed, paused, mandate expired, or an external oracle stale or out of bounds) keeps the pool closed until that changes or its last share exits. Mandate expiry does not release it, and with equal expiries neither does a peer that expired in Setup. A curator who pauses in Setup holds the peer’s swap fees closed until that mandate expires. In-kind exits work throughout.
+- **Curators must send transactions.** A curator that can only sign, such as an ERC-1271 wallet with no way to call, can never open its vault.
+- **Factory oracle.** For a hook-referenced pair, pass `oracle = 0`. The factory’s oracle must never be, read from or forward to a VennorHook. No contract check can detect a forwarder.
+- **Swaps that revert.** On a hook-referenced pair, a swap larger than the in-range liquidity reverts instead of filling partially, and when the market leaves both ranges the price stays at the range edge until a vault recentres. With gapped ranges, a partial fill that ends at the edge facing the gap reverts.
+- **Gas.** There is no gas floor. A fresh gas estimate includes the fill, but a swap whose gas limit was set before an order was due needs the fill’s extra gas and reverts without it. An order that rests but cannot fill makes every opposite swap pay extra gas until it clears. Send a resume with a margin: one sent at a bare estimate from the previous block reverted.
+- **Indexing and quotes.** A full fill emits the PoolManager’s `Swap` event with zero amounts; read `OrderFilled` and the ERC-6909 `Transfer` events. A minimum output from a fill-inclusive quote, sent with a stale gas limit, can fail.
+- **Paired resume.** A fill that lands between a solver’s simulation and inclusion can make a paired resume revert or clear a residual below the solver’s price. Settle flow legs with `executeSingle`.
+- **Revocation and timing.** `closeFlow` revokes a resume signature; `cancelNonce` does not. `openFlow` waits out `minRebalanceInterval` after a settlement, and each flow needs its own signed `FlowIntent`.
+- **Exits and accounting.** Any shareholder’s exit closes an open flow. Claims gifted to a vault during a flow count as bought, and a large enough gift blocks the resume but not the close or the exit. A share worth zero atoms of both tokens cannot exit. One seeded atom per direction stays with the vault. The whole fee on filled volume goes to the filling vault.
+
+## Future improvements
+
+**Let each vault find the best available peer in its pool.** Today a vault’s peer is fixed at deployment. A future version could let solvers compare quotes from several eligible vaults in the same Uniswap v4 pool and settle two compatible requests atomically. Each vault would accept a match only if it improves on its own executable standalone quote after fees, gas and the cost of waiting. At its deadline, either vault could take a fresh standalone quote within its signed limits.
+
+To judge whether a wider search is worthwhile, replay the same real operator requests with fixed peers, best-available peers and fills split across multiple peers. Use only quotes available at each decision time. Count every request, including standalone fills, cancellations and expiries, and measure net savings per vault. Pursue multi-vault settlement only if split fills consistently deliver additional savings over choosing the best single peer. [Existing replay and per-vault comparisons](research/results/report.md)
 
 ## Start with the evidence
 
@@ -28,7 +83,7 @@ Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under 
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. Its Counter example, position-manager utilities, scripts, and dependency lock live at the project root. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The final release run uses frozen source revision `0d63496`. [Offline review](evidence/runs/vennor-solar-release/review.html) · [Execution report](evidence/runs/vennor-solar-release/release.md) · [Run manifest](evidence/runs/vennor-solar-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+The latest published release run uses frozen source revision `0d63496`, before the flow route; the run on the current contracts, `vennor-flow-release`, follows the owner’s commit. [Offline review](evidence/runs/vennor-solar-release/review.html) · [Execution report](evidence/runs/vennor-solar-release/release.md) · [Run manifest](evidence/runs/vennor-solar-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
 
 The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
@@ -102,6 +157,8 @@ Run the following command from the implementation root with pinned Forge, Cast a
 python3 scripts/rehearse_deployment.py
 ```
 
+Add `--reference hook --flow-check` and a scratch `--output` to deploy a hook-referenced pair instead and rest, fill, resume and close two flows. [Flow route reproduction](docs/flow-route.md#reproduce)
+
 The deployment script stages three helpers and their factory as four ordinary CREATE transactions. The factory address depends on the staging account’s nonce. Two separate ERC-20 approvals fund the later `createPair` call. Only that final call is atomic across both vaults. A reverted call leaves the earlier staging transactions and payer approvals on chain.
 
 The [size report](evidence/deployment-sizes.json) includes each contract’s constructor arguments. To regenerate it, run `python3 scripts/deployment_sizes.py` after building.
@@ -122,23 +179,23 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-The home page displays recorded evidence without a wallet. The separate [connected workspace](web/README.md) verifies a local deployment before offering LP and curator actions.
+The Split V home page leads to recorded evidence at `/evidence`. The separate [connected workspace](web/README.md) verifies a local deployment before offering LP and curator actions.
 
 ## Contract responsibilities
 
 | Component | Responsibility |
 |---|---|
 | `StrategyVault` | Own one native position, account for proportional shares and fees, enforce an immutable mandate and a non-refilling spending allowance, and allow in-kind exits. |
-| `VennorHook` | Authenticate registered native liquidity mutations at the pool boundary, including activation, rebalance, fee collection and exit. Hook data alone grants no permission. |
+| `VennorHook` | Authenticate registered native liquidity mutations at the pool boundary, including activation, rebalance, fee collection and exit. Hook data alone grants no permission. Keep the pool closed until both vaults are ready, serve the pool’s own rate-limited price when a pair opts in, and fill a vault’s resting order from opposite-direction swaps. |
 | `PairClearinghouse` | Verify signed intents, consume per-vault nonces and settle one or two positions inside one PoolManager unlock. |
 | `CrossingMath` | Calculate maximal affordable integer crossing with assigned rounding, including uint256 boundary cases. |
-| `IReferenceOracle` | Supply a common atomic-unit quote, reference tick and timestamp. Tests use a controlled fixture; selecting a production adapter remains a release gate. |
+| `IReferenceOracle` | Supply a common atomic-unit quote, reference tick and timestamp. Tests use a controlled fixture or the pair’s own hook; selecting a production adapter remains a release gate. |
 
 The hook and clearinghouse have different addresses. Each vault calls `modifyLiquidity` as itself, so native positions remain separately owned even at identical tick ranges. Every native mutation arms an exact short-lived context, which the hook validates. The clearinghouse receives no arbitrary-call authority or standing approval over vault assets.
 
 ## Lifecycle and authorization
 
-The factory binds one PoolManager, ordered token pair, oracle and set of deployment helpers. The payer supplies both seed baskets. One `createPair` transaction deploys the four child contracts, seals the registry, initializes the native pool and mints exactly `1e18` shares in each vault to its specified receiver. A failure in either seed reverts the entire transaction. Phase remains Setup until activation after the subscription window.
+The factory binds one PoolManager, ordered token pair, oracle and set of deployment helpers. The payer supplies both seed baskets. One `createPair` transaction deploys the four child contracts, seals the registry, initializes the native pool and mints exactly `1e18` shares in each vault to its specified receiver. A failure in either seed reverts the entire transaction. Phase remains Setup until activation after the subscription window. Activation needs the curator’s live opening consent, given with `approveOpen` for at most one hour ahead.
 
 A donation sent to the factory before creation stays there. A donation sent to a predicted vault address belongs to that vault’s first shareholder. The `VaultSeeded` event records each token’s seed and preexisting balance separately.
 
@@ -150,7 +207,7 @@ One signature permits paired or standalone execution within the same limits. A r
 
 A paired batch collects fees, removes both old ranges, crosses compatible assets, fills each residual and installs both new ranges. The operation reverts atomically if either vault fails. A successful result consumes both nonces; an unsuccessful result consumes neither.
 
-Shareholders redeem their pro-rata assets in kind. This path does not ask the curator, solver or oracle for permission. Paused or expired management does not close shareholder exits. A last-share exit closes the cohort permanently.
+Shareholders redeem their pro-rata assets in kind. This path does not ask the curator, solver or oracle for permission. Paused or expired management does not close shareholder exits. An exit while a flow is open closes the flow first and pays pro rata on the escrowed claims too. A last-share exit closes the cohort permanently.
 
 ## Units, fees and cost limits
 

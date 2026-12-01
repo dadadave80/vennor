@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import type { NormalizedReceipt } from "@vennor/sdk";
 import { type IndexBlock, type IndexHeader, type IndexSource, ReceiptIndex } from "../src/indexer";
 import { hashRecord } from "../src/hash";
+import { Database } from "bun:sqlite";
 
 const hash = (s: string) => hashRecord(s);
 const vault = "0x0000000000000000000000000000000000000001";
@@ -247,4 +248,125 @@ test("a transport object containing raw calldata cannot enter the public receipt
   expect(index.receipts()).toEqual([]);
   expect(index.cursor()).toBeNull();
   index.close();
+});
+
+const hook = "0x0000000000000000000000000000000000002ac8";
+function flowReceipt(b: IndexBlock, kind: NormalizedReceipt["kind"], tx: number, logIndex: number): NormalizedReceipt {
+  return { ...cancel(b, "0", tx, logIndex), kind, events: [] };
+}
+function opened(b: IndexBlock, nonce: string, flowId: string, tx = 0, logIndex = 0) {
+  const r = flowReceipt(b, "flow-open", tx, logIndex);
+  r.events = [
+    { name: "FlowOpened", address: vault, logIndex, args: { flowId, sellToken0: true, amount: "5" } },
+    { name: "OrderPosted", address: hook, logIndex: logIndex + 1, args: { vault, sellToken0: true } },
+    { name: "FlowOpened", address: clearinghouse, logIndex: logIndex + 2, args: { flowId, vault, nonce, priceWad: "2" } },
+  ];
+  return r;
+}
+function resumed(b: IndexBlock, nonce: string, flowId: string, digest: string, tx = 0, logIndex = 0) {
+  const r = flowReceipt(b, "single", tx, logIndex);
+  r.events = [{ name: "FlowClosed", address: vault, logIndex, args: { flowId, sold: "2", bought: "5", lossQuote: "0" } }];
+  r.legs = [{
+    vault,
+    nonce,
+    intentDigest: digest as `0x${string}`,
+    batchId: hash("batch"),
+    before0: "10",
+    before1: "5",
+    after0: "7",
+    after1: "11",
+    liquidity: "10",
+    positionEpoch: "2",
+    remainingBudgetQuote: "9",
+    lower: -20,
+    upper: 20,
+    sold: "3",
+    matchedSell: "0",
+    matchedBuy: "0",
+    residualSell: "3",
+    residualBuy: "6",
+    explicitFeeQuote: "0",
+    chargedCostQuote: "1",
+    flowSell: "2",
+    flowBuy: "5",
+  }];
+  return r;
+}
+function closed(b: IndexBlock, flowId: string, kind: NormalizedReceipt["kind"] = "flow-close", tx = 0, logIndex = 0) {
+  const r = flowReceipt(b, kind, tx, logIndex);
+  r.events = [
+    { name: "OrderCleared", address: hook, logIndex, args: { vault } },
+    { name: "FlowClosed", address: vault, logIndex: logIndex + 1, args: { flowId, sold: "0", bought: "0", lossQuote: "0" } },
+  ];
+  if (kind === "lifecycle") {
+    r.events.push({ name: "Redeemed", address: vault, logIndex: logIndex + 2, args: { shares: "1" } });
+  }
+  return r;
+}
+
+test("an opened flow is indexed as flow-open, then settled or closed, and a settlement block reorg reopens it", async () => {
+  const flowId = hash("flow-21"), digest = hash("intent-21");
+  const a = block(10), b = block(11), c = block(12), d = block(13);
+  b.transactions.push(opened(b, "21", flowId));
+  c.transactions.push(resumed(c, "21", flowId, digest));
+  const index = new ReceiptIndex(":memory:", scope);
+  await index.sync(chain(a, b));
+  expect(index.request(vault, "21")).toMatchObject({ status: "flow-open", intentDigest: flowId, blockNumber: "11" });
+  await index.sync(chain(a, b, c, d));
+  expect(index.request(vault, "21")).toMatchObject({ status: "settled", intentDigest: digest, blockNumber: "12" });
+  expect(index.requests().map((r) => [r.nonce, r.status])).toEqual([["21", "settled"]]);
+  await index.sync(chain(a, b, block(12, b.hash, "fork")));
+  expect(index.request(vault, "21")).toMatchObject({ status: "flow-open", intentDigest: flowId });
+  await index.sync(chain(a, block(11, a.hash, "fork")));
+  expect(index.request(vault, "21")).toBeNull();
+  index.close();
+});
+
+test("a flow closed by its curator or by an exit ends closed; a settlement of a nonce opened for another flow halts sync", async () => {
+  for (const kind of ["flow-close", "lifecycle"] as const) {
+    const a = block(10), b = block(11);
+    a.transactions.push(opened(a, "4", hash("flow-4")));
+    b.transactions.push(closed(b, hash("flow-4"), kind));
+    const index = new ReceiptIndex(":memory:", scope);
+    await index.sync(chain(a, b));
+    expect(index.request(vault, "4")).toMatchObject({ status: "closed", intentDigest: hash("flow-4") });
+    index.close();
+  }
+  const a = block(10), b = block(11);
+  a.transactions.push(opened(a, "5", hash("flow-5")));
+  b.transactions.push(resumed(b, "5", hash("other-flow"), hash("intent-5")));
+  const index = new ReceiptIndex(":memory:", scope);
+  await index.sync(chain(a));
+  await expect(index.sync(chain(a, b))).rejects.toThrow("flow-digest-mismatch");
+  expect(index.request(vault, "5")).toMatchObject({ status: "flow-open" });
+  expect(index.cursor()?.blockNumber).toBe("10");
+  index.close();
+});
+
+test("a fill inside a stranger's router transaction is stored as an event and never freezes sync", async () => {
+  const a = block(10), fill = flowReceipt(a, "flow-fill", 0, 0);
+  fill.events = [{ name: "OrderFilled", address: hook, logIndex: 0, args: { vault, sold: "1", bought: "2" } }];
+  a.transactions.push(fill);
+  const index = new ReceiptIndex(":memory:", scope);
+  await index.sync(chain(a, block(11)));
+  expect(index.receipt(fill.transactionHash)?.kind).toBe("flow-fill");
+  expect(index.events().map((e) => e.name)).toEqual(["OrderFilled"]);
+  expect(index.requests()).toEqual([]);
+  expect(index.vault(vault)?.lastActivity).toBe("flow-fill");
+  index.close();
+});
+
+test("an index written under the previous scope version refuses to open", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vennor-index-v1-")), file = join(dir, "public.sqlite");
+  try {
+    const old = new Database(file);
+    old.exec("CREATE TABLE receipt_index_scope(id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL)");
+    old.query("INSERT INTO receipt_index_scope(id,config) VALUES(1,?)").run(
+      hashRecord({ version: 1, ...scope, startBlock: String(scope.startBlock) }),
+    );
+    old.close();
+    expect(() => new ReceiptIndex(file, scope)).toThrow("index-scope-changed");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
