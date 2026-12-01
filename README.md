@@ -18,7 +18,7 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 **Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The release benchmark on these contracts (run `vennor-flow-release`) has not run yet. The benchmark figures in the reviewer guide below come from run `vennor-solar-release`, before the flow route.
 
-**On Unichain Sepolia.** The public deployment predates the flow route. [Its addresses and receipts](docs/TESTNET.md) The flow lifecycle has not been broadcast there yet; its addresses and transaction links will be added to the same page.
+**On Unichain Sepolia.** The hook-referenced flow pair is deployed. Each vault received 100 VDA and 100 VDB, and both were in Setup at the deployment snapshot. [Flow pair addresses and receipts](docs/TESTNET.md#flow-route-on-unichain-sepolia)
 
 **Run the tests.**
 

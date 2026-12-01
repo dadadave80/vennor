@@ -8,7 +8,28 @@ This deployment predates the flow route: its hook has the earlier permission mas
 
 ## Flow route on Unichain Sepolia
 
-Not broadcast yet. The owner deploys with `script/DeployUnichainDemo.s.sol`, then sends the stages of `script/DemoLifecycle.s.sol` (activate, the opening swap, open a flow, fills, settle, exit) with a keystore account. The addresses and transaction links go here, with the captured records `deployments/1301/flow-pair.json` and `deployments/1301/flow-lifecycle.json`. The same stages have been rehearsed against a loopback Anvil fork of this network; see [the flow route](flow-route.md#measured-on-the-final-contracts).
+On 1 December 2026, the operator deployed the hook-referenced flow pair from merged revision `e11e7a528147007ee652f955b7132092607a4164`. Twelve successful transactions in blocks 69,290,706–69,290,744 deployed eleven contracts. Both vaults received 100 VDA and 100 VDB. [Seed transaction](https://unichain-sepolia.blockscout.com/tx/0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b) · [Addresses, constructor arguments, runtime hashes and mined receipts](../deployments/1301/flow-pair.json)
+
+| Contract | Address |
+| --- | --- |
+| Factory | [`0x69e12776bE3d6347cC910AbcAB38c44CaF7502F7`](https://unichain-sepolia.blockscout.com/address/0x69e12776bE3d6347cC910AbcAB38c44CaF7502F7) |
+| Hook and price reference | [`0x9e929181cBbEc28CACb3718B2196F552Da392Ac8`](https://unichain-sepolia.blockscout.com/address/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8) |
+| Clearinghouse | [`0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66`](https://unichain-sepolia.blockscout.com/address/0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66) |
+| Vault A | [`0x25823B18694194dBf99a8de3783224d5471Fc844`](https://unichain-sepolia.blockscout.com/address/0x25823B18694194dBf99a8de3783224d5471Fc844) |
+| Vault B | [`0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F`](https://unichain-sepolia.blockscout.com/address/0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F) |
+
+At block 69,290,744 the hook registry was sealed, both vaults were in Setup, and trading was closed. The payer held all shares in both vaults. The mandate sets the deposit cutoff at 17:08:31 UTC on 1 December 2026. Activation and an opening swap are required for trading. The full lifecycle, including fills, settlement and exits, passed on the pinned upstream fork. [Fork rehearsal from the deployed revision](../deployments/1301/flow-fork-e11e7a5.json)
+
+### Flow contract source verification
+
+Sourcify verified all eleven contracts in Vennor’s Unichain Sepolia flow deployment, matching both the creation and runtime bytecode. The deployment used Solar 0.3.1 (`0.8.39+commit.a849fe3d.solar.0.3.1`). On 1 December 2026, Uniscan’s verifier rejected that compiler build. Reviewers can inspect the hook source on Sourcify and confirm its deployment in the public seed transaction. [Verified hook source](https://repo.sourcify.dev/1301/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8) · [Seed transaction](https://sepolia.uniscan.xyz/tx/0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b)
+
+| Compiler string sent to Uniscan | Contracts submitted | Verifier response excerpt |
+| --- | --- | --- |
+| `v0.8.39+commit.a849fe3d.solar.0.3.1` | All eleven | `Invalid Or Not supported solc version` |
+| `0.8.39+commit.a849fe3d.solar.0.3.1` | Flow hook only | `Invalid compiler version.` |
+
+Uniscan’s source lookup returned no published source for any of the eleven addresses. Blockscout showed partial matches for the hook, clearinghouse and both vaults. Its verification service returned an error for the other seven. [Hook on Uniscan](https://sepolia.uniscan.xyz/address/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8#code) · [Supported compiler versions](https://etherscan.io/solcversions) · [Per-contract results](../deployments/1301/flow-pair.json)
 
 ## RPC behaviour measured for the flow capture
 
@@ -19,7 +40,7 @@ Read-only probes of `https://sepolia.unichain.org`, measured on 30 November 2026
 - `safe` trails `latest` by 608 blocks, about 10 minutes; `finalized` by 1,738 blocks, about 29 minutes. The planned capture step (`sdk/scripts/flow-lifecycle.ts`, not yet written) must therefore pin each read to the receipt’s own block hash and recheck that hash when the record is verified, rather than wait for `safe`.
 - Block time 1 s; block gas limit 60,000,000. A call with block overrides was accepted, but whether the override took effect was not tested.
 
-## Source verification
+## Source verification for the earlier deployment
 
 Sourcify reports `match` for every instance with compiler `0.8.39+commit.a849fe3d.solar.0.3.1`. The compiler settings use `bytecode_hash = "none"`. Independent checks also reproduced the creation code and compared deployed runtime bytes after accounting for immutable constructor values. Etherscan V2 rejected the Solar compiler version. Blockscout publishes source and ABI for seven instances and labels each a partial match via Sourcify. The factory, hook and both vaults still show unverified on Blockscout. Sourcify provides source for all eleven.
 
