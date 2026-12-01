@@ -8,35 +8,89 @@ on:
 permissions:
   contents: read
 
+env:
+  EVIDENCE_RUN: ci-${{ github.run_id }}
+
 jobs:
-  verify:
-    name: Verify Vennor
+  suite:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: contracts, name: Contracts }
+          - { suite: python, name: Python }
+          - { suite: sdk, name: SDK }
+          - { suite: agents, name: Agents }
+          - { suite: web, name: Web }
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: foundry-rs/foundry-toolchain@v1
+      - &foundry
+        uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.10.1
 
-      - uses: oven-sh/setup-bun@v2
+      - &bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
 
-      - name: Install pinned dependencies
+      - &dependencies
+        name: Install pinned dependencies
         run: |
           bash scripts/bootstrap.sh
           bun install --frozen-lockfile
 
-      - name: Build with Solar and verify contracts, SDK ABI and workspaces
-        run: bash scripts/verify.sh --profile ci --run-id ci
+      - name: Run ${{ matrix.name }} checks
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: bash scripts/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --suite "$SUITE"
 
-      - name: Retain verification logs
+      - name: Retain suite results and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suite-${{ matrix.suite }}
+          path: evidence/runs/${{ env.EVIDENCE_RUN }}/
+          if-no-files-found: error
+          overwrite: true
+
+  verify:
+    name: Verify Vennor
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *foundry
+      - *bun
+      - *dependencies
+
+      - name: Download suite evidence
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/vennor-suites
+          pattern: suite-*
+
+      - name: Assemble the evidence report
+        env:
+          VENNOR_CI_SUITES_RESULT: ${{ needs.suite.result }}
+        run: bash scripts/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --collect "$RUNNER_TEMP/vennor-suites"
+
+      - name: Show evidence report
+        if: always() && hashFiles(format('evidence/runs/{0}/release.md', env.EVIDENCE_RUN)) != ''
+        run: cat "evidence/runs/$EVIDENCE_RUN/release.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain verification report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verification
-          path: evidence/runs/ci/
-          if-no-files-found: ignore
+          path: evidence/runs/${{ env.EVIDENCE_RUN }}/
+          if-no-files-found: error
+          overwrite: true

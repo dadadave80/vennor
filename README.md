@@ -101,6 +101,8 @@ Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MAN
 
 The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
 
+On pull requests, **Contracts**, **Python**, **SDK**, **Agents**, and **Web** run in parallel. Open a check for its logs. **Verify Vennor** collects the five results and uploads the combined `verification` artifact. Read `release.md` for the report or a summary of missing or failed checks.
+
 ### Run a bounded strategy client
 
 The `@vennor/agents` workspace provides deterministic range-recenter and inventory-target clients, a nonce store, and an existing-curator signing adapter. The RFQ router screens each vault’s benefit independently and refreshes standalone terms when the matching window closes. The local rehearsals compare the selected routes with mined settlements. [Integration, authorization and reproduction](agents/README.md)

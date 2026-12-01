@@ -13,7 +13,19 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+if __package__:
+    from .assemble_evidence import REQUIRED, command_outputs, file_at, read_json
+else:
+    from assemble_evidence import REQUIRED, command_outputs, file_at, read_json
+
 ROOT = Path(__file__).resolve().parents[1]
+SUITES = {
+    "contracts": ("forge-version", "forge-config", "forge-build", "sdk-abi", "forge-test", "deployment-sizes"),
+    "python": ("python-tests", "integrity-tests", "study-check"),
+    "sdk": ("sdk-types", "sdk-check"),
+    "agents": ("agents-types", "agents-check"),
+    "web": ("web-types", "web-check", "web-build"),
+}
 FROZEN_EVIDENCE = {
     "evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json",
     "evidence/index-rehearsal.json", "evidence/buyback-rehearsal.json",
@@ -167,8 +179,7 @@ def isolate_forge(root, work, hashes):
     (work / "lib").symlink_to(root / "lib", target_is_directory=True)
 
 
-def run_verification(run, forge, solc, bun, profile="default"):
-    before = snapshot(forge, solc, bun)
+def record_source(run, before, forge):
     write(run / "source-before.json", before)
     write(
         run / "metadata.json",
@@ -182,7 +193,9 @@ def run_verification(run, forge, solc, bun, profile="default"):
             "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
         },
     )
-    commands = []
+
+
+def verification_env(run, profile):
     # Clear inherited Foundry overrides so the committed compiler, seed, profile and test filters govern the run.
     env = {
         k: os.environ[k]
@@ -196,6 +209,15 @@ def run_verification(run, forge, solc, bun, profile="default"):
         NEXT_TELEMETRY_DISABLED="1",
         NO_COLOR="1",
     )
+    return env
+
+
+def run_verification(run, forge, solc, bun, profile="default", suite=None):
+    before = snapshot(forge, solc, bun)
+    if suite in (None, "contracts"):
+        record_source(run, before, forge)
+    env = verification_env(run, profile)
+    commands = []
 
     def execute(key, args, cwd, output, produced=(), combined=False, result_on_stderr=False):
         args = list(map(str, args))
@@ -236,43 +258,59 @@ def run_verification(run, forge, solc, bun, profile="default"):
                 f"{key} exited {code}, missing {missing}. Inspect {run / output} and {run / sidecar}"
             )
 
-    with TemporaryDirectory(prefix="vennor-forge-") as temp:
-        work = Path(temp)
-        isolate_forge(ROOT, work, before["files"])
-        (run / "inputs").mkdir()
-        shutil.copyfile(work / "model/fixtures.json", run / "inputs/fixtures.json")
-        execute("forge-version", [forge, "--version"], work, "forge-version.txt")
-        execute("forge-config", [forge, "config", "--json"], work, "forge-config.json")
-        execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
-        execute("sdk-abi", [sys.executable, "scripts/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
-        execute(
-            "forge-test",
-            [forge, "test", "--offline", "--json"],
-            work,
-            "forge-tests.json",
-            ["invariant-histories.jsonl", *(name + ".json" for name in SCENARIOS)],
-        )
-        execute(
-            "deployment-sizes", [sys.executable, "scripts/deployment_sizes.py"], work, "deployment-sizes.json"
-        )
-    for key, folder in [("python-tests", "model/tests"), ("integrity-tests", "scripts/tests")]:
-        execute(
-            key,
-            [sys.executable, "-m", "unittest", "discover", "-s", folder, "-v"],
-            ROOT,
-            key + ".txt",
-            result_on_stderr=True,
-        )
-    execute("study-check", [sys.executable, "-m", "model.study", "--check"], ROOT, "study-check.txt")
+    if suite in (None, "contracts"):
+        with TemporaryDirectory(prefix="vennor-forge-") as temp:
+            work = Path(temp)
+            isolate_forge(ROOT, work, before["files"])
+            (run / "inputs").mkdir()
+            shutil.copyfile(work / "model/fixtures.json", run / "inputs/fixtures.json")
+            execute("forge-version", [forge, "--version"], work, "forge-version.txt")
+            execute("forge-config", [forge, "config", "--json"], work, "forge-config.json")
+            execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
+            execute("sdk-abi", [sys.executable, "scripts/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
+            execute(
+                "forge-test",
+                [forge, "test", "--offline", "--json"],
+                work,
+                "forge-tests.json",
+                ["invariant-histories.jsonl", *(name + ".json" for name in SCENARIOS)],
+            )
+            execute(
+                "deployment-sizes", [sys.executable, "scripts/deployment_sizes.py"], work, "deployment-sizes.json"
+            )
+    if suite in (None, "python"):
+        for key, folder in [("python-tests", "model/tests"), ("integrity-tests", "scripts/tests")]:
+            execute(
+                key,
+                [sys.executable, "-m", "unittest", "discover", "-s", folder, "-v"],
+                ROOT,
+                key + ".txt",
+                result_on_stderr=True,
+            )
+        execute("study-check", [sys.executable, "-m", "model.study", "--check"], ROOT, "study-check.txt")
     for workspace in ("sdk", "agents", "web"):
+        if suite and workspace != suite:
+            continue
         for suffix, script in [("types", "typecheck"), ("check", "test")]:
             key = f"{workspace}-{suffix}"
             execute(key, [bun, "run", script], ROOT / workspace, key + ".txt", combined=True)
-    execute("web-build", [bun, "run", "build"], ROOT / "web", "web-build.txt", combined=True)
+    if suite in (None, "web"):
+        execute("web-build", [bun, "run", "build"], ROOT / "web", "web-build.txt", combined=True)
     after = snapshot(forge, solc, bun)
-    write(run / "source-after.json", after)
+    if suite in (None, "contracts"):
+        write(run / "source-after.json", after)
     if after != before:
         raise ValueError("Source changed during verification; run is unsuitable for publication")
+    if suite:
+        write(run / "suite.json", {
+            "suite": suite, "runId": run.name, "profile": profile, "sourceRevision": after["sourceRevision"],
+            "sourceTreeDigest": after["sourceTreeDigest"], "sourceDirty": after["sourceDirty"],
+        })
+    else:
+        publish(run, forge, solc, bun, before, env)
+
+
+def publish(run, forge, solc, bun, before, env):
     subprocess.run([sys.executable, "scripts/assemble_evidence.py", run], cwd=ROOT, check=True)
     manifest = run / "run.json"
     with (run / "app-check.json").open("xb") as out:
@@ -322,10 +360,60 @@ def run_verification(run, forge, solc, bun, profile="default"):
     )
 
 
+def collect_suite(run, part, suite, before, profile):
+    failure = part / "failure.json"
+    if failure.is_file():
+        raise ValueError(read_json(failure)["error"])
+    result = read_json(file_at(part, "suite.json"))
+    expected = {key: before[key] for key in ("sourceRevision", "sourceTreeDigest", "sourceDirty")}
+    if result != {**expected, "runId": run.name, "profile": profile, "suite": suite}:
+        raise ValueError("run, profile, suite, or source fingerprint differs")
+
+    rows = read_json(file_at(part, "commands.json"))
+    required = {key: REQUIRED[key] for key in SUITES[suite] if key in REQUIRED}
+    if suite == "contracts":
+        required["sdk-abi"] = {"sdk-abi.txt"}
+    outputs = command_outputs(part, rows, required)
+    if {row["id"] for row in rows} != set(required):
+        raise ValueError("unexpected command in suite evidence")
+    files = list(outputs)
+    if suite == "contracts":
+        files.extend(("metadata.json", "source-before.json", "source-after.json", "inputs/fixtures.json"))
+    for name in files:
+        source = file_at(part, name)
+        target = run / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with source.open("rb") as src, target.open("xb") as dest:
+            shutil.copyfileobj(src, dest)
+    return rows
+
+
+def collect(run, parts, before, profile):
+    commands = []
+    problems = []
+    summary = ["# Vennor verification", "", "| Check | Result |", "| --- | --- |"]
+    for suite in SUITES:
+        try:
+            commands.extend(collect_suite(run, parts / f"suite-{suite}", suite, before, profile))
+            summary.append(f"| {suite} | Passed |")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            problems.append(f"{suite}: {exc}")
+            summary.append(f"| {suite} | Failed or incomplete |")
+    if problems:
+        (run / "release.md").write_text("\n".join([*summary, "", *("- " + msg for msg in problems), ""]))
+        raise ValueError("; ".join(problems))
+    if read_json(run / "source-before.json") != before:
+        raise ValueError("Contract evidence differs from the report checkout")
+    write(run / "commands.json", commands)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--profile", choices=("default", "ci"), default="default")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--suite", choices=SUITES, help="Run only this PR check and record its outputs")
+    mode.add_argument("--collect", type=Path, metavar="DIRECTORY", help="Assemble evidence from the five suite directories")
     args = parser.parse_args()
     forge = Path(capture(["bash", "scripts/resolve-forge.sh"])).resolve(strict=True)
     solc = solar_path()
@@ -337,11 +425,24 @@ def main():
     )
     run = allocate(ROOT / "evidence/runs", run_id)
     try:
-        run_verification(run, forge, solc, bun, args.profile)
+        if args.collect:
+            before = snapshot(forge, solc, bun)
+            collect(run, args.collect, before, args.profile)
+            if os.environ.get("VENNOR_CI_SUITES_RESULT", "success") != "success":
+                raise ValueError("GitHub reported an unsuccessful suite job")
+            publish(run, forge, solc, bun, before, verification_env(run, args.profile))
+        else:
+            run_verification(run, forge, solc, bun, args.profile, args.suite)
     except Exception as exc:
         write(run / "failure.json", {"runId": run.name, "at": stamp(), "error": str(exc)})
+        report = run / "release.md"
+        if args.collect and (not report.exists() or (run / "run.json").exists()):
+            report.write_text(f"# Evidence report failed\n\n{exc}\n")
         raise
-    print(f"Verified {run / 'run.json'}")
+    if args.suite:
+        print(f"Passed {args.suite}; evidence in {run}")
+    else:
+        print(f"Verified {run / 'run.json'}")
 
 
 if __name__ == "__main__":
