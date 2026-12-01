@@ -1,0 +1,100 @@
+$ bun test
+bun test v1.4.5 (a7733435c)
+
+tests/intent.test.ts:
+(pass) Solidity signature parity > solc EOA curator [1.67ms]
+(pass) Solidity signature parity > solc ERC-1271 curator [0.77ms]
+(pass) Solidity signature parity > Solar EOA curator [0.60ms]
+(pass) Solidity signature parity > Solar ERC-1271 curator [0.54ms]
+(pass) Solidity signature parity > changing domain, chain, vault or one signed bound changes or rejects authorization [1.22ms]
+(pass) unsigned wire precision and signing boundary > bounds, keys and primitive types must be exact [0.38ms]
+(pass) unsigned wire precision and signing boundary > preserves gross output, token1 fee and policy widths [0.12ms]
+(pass) FlowIntent typed data > fields come from the hashFlowIntent ABI tuple and equal the Intent members in order [0.11ms]
+(pass) FlowIntent typed data > the type string is the contract's FLOW_INTENT_TYPEHASH preimage and the digest is its EIP-712 encoding [1.15ms]
+(pass) FlowIntent typed data > an Intent signature never verifies as a FlowIntent, nor the reverse [11.65ms]
+(pass) FlowIntent typed data > the signing domain and the wire intent are validated as for an Intent [0.25ms]
+(pass) FlowIntent typed data > Solar EOA FlowIntent digest matches the contract's [0.48ms]
+(pass) FlowIntent typed data > Solar ERC-1271 FlowIntent digest matches the contract's [0.43ms]
+
+tests/gas.test.ts:
+(pass) the send margin adds 20%, rounds up and covers the measured next-block settlement [0.03ms]
+
+tests/flow.test.ts:
+(pass) readFlow > 1. pages eth_getLogs at 1,000 blocks over a 2,500 block range [1.14ms]
+(pass) readFlow > 2. a fill whose block hash is no longer canonical is rejected, as is a moved head [0.25ms]
+(pass) readFlow > 3. fills before FlowOpened, after FlowClosed and for the peer vault are not the flow's [0.44ms]
+(pass) readFlow > 4. FlowClosed.sold different from the summed fills is an error, and so is bought below them [0.35ms]
+(pass) readFlow > 5. buy-side claims sent in are externalClaimsIn; an exit or a settlement ends the window [0.55ms]
+(pass) readFlow > 6. resumes after a canonical cursor and rescans from the start after a non-canonical one [0.24ms]
+(pass) readFlowState > every read is pinned to one block hash with requireCanonical [0.28ms]
+
+tests/preview.test.ts:
+(pass) preview binds the deployment, snapshot and onchain digest before displaying signed limits [0.98ms]
+(pass) previewFlow binds the FlowIntent digest at the pinned block and its remaining size moves with fills [0.86ms]
+
+tests/lifecycle-evidence.test.ts:
+(pass) replays historical seed receipts, including factory payments and receiver balances [2.05ms]
+(pass) rejects rewritten seed amount or missing creation receipt [0.73ms]
+(pass) rejects mixed transaction logs and reversed token units [0.38ms]
+(pass) replays all seven mined stages and rejects forged authority, budgets, exits and missing peer [13.46ms]
+
+tests/receipt-transfers.test.ts:
+(pass) cross, residual and fee transfers reconcile by currency, endpoints, amount and multiplicity [0.51ms]
+
+tests/receipt.test.ts:
+(pass) single receipts preserve per-vault before/after assets, costs and network identity from the log [0.11ms]
+(pass) paired receipts require both vaults, matching legs and a distinct terminal event [0.97ms]
+(pass) reject reverted, removed, foreign, malformed, duplicated and mixed-transaction logs [0.14ms]
+(pass) an unmatched leg remains visible as a partial transaction-local receipt [0.08ms]
+(pass) joins actual session and settlement events to exact calldata, excludes signatures, and preserves same-block history [1.25ms]
+(pass) normalization rejects removed, repeated, misbound logs and keeps reverted calls distinct [0.16ms]
+(pass) paired reconciliation checks both operator epochs, exact directional crossing, and token payments [1.46ms]
+(pass) truncated clearinghouse evidence stays partial even when currency movements survive [0.21ms]
+(pass) a settlement that resumes a flow > 1. sold excludes the flow part, the scaled residual and the pro rata minimum reconcile [0.98ms]
+(pass) a settlement that resumes a flow > 2. FlowSettled.flowSell different from FlowClosed.sold is rejected [0.50ms]
+(pass) a settlement that resumes a flow > 3. sold equal to sellAmount while flowSell is positive is rejected [0.54ms]
+(pass) a settlement that resumes a flow > 4. the pro rata minimum missed by one atom is rejected; met exactly, it reconciles [0.99ms]
+(pass) a settlement that resumes a flow > 5. a FlowSettled with a foreign batch id is rejected [0.46ms]
+(pass) a settlement that resumes a flow > 6. a missing FlowClosed is reported as partial [0.26ms]
+(pass) a settlement that resumes a flow > a FlowClosed whose id is not the intent's FlowIntent digest does not reconcile [0.48ms]
+(pass) a settlement that resumes a flow > a resume whose flow filled nothing still carries zero flow amounts [0.49ms]
+(pass) a settlement that resumes a flow > a settlement without a flow keeps its legs free of flow fields [0.40ms]
+(pass) flow receipts: open, fill and close > flow-open binds both FlowOpened events, the posted order and the FlowIntent digest of the calldata [0.42ms]
+(pass) flow receipts: open, fill and close > flow-fill: a swap through any router whose hook fills a registered vault's order [0.04ms]
+(pass) flow receipts: open, fill and close > flow-close: closeFlow with the vault's FlowClosed and the hook's OrderCleared [0.09ms]
+(pass) flow receipts: open, fill and close > a swap without OrderFilled stays an unrelated transaction [0.05ms]
+(pass) a paired resume crosses what flow left of each leg and carries flow amounts on the resumed leg only [1.11ms]
+
+tests/units.test.ts:
+(pass) human prices follow sorted token decimals in each orientation [0.03ms]
+(pass) invalid units, noncanonical numerals, overflow and inexact prices fail closed [0.08ms]
+(pass) gross fill is in the bought token and explicit fee always debits token1 [0.03ms]
+
+tests/deployment.test.ts:
+(pass) accepts the v4 hook permission address and rejects each one-bit mismatch [0.03ms]
+(pass) deployment identity > reads the checked-in rehearsal manifest [0.12ms]
+(pass) deployment identity > rejects wrong domain, unordered assets, and missing runtime hash [0.39ms]
+(pass) deployment identity > verifies state at one block and rejects drift [2.26ms]
+(pass) simulation binds the solver, verified block and mode-specific calldata; rejects failure and reorg [1.31ms]
+(pass) pair reference and hook mask > a deployment manifest accepts only the current hook mask, never the legacy one [0.19ms]
+(pass) pair reference and hook mask > a pair whose oracle is its hook keeps a distinct factory oracle; anything else is rejected [0.45ms]
+(pass) pair reference and hook mask > verification checks the factory's constructor oracle and the vaults' hook [0.62ms]
+(pass) simulation opens a flow, binds its id, and maps the flow, opening and resume errors to stable reasons [1.58ms]
+
+tests/validation.test.ts:
+(pass) strict Vennor records > preserves evidence dimensions and rejects misplaced fields [0.13ms]
+(pass) strict Vennor records > binds RFQs to chain, counterparty scope, time and exact unsigned amounts [0.34ms]
+(pass) strict Vennor records > monotonic event sequences belong to each request, IDs to the whole stream [0.09ms]
+(pass) checks the actual pool key, exact fee type, domain and observation time [0.21ms]
+(pass) market records accept the current and the frozen legacy hook mask, and no other [0.13ms]
+(pass) maintains distinct hold, unavailable candidate and complete proposal records at cutoff [0.44ms]
+(pass) preserves request roots and rejects duplicate dataset identifiers [0.24ms]
+(pass) keeps signed losses distinct from unsigned costs and incomplete comparisons [0.09ms]
+(pass) checks paired identities across multiple alternatives and study references [0.40ms]
+(pass) preserves external review permissions and requires evidence of automated authority [0.03ms]
+(pass) retains a sourced observation when a candidate cannot produce an intent [0.13ms]
+
+ 73 pass
+ 0 fail
+ 830 expect() calls
+Ran 73 tests across 10 files. [111.00ms]

@@ -1,0 +1,9 @@
+{
+  "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
+  "forgeExecutable": "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
+  "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
+  "generatedAt": "2026-12-01T15:04:36.535+00:00",
+  "runId": "vennor-flow-release",
+  "sourceDirty": false,
+  "sourceRevision": "cbed81213e9caab974758e8a4842f7992471de00"
+}
