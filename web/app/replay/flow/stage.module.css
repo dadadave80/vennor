@@ -24,7 +24,7 @@
 .fact dt, .receipt dt { color: var(--muted); }
 .fact dd, .receipt dd { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 
-.plate { position: relative; isolation: isolate; min-height: 400px; aspect-ratio: 1.48; max-height: 525px; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: var(--brand-paper); padding: clamp(22px, 2.4vw, 38px); }
+.plate { position: relative; isolation: isolate; min-width: 0; max-width: 100%; min-height: 400px; aspect-ratio: 1.48; max-height: 525px; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: var(--brand-paper); padding: clamp(22px, 2.4vw, 38px); }
 .sculpture { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 65% center; z-index: -1; }
 .plateLabels { display: flex; justify-content: space-between; align-items: start; gap: 12px; font-size: .85rem; font-weight: 620; }
 .plateLabels > span:first-child, .plate:not([data-plate]) .plateLabels > span:last-child { background: var(--paper); padding: 5px 10px; line-height: 1.25; border-radius: 2px; }
