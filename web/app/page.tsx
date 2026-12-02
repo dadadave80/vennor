@@ -43,7 +43,6 @@ export default function Page() {
             <span><span className={styles.context}>Liquidity coordination on </span>Uniswap v4</span>
           </span>
           <nav className={styles.navigation} aria-label="Application">
-              <Link href="/evidence">Evidence</Link>
               <Link href="/workspace" className={styles.openApp}>Open app <span aria-hidden="true">↗</span></Link>
           </nav>
         </header>

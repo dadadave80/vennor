@@ -1,6 +1,6 @@
 # Vennor web app
 
-The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Evidence console** opens the underlying records at `/evidence`. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies the configured contracts through a connected Ethereum wallet for LP, curator, trader and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
+The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies the configured contracts through a connected Ethereum wallet for LP, curator, trader and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
 
 The landing page and its JSON downloads use the same two bundled recordings in `app/recordings/request-hour/` and `app/recordings/solver-charge/`. Their figures come from the [archived study results](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/results). The public flow-coverage export links to the original study in its `source.study` field.
 
@@ -63,44 +63,29 @@ python3 script/rehearse_deployment.py --workspace-check --output /tmp/vennor-jou
 
 The adjacent `.workspace.json` records the mined LP, curator and solver outcomes. For the desktop and mobile browser rehearsal, start the production web server and receipt service with the same fresh seeded Anvil described above. Run `bun web/scripts/review-browser.mjs APP_URL RPC_URL MANIFEST OUTPUT_JSON` with Playwright and Chromium available. `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` select local installations. The runner uses a private browser profile, an injected Anvil-only test wallet and a snapshot that it restores on completion.
 
-## Evidence contract
+## Benchmark recording
 
-The verification runner writes each run locally to `evidence/runs/<run-id>/`. CI uploads this directory as the `verification` artifact. The portable HTML embeds the exact bytes of `run.json`, and the exporter publishes the same bytes to `web/public/evidence.json`. The preserved schema-1 historical run is in `evidence/run.json`. The UI fetches the public file without caching. The refresh control reloads the file; the receipt button downloads that same file.
+`public/evidence.json` holds the recorded local benchmark that drives the home page and the replay pages. `/recordings/replay-benchmark` serves the same bytes as a download, including fields the pages do not display.
 
-Schema versions 1 and 2 are validated in `lib/evidence.ts`. Currency amounts must be decimal integer strings, preserving precision with `BigInt`. WETH uses 18 decimals and USDC uses 6. Ticks must be safe integer numbers. Missing quantities display an em dash, never zero. Unknown schema versions or invalid numeric formats invalidate the record and display an error.
+Schema versions 1 and 2 are validated in `lib/evidence.ts`. Currency amounts must be decimal integer strings, preserving precision with `BigInt`. WETH uses 18 decimals and USDC uses 6. Ticks must be safe integer numbers. Missing quantities display an em dash, never zero. Unknown schema versions or invalid numeric formats invalidate the record.
 
 Native run fields are `schemaVersion`, `generatedAt`, `sourceRevision`, `evidenceLevel`, optional `summary`, `scenarios`, `gates` and `limitations`. Each scenario carries its own actual execution result and vault states. Do not fill any field with intended or illustrative output.
 
-The current local fixtures use exact-transfer mock assets assigned WETH18/token0 and USDC6/token1 metadata, plus a controlled oracle. They are not organic funds or deployed WETH/USDC contracts. Asset rows report each vault's **total entitlement**, including idle assets, native-position principal and accrued fees, rather than only its wallet balance. Set `tokenScope` to `total-vault-entitlement` in the generated record. A real deployment must check sorted currency addresses and adapt labels/decimals accordingly.
+The current local fixtures use exact-transfer mock assets assigned WETH18/token0 and USDC6/token1 metadata, plus a controlled oracle. They are not organic funds or deployed WETH/USDC contracts. Asset rows report each vault's **total entitlement**, including idle assets, native-position principal and accrued fees, rather than only its wallet balance. A real deployment must check sorted currency addresses and adapt labels/decimals accordingly.
 
-Controlled comparisons match the opening-state commitment, both signed intent commitments, opening balances and ranges, target ranges, reference and gross requested quantity. The exact archived manifest is recognized by SHA-256. Its controlled cases share a fresh setup and identical signed objectives in the published Foundry benchmark. New benchmark runs emit the commitments directly. A failed or incomplete run remains available for inspection.
+Controlled comparisons match the opening-state commitment, both signed intent commitments, opening balances and ranges, target ranges, reference and gross requested quantity. Benchmark runs emit the commitments directly.
 
-Optional `independentComparisons` entries contain an SDK `LegComparison` in `leg` and `selectedBranch` / `alternativeBranch`. Each branch records the common pre-decision `startState` digest and `startAt` time, artifacts for `liquidityHistory`, `feeOwnershipHistory` and `opportunitySet`, and execution-ordered `steps`. Each step records `requestId`, `objectiveDigest`, `readyAt`, `decidedAt`, `executedAt`, `quoteAvailableAt`, `beforeState` and `afterState`. A discontinuity needs an `interveningHistory` artifact binding the previous and next states. Multiple steps require an `orderSensitivity` artifact. Timestamps use UTC millisecond precision. The explorer recalculates the signed per-operator gain at the common mark, requires all four SDK cost kinds on both branches, and keeps embedded and sponsor-paid charges out of the operator’s additional costs. An incomplete comparison shows its missing inputs and a null gain.
+A run may carry a sixth scenario, `flow-then-settle`. A resting order is filled by public swaps, then one standalone settlement sells the remainder. The parser requires it to run in `single` mode for one vault. Its `sold` plus `flowSell` must equal the requested size. The published recording includes this sixth scenario. Its measured fills drive the [four-role presentation](https://usevennor.vercel.app/replay/flow/present). [Flow route](../docs/flow-route.md)
 
-The recorded receipt selector also reads the public Task 8 rehearsal from `evidence/index-rehearsal.json`. Its download is available at `/recordings/index-rehearsal`. These receipts contain transaction-local observations for the paired executions, standalone executions, withdrawal and cancellation.
+`externalSold0` and `externalSold1` are distinct amounts of tokens sold externally. The aggregate comparison uses the separately supplied `externalBaseEquivalent0`, not token0 sales alone. The displayed reduction is a mechanical quantity comparison, never a yield or net-saving claim. Gas is shown only for `gasScope` `clearinghouse-call-execution-only`, measured with `gasleft()` around execution.
 
-A run may carry a sixth scenario, `flow-then-settle`, labelled **Flow, then settlement**. A resting order is filled by public swaps, then one standalone settlement sells the remainder. The parser requires it to run in `single` mode for one vault, and it must share its opening state and signed objective with `standalone`. Its `sold` plus `flowSell` must equal the requested size. Published runs before the flow route have five scenarios and still parse. The published flow release includes this sixth scenario. Its measured fills drive the [four-role presentation](https://usevennor.vercel.app/replay/flow/present). [Flow route](../docs/flow-route.md)
-
-`externalSold0` and `externalSold1` are distinct amounts of tokens sold externally. The aggregate comparison uses the separately supplied `externalBaseEquivalent0`, not token0 sales alone. `grossRequestedBase0` can preserve the shared intended gross quantity. The displayed reduction is a mechanical quantity comparison, never a yield or net-saving claim.
-
-Set `gasScope` to `clearinghouse-call-execution-only` for `gasleft()` measurements around execution; the UI labels this **EVM call gas** and discloses excluded intrinsic/calldata cost. Use `transaction-receipt` only for an actual full transaction receipt. A missing scope is visibly unconfirmed.
-
-Useful optional fields include `beforeLower`/`beforeUpper`, scenario `detail`, scenario `test`, and gate `detail`/`test`. Unknown additional fields are ignored. Receipt download preserves the complete original file, including fields not displayed.
-
-## Meaningful interactions
-
-- Switch between Transition, Comparison and Guarantees.
-- Select an actual recorded scenario; inspect each vault's before/after assets and position.
-- Select transition stages to examine the lifecycle explanation.
-- Compare crossing-enabled and crossing-disabled runs; incompatible pairings do not receive a saving headline.
-- Filter checks by status and expand a check to inspect its test reference and scope.
-- Reload or download the actual evidence file.
+`/recordings/index-rehearsal` serves the public rehearsal receipts from `evidence/index-rehearsal.json`: paired executions, standalone executions, withdrawal and cancellation.
 
 ## Design and verification
 
-The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the recorded four-role flow. “Open app” opens the wallet workspace. The console and workspace share the ink masthead and blue-paper palette. The evidence console labels Vault A in forest and Vault B in terracotta, with the per-vault results alongside the provenance rail. UI controls and recorded values use semantic HTML.
+The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the recorded four-role flow. “Open app” opens the wallet workspace. The replay and workspace share the ink masthead and blue-paper palette. UI controls and recorded values use semantic HTML.
 
-The Split V artwork lives in `public/brand/`. The original console concept and QA ledger are preserved in the [baseline design directory](https://github.com/dadadave80/vennor/tree/478ece34ee1507a0a7e11215a131f2b6dc68a83b/web/design).
+The Split V artwork lives in `public/brand/`. The original design concept and QA ledger are preserved in the [baseline design directory](https://github.com/dadadave80/vennor/tree/478ece34ee1507a0a7e11215a131f2b6dc68a83b/web/design).
 
 ## Rehearse the wallet demo
 

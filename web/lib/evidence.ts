@@ -55,7 +55,7 @@ export interface Scenario {
   test?: string;
 }
 
-export interface Gate {
+interface Gate {
   id: string;
   label: string;
   status: "pass" | "pending" | "fail";
@@ -87,34 +87,6 @@ export interface Evidence {
 }
 
 export const flowScenarioId = "flow-then-settle";
-
-/** The execution label of a scenario, and the label of its crossing stage when that stage is not a cross. */
-export function executionLabel(s: Pick<Scenario, "id" | "executionMode" | "crossingEnabled">) {
-  if (s.id === flowScenarioId) return { mode: "Flow, then settlement", stage: "Flow fill, then settlement" };
-  if (s.executionMode === "single") return { mode: "Standalone execution", stage: "Standalone fill" };
-  return { mode: s.crossingEnabled ? "Crossing enabled" : "Crossing disabled", stage: null };
-}
-
-export const pendingGates: Gate[] = [
-  {
-    id: "V2",
-    label: "Independent vault bounds",
-    status: "pending",
-    detail: "Awaiting a generated result that checks each vault's own limits.",
-  },
-  {
-    id: "R1",
-    label: "Atomic rollback",
-    status: "pending",
-    detail: "Awaiting a late-failure case with both vaults' state reconciled.",
-  },
-  {
-    id: "E1",
-    label: "In-kind exit",
-    status: "pending",
-    detail: "Awaiting a redemption with management paused and the reference stale.",
-  },
-];
 
 function record(value: unknown, name: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -181,10 +153,7 @@ function parseVault(value: unknown, index: number): VaultEvidence {
   return result;
 }
 
-// These four immutable recorded runs share BenchmarkTest._record's fresh setUp and signed intents
-// within each group. The digest covers the entire published manifest, including the source tree.
-const archivedManifestSha256 = "54cd3130af3c5a722064e9701632a6fd2fa62faf1cae421cfcf6fe47b1b6ad76";
-function parseScenario(value: unknown, index: number, archived: boolean): Scenario {
+function parseScenario(value: unknown, index: number): Scenario {
   const item = record(value, `scenario ${index}`);
   if (typeof item.crossingEnabled !== "boolean" || typeof item.success !== "boolean") {
     throw new Error("Scenario crossingEnabled and success must be booleans.");
@@ -210,20 +179,13 @@ function parseScenario(value: unknown, index: number, archived: boolean): Scenar
   for (const key of ["comparisonGroup", "gasScope", "detail", "test"] as const) {
     result[key] = text(item[key], `scenario.${key}`, true);
   }
-  if (archived && result.comparisonGroup) {
-    const suite = "BenchmarkTest._record/" + result.comparisonGroup;
-    result.openingStateId = suite + "/setUp";
-    result.objectiveIds = [suite + "/intentA", suite + "/intentB"];
-    result.test = "test/Benchmark.t.sol · BenchmarkTest._record";
-  } else {
-    const digest = (x: unknown) => typeof x === "string" && /^0x[0-9a-f]{64}$/i.test(x);
-    if (digest(item.openingStateDigest)) result.openingStateId = String(item.openingStateDigest);
-    if (
-      Array.isArray(item.objectiveDigests) && item.objectiveDigests.length === 2 &&
-      item.objectiveDigests.every(digest)
-    ) {
-      result.objectiveIds = [item.objectiveDigests[0], item.objectiveDigests[1]];
-    }
+  const digest = (x: unknown) => typeof x === "string" && /^0x[0-9a-f]{64}$/i.test(x);
+  if (digest(item.openingStateDigest)) result.openingStateId = String(item.openingStateDigest);
+  if (
+    Array.isArray(item.objectiveDigests) && item.objectiveDigests.length === 2 &&
+    item.objectiveDigests.every(digest)
+  ) {
+    result.objectiveIds = [item.objectiveDigests[0], item.objectiveDigests[1]];
   }
   result.gasUsed = scalar(item.gasUsed, "scenario.gasUsed");
   return result;
@@ -250,9 +212,7 @@ export function parseEvidence(value: unknown, fileSha256?: string): Evidence {
     evidenceLevel: text(item.evidenceLevel, "evidenceLevel")!,
     tokenScope: text(item.tokenScope, "tokenScope", true),
     gasScope: text(item.gasScope, "gasScope", true),
-    scenarios: array(item.scenarios, "scenarios").map((value, index) =>
-      parseScenario(value, index, fileSha256 === archivedManifestSha256)
-    ),
+    scenarios: array(item.scenarios, "scenarios").map(parseScenario),
     gates: array(item.gates, "gates").map((value, index) => {
       const gate = record(value, `gate ${index}`);
       if (gate.status !== "pass" && gate.status !== "pending" && gate.status !== "fail") {
@@ -372,33 +332,8 @@ export function formatAmount(value: Amount | undefined, decimals: number, places
   return `${whole}.${visible}${meaningful.length > places ? "…" : ""}`;
 }
 
-export function evidenceLabel(level: string | undefined): string {
-  if (!level || level === "pending") return "Evidence pending";
-  const labels: Record<string, string> = {
-    "local-canonical-core": "Local canonical v4",
-    "model": "Reference model",
-    "local-model": "Reference model",
-    "fork": "Fork execution",
-    "testnet": "Public testnet",
-  };
-  return labels[level] ?? `Evidence: ${level}`;
-}
-
 export function numberLabel(value: Amount | number | undefined): string {
   return value === undefined ? "—" : BigInt(value).toLocaleString("en-US");
-}
-
-export function tickRange(lower?: number, upper?: number): string {
-  return lower === undefined || upper === undefined
-    ? "—"
-    : `${lower.toLocaleString("en-US")} / ${upper.toLocaleString("en-US")}`;
-}
-
-export function gasLabel(scenario?: Scenario, evidence?: Evidence | null): string {
-  const scope = scenario?.gasScope ?? evidence?.gasScope;
-  if (scope === "clearinghouse-call-execution-only") return "EVM call gas";
-  if (scope === "transaction-receipt") return "Transaction gas";
-  return "Gas · scope unconfirmed";
 }
 
 export function compareRuns(crossing?: Scenario, baseline?: Scenario) {

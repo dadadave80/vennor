@@ -8,9 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  EVIDENCE_RUN: ci-${{ github.run_id }}
-
 jobs:
   suite:
     name: ${{ matrix.name }}
@@ -25,23 +22,19 @@ jobs:
           - { suite: agents, name: Agents }
           - { suite: web, name: Web }
     steps:
-      - &checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - &foundry
-        uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.10.1
 
-      - &bun
-        uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
 
-      - &dependencies
-        name: Install pinned dependencies
+      - name: Install pinned dependencies
         run: |
           bash script/bootstrap.sh
           bun install --frozen-lockfile
@@ -49,48 +42,30 @@ jobs:
       - name: Run ${{ matrix.name }} checks
         env:
           SUITE: ${{ matrix.suite }}
-        run: bash script/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --suite "$SUITE"
-
-      - name: Retain suite results and logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: suite-${{ matrix.suite }}
-          path: evidence/runs/${{ env.EVIDENCE_RUN }}/
-          if-no-files-found: error
-          overwrite: true
-
-  verify:
-    name: Verify Vennor
-    needs: suite
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - *checkout
-      - *foundry
-      - *bun
-      - *dependencies
-
-      - name: Download suite evidence
-        uses: actions/download-artifact@v4
-        with:
-          path: ${{ runner.temp }}/vennor-suites
-          pattern: suite-*
-
-      - name: Assemble the evidence report
-        env:
-          VENNOR_CI_SUITES_RESULT: ${{ needs.suite.result }}
-        run: bash script/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --collect "$RUNNER_TEMP/vennor-suites"
-
-      - name: Show evidence report
-        if: always() && hashFiles(format('evidence/runs/{0}/release.md', env.EVIDENCE_RUN)) != ''
-        run: cat "evidence/runs/$EVIDENCE_RUN/release.md" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Retain verification report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: verification
-          path: evidence/runs/${{ env.EVIDENCE_RUN }}/
-          if-no-files-found: error
-          overwrite: true
+          FOUNDRY_PROFILE: ci
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          case "$SUITE" in
+            contracts)
+              forge=$(bash script/resolve-forge.sh)
+              "$forge" build --offline --sizes
+              python3 script/export_sdk_abi.py --check
+              "$forge" test --offline
+              python3 script/deployment_sizes.py
+              ;;
+            python)
+              python3 -m unittest discover -s model/tests -v
+              python3 -m unittest discover -s script/tests -v
+              ;;
+            sdk|agents)
+              cd "$SUITE"
+              bun run typecheck
+              bun run test
+              ;;
+            web)
+              cd web
+              bun run typecheck
+              bun run test
+              bun run build
+              ;;
+          esac

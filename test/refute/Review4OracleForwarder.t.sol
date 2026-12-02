@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {OpenedAtBase} from "test/refute/Round4Opening.t.sol";
-import {Review3FactoryFixture} from "test/review3/Review3FactoryCap.t.sol";
+import {Review3FactoryFixture} from "test/refute/Review3FactoryCap.t.sol";
 import {VennorTypes} from "src/VennorTypes.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {VennorFactory} from "src/VennorFactory.sol";

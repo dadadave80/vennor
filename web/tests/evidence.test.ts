@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { compareRuns, executionLabel, formatAmount, gasLabel, parseEvidence, type Scenario } from "../lib/evidence";
+import { compareRuns, formatAmount, parseEvidence, type Scenario } from "../lib/evidence";
 
 // Unit-test inputs only: these are not bundled into the UI or represented as a
 // recorded contract run. Actual UI data comes exclusively from evidence.json.
@@ -78,13 +78,6 @@ describe("evidence claim boundaries", () => {
       parseEvidence({ ...record, scenarios: [{ ...scenario(true), matched0: 800000000000000000 }] })
     ).toThrow("decimal integer string");
   });
-
-  test("call gas cannot be relabeled as a transaction receipt", () => {
-    const crossed: Scenario = { ...scenario(true), gasScope: "clearinghouse-call-execution-only" };
-    expect(gasLabel(crossed)).toBe("EVM call gas");
-    delete crossed.gasScope;
-    expect(gasLabel(crossed)).toBe("Gas · scope unconfirmed");
-  });
 });
 
 test("controlled comparisons require shared opening state, ranges and equivalent signed objectives", () => {
@@ -102,14 +95,6 @@ test("controlled comparisons require shared opening state, ranges and equivalent
     expect(comparison.reasons.length).toBeGreaterThan(0);
   }
 });
-test("the historical evidence retains its measured 88.9% inventory delta only for the verified artifact", async () => {
-  const bytes = await Bun.file(new URL("../../evidence/run.json", import.meta.url)).arrayBuffer();
-  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
-  const raw = JSON.parse(new TextDecoder().decode(bytes)), e = parseEvidence(raw, hash);
-  expect(compareRuns(e.scenarios[0], e.scenarios[1]).reduction).toBe("88.9%");
-  expect(compareRuns(...parseEvidence(raw, "wrong").scenarios.slice(0, 2)).reduction).toBeUndefined();
-});
-
 test("an increase in external inventory is visible even for quantities beyond floating-point precision", () => {
   const high = scenario(true), low = scenario(false);
   high.externalBaseEquivalent0 = "100000000000000000000000000000000000000";
@@ -117,35 +102,6 @@ test("an increase in external inventory is visible even for quantities beyond fl
   const c = compareRuns(high, low);
   expect(c.excess).toBe("99999999999999999999999999999999999999");
   expect(c.increase).toBe("9999999999999999999999999999999999999900%");
-});
-
-test("bound v2 cases retain the standalone leg and reject a scenario copied from another run", async () => {
-  const raw = await Bun.file(new URL("../../evidence/run.json", import.meta.url)).json();
-  raw.schemaVersion = 2;
-  raw.runId = "unit-test";
-  raw.sourcePreDigest = raw.sourcePostDigest = raw.sourceTreeDigest;
-  raw.scenarios.push({
-    ...structuredClone(raw.scenarios[1]),
-    id: "standalone",
-    vaults: [raw.scenarios[1].vaults[0]],
-  });
-  for (const s of raw.scenarios) {
-    s.runId = raw.runId;
-    s.executionMode = s.id === "standalone" ? "single" : "paired";
-    for (const suffix of s.executionMode === "paired" ? ["A", "B"] : ["A"]) {
-      s["sellToken0" + suffix] = suffix === "A";
-      for (const field of ["sold", "matchedSell", "matchedBuy", "residualSell", "residualBuy"]) {
-        s[field + suffix] = "0";
-      }
-      s["explicitFee" + suffix + "Quote"] = "0";
-    }
-  }
-  const e = parseEvidence(raw);
-  expect(e.runId).toBe("unit-test");
-  expect(e.scenarios[4].fills?.length).toBe(1);
-  expect(e.scenarios[4].executionMode).toBe("single");
-  raw.scenarios[4].runId = "older-run";
-  expect(() => parseEvidence(raw)).toThrow("identity");
 });
 
 const published = Bun.file(new URL("../public/evidence.json", import.meta.url));
@@ -193,6 +149,12 @@ test("a repeated scenario id is rejected", async () => {
   expect(() => parseEvidence(renamed)).toThrow("Duplicate");
 });
 
+test("a scenario copied from another run is rejected", async () => {
+  const raw = await published.json();
+  raw.scenarios[0].runId = "older-run";
+  expect(() => parseEvidence(raw)).toThrow("identity");
+});
+
 test("a flow scenario with two vaults is rejected", async () => {
   const raw = await published.json();
   raw.scenarios[5].vaults.push(structuredClone(raw.scenarios[0].vaults[1]));
@@ -216,13 +178,4 @@ test("a token1 flow scenario checks sold plus flowSell against grossRequestedBas
   expect(flow.fills![0]).toMatchObject({ sellToken0: false, sold: String(sold1), flowSell: String(flow1) });
   s.flowSellA = String(flow1 + 10n ** 9n);
   expect(() => parseEvidence(raw)).toThrow("requested size");
-});
-
-test("the flow scenario has its own execution label; other single scenarios stay standalone", async () => {
-  const e = parseEvidence(await published.json());
-  const label = (id: string) => executionLabel(e.scenarios.find((s) => s.id === id)!);
-  expect(label("flow-then-settle")).toEqual({ mode: "Flow, then settlement", stage: "Flow fill, then settlement" });
-  expect(label("standalone")).toEqual({ mode: "Standalone execution", stage: "Standalone fill" });
-  expect(label("crossed").mode).toBe("Crossing enabled");
-  expect(label("crossing-disabled")).toEqual({ mode: "Crossing disabled", stage: null });
 });

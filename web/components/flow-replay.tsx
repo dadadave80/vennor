@@ -146,7 +146,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
         <summary>Inspect the recording</summary>
         <p>This local benchmark uses synthetic prices, tokens and solver terms. Public swaps bought exactly {flow.flowSell} {sellAsset}, then the solver took {flow.residualSell} {sellAsset}. Amounts with ≈ round to five decimal places.</p>
         <p>Run <code>{runId}</code> · Scenario <code>{flow.id}</code>. {minimum && <>The {minimum} minimum comes from the signed test input in <code>test/FlowBenchmark.t.sol</code>. </>}This recording has no public transaction hash.</p>
-        <p><a href="/recordings/replay-benchmark" download>Download the benchmark JSON</a> · <Link href="/evidence">Open evidence console</Link></p>
+        <p><a href="/recordings/replay-benchmark" download>Download the benchmark JSON</a></p>
       </details>
       <div className={styles.destinations}><Link href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><Link href="/replay">Compare vault crossing →</Link><Link href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer>}

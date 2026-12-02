@@ -76,15 +76,13 @@ The flow route and the hook-referenced price come with these limits. Each is sta
 
 To judge whether a wider search is worthwhile, replay the same real operator requests with fixed peers, best-available peers and fills split across multiple peers. Use only quotes available at each decision time. Count every request, including standalone fills, cancellations and expiries, and measure net savings per vault. Pursue multi-vault settlement only if split fills consistently deliver additional savings over choosing the best single peer. [Existing replay and per-vault comparisons](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
 
-## Start with the evidence
+## Start with the code
 
-Run the project’s build, deployment, and verification commands from the repository root. Their entry points live in `script/`.
+Run the project’s build, deployment, and test commands from the repository root. Their entry points live in `script/`.
 
-Run `bash script/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
+The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its Counter contract, position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
-
-The demo ships the published flow manifest from source revision `cbed812`. Its raw logs and original report are archived in Git. For a new CI run, download the `verification` artifact from GitHub Actions and open its `review.html`. [Execution report](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Demo manifest](web/public/evidence.json) · [Offline export command](docs/demo-script.md#replay-before-recording)
+The demo replays the published flow manifest from source revision `cbed812`. Its raw logs and original report are archived in Git. [Execution report](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Demo manifest](web/public/evidence.json)
 
 The run records four paired benchmarks, one standalone settlement and one public fill followed by settlement against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
@@ -95,14 +93,19 @@ Requirements: git, Python 3.10+, Foundry v1.10.1 and Bun 1.4.5 on PATH. Exact pi
 ```sh
 bash script/bootstrap.sh
 bun install --frozen-lockfile
-bash script/verify.sh
+forge build --offline --sizes
+python3 script/export_sdk_abi.py --check
+forge test --offline
+python3 -m unittest discover -s model/tests
+python3 -m unittest discover -s script/tests
+(cd sdk && bun run typecheck && bun run test)
+(cd agents && bun run typecheck && bun run test)
+(cd web && bun run typecheck && bun run test && bun run build)
 ```
 
 Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash script/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
-The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash script/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
-
-On pull requests, **Contracts**, **Python**, **SDK**, **Agents**, and **Web** run in parallel. Open a check for its logs. **Verify Vennor** collects the five results and uploads the combined `verification` artifact. Read `release.md` for the report or a summary of missing or failed checks.
+On pull requests, **Contracts**, **Python**, **SDK**, **Agents**, and **Web** run these commands in parallel. Open a check for its logs.
 
 ### Run a bounded strategy client
 
@@ -150,7 +153,7 @@ From the implementation root, run the focused Foundry suite:
 
 The handler starts with two seeded vaults in Setup. It spends only the fixture’s token balances on donations, residual fills and pool swaps. Each randomized step checks the two vaults’ budgets, shares, epochs, nonces, native positions and session cleanup. Deterministic histories also exercise mixed settlement modes, accrued fees, share transfers, partial burns and final redemption.
 
-The full verification command records attempted and completed actions separately in the run’s `release.md`. Expected replay rejections count as completed checks. Unexpected reverts fail the run. The per-history evidence exporter retains the last 32 actions, matching the project’s pinned depth.
+Expected replay rejections count as completed checks. Unexpected reverts fail the run.
 
 ### Rehearse atomic pair deployment
 
@@ -184,7 +187,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-The Split V home page leads to recorded evidence at `/evidence`. The separate [connected workspace](web/README.md) verifies a local deployment before offering LP and curator actions.
+The Split V home page replays the recorded flow benchmark, and `/replay` walks through each role. The separate [connected workspace](web/README.md) verifies a local deployment before offering LP and curator actions.
 
 ## Contract responsibilities
 

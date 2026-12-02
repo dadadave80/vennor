@@ -10,8 +10,7 @@ import tempfile
 import time
 from urllib.request import Request, urlopen
 
-from rehearse_deployment import ROOT, run
-from evidence_run import solar_path
+from rehearse_deployment import ROOT, run, solar_path
 
 
 def main():

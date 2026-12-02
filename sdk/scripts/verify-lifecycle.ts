@@ -299,10 +299,10 @@ export function verifyLifecycleProvenance(seed: Seed) {
       "agents/fixtures/local-rfq.ts",
       "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
       `${toolDir}/resolve-forge.sh`,
-      `${toolDir}/evidence_run.py`,
       `${toolDir}/export_sdk_abi.py`,
       "agents/scripts/export-preflight.py",
       "script/AgentPreflight.sol",
+      ...(git("ls-tree", seed.sourceRevision, `${toolDir}/evidence_run.py`) ? [`${toolDir}/evidence_run.py`] : []),
     ]
   ) {
     check(sourceFiles.includes(path), "lifecycle source " + path);

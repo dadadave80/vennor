@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { FlowReplay } from "@/components/flow-replay";
 import { origin, replay } from "../views";
@@ -28,7 +27,7 @@ export default function FlowReplayPage() {
         </header>
         {replay?.flow
           ? <FlowReplay flow={replay.flow} runId={replay.runId} />
-          : <section className={styles.unavailable}><h1>Flow replay unavailable</h1><p>This benchmark does not contain a complete public swap and settlement.</p><Link href="/evidence">Inspect the evidence →</Link></section>}
+          : <section className={styles.unavailable}><h1>Flow replay unavailable</h1><p>This benchmark does not contain a complete public swap and settlement.</p></section>}
       </div>
     </main>
   </>;

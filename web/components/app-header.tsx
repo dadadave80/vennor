@@ -3,7 +3,6 @@ import Link from "next/link";
 const destinations = [
   ["/replay", "Rebalance replay", "Replay"],
   ["/review", "Quote review", "Review"],
-  ["/evidence", "Evidence console", "Evidence"],
   ["/workspace", "Vault workspace", "Workspace"],
   ["/pilot", "Operator pilot", "Pilot"],
 ] as const;
