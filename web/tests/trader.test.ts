@@ -6,7 +6,6 @@ import {
   encodeEventTopics,
   erc20Abi,
   getAddress,
-  type Hash,
   maxUint128,
   parseAbi,
   parseAbiParameters,

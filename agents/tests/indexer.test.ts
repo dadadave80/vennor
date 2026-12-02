@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import type { NormalizedReceipt } from "@vennor/sdk";
-import { type IndexBlock, type IndexHeader, type IndexSource, ReceiptIndex } from "../src/indexer";
+import { type IndexBlock, type IndexSource, ReceiptIndex } from "../src/indexer";
 import { hashRecord } from "../src/hash";
 import { Database } from "bun:sqlite";
 

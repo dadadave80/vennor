@@ -98,7 +98,7 @@ Useful optional fields include `beforeLower`/`beforeUpper`, scenario `detail`, s
 
 The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the recorded four-role flow. “Open app” opens the wallet workspace. The console and workspace share the ink masthead and blue-paper palette. The evidence console labels Vault A in forest and Vault B in terracotta, with the per-vault results alongside the provenance rail. UI controls and recorded values use semantic HTML.
 
-The Split V artwork lives in `public/brand/`. The original evidence-console concept and its historical QA ledger are under `design/`.
+The Split V artwork lives in `public/brand/`. The original console concept and QA ledger are preserved in the [baseline design directory](https://github.com/dadadave80/vennor/tree/478ece34ee1507a0a7e11215a131f2b6dc68a83b/web/design).
 
 ## Rehearse the wallet demo
 
