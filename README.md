@@ -46,9 +46,8 @@ A liquidity operator can run one of two vaults in a shared v4 pool. When the cur
 | What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
 | Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/operator-reviews) |
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
-| What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
 
-The public Unichain Sepolia demo, deployed from source `acea1de` before the flow route, has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+The public Unichain Sepolia demo, deployed from source `acea1de` before the flow route, has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations.
 
 ## Flow route limits
 
@@ -83,7 +82,7 @@ Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under 
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its Counter contract, position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The published flow release uses source revision `cbed812`. [Offline review](evidence/runs/vennor-flow-release/review.html) · [Execution report](evidence/runs/vennor-flow-release/release.md) · [Run manifest](evidence/runs/vennor-flow-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+The published flow release uses source revision `cbed812`. To review it offline, generate the portable report from its manifest. For a new CI run, download the `verification` artifact from GitHub Actions and open its `review.html`. [Execution report](evidence/runs/vennor-flow-release/release.md) · [Run manifest](evidence/runs/vennor-flow-release/run.json) · [Offline export command](docs/demo-script.md#replay-before-recording)
 
 The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 

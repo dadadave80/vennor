@@ -165,7 +165,7 @@ test("every published run still parses", async () => {
 // standalone leg. It is not a recorded execution.
 const flowSell = 400000000000000000n;
 async function withFlowScenario() {
-  const raw = await Bun.file(new URL("vennor-release-e04c9d9/run.json", runs)).json();
+  const raw = await Bun.file(new URL("vennor-solar-release/run.json", runs)).json();
   const standalone = raw.scenarios.find((s: { id: string }) => s.id === "standalone");
   const sold = BigInt(standalone.soldA) - flowSell;
   raw.scenarios.push({

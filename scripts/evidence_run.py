@@ -111,7 +111,6 @@ def source_input(name):
         "package.json",
         "bun.lock",
         "DEPENDENCIES.md",
-        "SOURCE_REVISION",
     }
 
 

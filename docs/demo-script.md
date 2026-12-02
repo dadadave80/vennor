@@ -103,9 +103,10 @@ The flow rehearsal record is [evidence/flow-rehearsal.json](../evidence/flow-reh
 
 ## Replay before recording
 
-Open the self-contained [portable benchmark report](../evidence/runs/vennor-flow-release/review.html) in a browser for an offline cut. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `c567416285837dab173c10374fa771664d08c3ea9a281d464732f650b745b8aa`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
+For the offline cut, run the export below and open `evidence/runs/vennor-flow-release/review.html` in a browser. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `c567416285837dab173c10374fa771664d08c3ea9a281d464732f650b745b8aa`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
 
 ```sh
+python3 scripts/export_review.py --manifest evidence/runs/vennor-flow-release/run.json --output evidence/runs/vennor-flow-release/review.html
 forge build --offline
 bun sdk/scripts/verify-lifecycle.ts deployments/31337/solar/seeded-pair.json deployments/31337/solar/lifecycle.json
 forge test --offline --match-contract '^NativeSettlementTest$' --match-test 'test(LateFailureRollsBackBothPositionsAndTransfers|InKindExitWorksWithPausedManagementAndStaleOracle)' -vv
