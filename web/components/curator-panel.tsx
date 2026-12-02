@@ -30,10 +30,12 @@ import {
   type DeskProps,
   draftIntent,
   executeReviewed,
+  formatReferencePrice,
   type Instruction,
   managementIssue,
   type ManagementState,
   managementState,
+  parseReferencePrice,
   postOrder,
   type Preference,
   recoverOrder,
@@ -66,8 +68,8 @@ const labels = {
   minLiquidity: "Minimum resulting liquidity",
   maxActionCostQuote: "Maximum action cost",
   maxExplicitFeeQuote: "Maximum solver fee",
-  minPriceWad: "Minimum reference · atomic WAD",
-  maxPriceWad: "Maximum reference · atomic WAD",
+  minPriceWad: "Minimum reference price",
+  maxPriceWad: "Maximum reference price",
   validAfter: "Valid from · Unix seconds",
   deadline: "Expires · Unix seconds",
   nonce: "Instruction nonce",
@@ -99,6 +101,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
   const [consent, setConsent] = useState(0n);
   const [openingHash, setOpeningHash] = useState(""),
     [symbols, setSymbols] = useState(["token0", "token1"]);
+  const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
   const [displayAmounts, setDisplayAmounts] = useState<Record<string, string>>({});
   const [solver, setSolver] = useState(""),
     [preference, setPreference] = useState<Preference>("match"),
@@ -227,10 +230,45 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
     (Math.pow(1.0001, tick) * 10 ** (d.decimals[0] - d.decimals[1])).toLocaleString(undefined, {
       maximumSignificantDigits: 7,
     });
-  const referencePrice = (wad: string) =>
-    formatUnits(BigInt(wad) * 10n ** BigInt(d.decimals[0]), 18 + d.decimals[1]);
+  function resetDisplayedAmounts() {
+    setDisplayAmounts({});
+    setPriceErrors({});
+  }
+  const priceUnit = symbols[1] + " per " + symbols[0];
+  const referencePrice = (wad: string) => formatReferencePrice(BigInt(wad), ...d.decimals);
+  const crossedBounds = draft?.minPriceWad && draft.maxPriceWad &&
+    BigInt(draft.minPriceWad) > BigInt(draft.maxPriceWad);
+  const invalidBounds = !draft?.minPriceWad || !draft.maxPriceWad || Boolean(crossedBounds);
   function input(k: typeof numbers[number]) {
     if (!draft) return null;
+    if (k === "minPriceWad" || k === "maxPriceWad") {
+      const field = k + "-" + vault;
+      return (
+        <div key={k}>
+          <label htmlFor={field}>{labels[k]} · {priceUnit}</label>
+          <input
+            id={field}
+            inputMode="decimal"
+            value={displayAmounts[k] ?? (draft[k] ? referencePrice(draft[k]) : "")}
+            aria-invalid={!!priceErrors[k]}
+            aria-describedby={priceErrors[k] ? field + "-error" : undefined}
+            onChange={(e) => {
+              const raw = e.target.value;
+              setDisplayAmounts((prev) => ({ ...prev, [k]: raw }));
+              let wad = "", issue = "";
+              try {
+                wad = String(parseReferencePrice(raw, ...d.decimals));
+              } catch (err) {
+                issue = err instanceof Error ? err.message : "Invalid price.";
+              }
+              setPriceErrors((prev) => ({ ...prev, [k]: issue }));
+              update({ ...draft, [k]: wad });
+            }}
+          />
+          {priceErrors[k] && <p id={field + "-error"} role="status">{priceErrors[k]}</p>}
+        </div>
+      );
+    }
     const tokenIndex = k === "sellAmount"
       ? (draft.sellToken0 ? 0 : 1)
       : k === "minBuyAmount"
@@ -386,7 +424,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                         onClick={() =>
                           run(async () => {
                             update(await recoverOrder(client, d, vault, openingHash as Hash));
-                            setDisplayAmounts({});
+                            resetDisplayedAmounts();
                             setMessage(
                               "Original terms loaded. Review the instruction to authorize settlement.",
                             );
@@ -413,7 +451,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                   Sell token<select
                     value={draft.sellToken0 ? "0" : "1"}
                     onChange={(e) => {
-                      setDisplayAmounts({});
+                      resetDisplayedAmounts();
                       update({ ...draft, sellToken0: e.target.value === "0" });
                     }}
                   >
@@ -446,11 +484,12 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                   ] as const)
                     .map(input)}
                 </details>
+                {crossedBounds && <p role="alert">The minimum reference price exceeds the maximum.</p>}
                 {flow && !flow.flow.open && (
                   <>
                     <button
                       className="outline-button"
-                      disabled={!flow.mark.tradingOpen}
+                      disabled={!flow.mark.tradingOpen || invalidBounds}
                       onClick={() =>
                         run(async () => {
                           setReview(undefined);
@@ -463,6 +502,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                     {flowReview && (
                       <div className="management-review">
                         <h4>Public swap order</h4>
+                        <p>Reference bounds {referencePrice(draft.minPriceWad)}–{referencePrice(draft.maxPriceWad)} {priceUnit}.</p>
                         <p>
                           Sell {amount(BigInt(draft.sellAmount), d.decimals[draft.sellToken0 ? 0 : 1])}{" "}
                           {unit(draft.sellToken0)} for at least{" "}
@@ -567,7 +607,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                 </label>
                 <button
                   className="outline-button"
-                  disabled={!solverAddress}
+                  disabled={!solverAddress || invalidBounds}
                   onClick={() =>
                     run(async () => {
                       setFlowReview(undefined);
@@ -584,7 +624,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                   run(async () => {
                     const s = await managementState(client, await currentDeployment(client, d), vault);
                     setState(s);
-                    setDisplayAmounts({});
+                    resetDisplayedAmounts();
                     update(draftIntent(d, s, BigInt("0x" + crypto.randomUUID().replaceAll("-", ""))));
                     setMessage("Loaded fresh range, inventory and position epoch.");
                   })}
@@ -603,7 +643,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                   <p>
                     Reference bounds {referencePrice(draft.minPriceWad)}–{referencePrice(draft.maxPriceWad)}
                     {" "}
-                    token1 per token0. Expires{" "}
+                    {priceUnit}. Expires{" "}
                     {new Date(Number(draft.deadline) * 1000).toLocaleString()}. Maximum charged cost{" "}
                     {amount(BigInt(draft.maxActionCostQuote), d.decimals[1])} token1.
                   </p>
@@ -622,7 +662,9 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                     {amount(review.state.budget - BigInt(draft.maxActionCostQuote), d.decimals[1])} token1.
                   </p>
                   <p>
-                    Designated inbox <code>{solverAddress}</code>. Anyone holding this signature can settle within the displayed limits.
+                    Designated inbox{" "}
+                    <code>{solverAddress}</code>. Anyone holding this signature can settle within the
+                    displayed limits.
                   </p>
                   <details>
                     <summary>Typed data and digest</summary>

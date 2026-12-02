@@ -4,6 +4,7 @@ import {
   decodeFunctionData,
   encodeFunctionData,
   erc20Abi,
+  formatUnits,
   getAddress,
   type Hash,
   type Hex,
@@ -16,6 +17,7 @@ import {
 import {
   hashFlowIntent,
   hashIntent,
+  humanPriceToAtomicWad,
   type Intent,
   pairClearinghouseAbi,
   previewFlow,
@@ -35,6 +37,34 @@ type Deployment = VerifiedDeployment;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const WAD = 10n ** 18n;
 const min = (a: bigint, b: bigint) => a < b ? a : b;
+/** Decimal whole-token price -> the exact atomic WAD signed by the curator. */
+export function parseReferencePrice(text: string, decimals0: number, decimals1: number) {
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) throw Error("Enter a positive decimal price.");
+  const [whole, fractional = ""] = text.split(".");
+  const fraction = fractional.replace(/0+$/, "");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) throw Error("The price must be greater than zero.");
+  const scale = 18 + decimals1 - decimals0;
+  if (fraction.length > Math.max(0, scale)) throw Error("This token pair cannot represent that price exactly.");
+  // A uint256 has at most 78 decimal digits before undoing the token decimal shift.
+  if (digits.length > 78 + Math.max(0, -scale)) throw Error("Price exceeds the contract’s uint256 range.");
+  try {
+    return humanPriceToAtomicWad(
+      { numerator: digits, denominator: String(10n ** BigInt(fraction.length)) },
+      decimals0,
+      decimals1,
+    );
+  } catch (err) {
+    if (err instanceof RangeError && err.message.includes("fractional")) {
+      throw Error("This token pair cannot represent that price exactly.");
+    }
+    throw err;
+  }
+}
+export function formatReferencePrice(wad: bigint, decimals0: number, decimals1: number) {
+  return formatUnits(wad * 10n ** BigInt(decimals0), 18 + decimals1);
+}
+
 export type Preference = "independent" | "match";
 export type Instruction = {
   intent: Intent;

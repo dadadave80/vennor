@@ -89,7 +89,8 @@ export async function publicPairSnapshot() {
     transport: http(readRpcUrl(config.manifest.chainId), {
       batch: { batchSize: 16 },
       timeout: 9000,
-      retryCount: 0,
+      retryCount: 1,
+      retryDelay: 350,
     }),
   });
   return readPair(client, config);

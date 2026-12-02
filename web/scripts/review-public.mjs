@@ -73,6 +73,26 @@ try {
     await page.getByText("Connect a wallet to check its permissions for this vault.", { exact: true }).waitFor();
     await button("Connect wallet").click();
     await page.getByText(/enable a browser wallet extension/).waitFor();
+    if (width === 1440) {
+      // Exercise a failed refresh after a verified read without relying on an upstream outage.
+      const panel = page.getByRole("region", { name: "Onchain pair" });
+      const example = { environment: "Test fixture", blockNumber: "2468", timestamp: 1796144972,
+        symbols: ["VDB", "VDA"], tradingOpen: false, publicNetwork: false,
+        vaults: ["A", "B"].map(address => ({ address, phase: "Setup", assets: ["100", "100"], supply: "1" })) };
+      let upstreamAvailable = true;
+      await page.route("**/api/pair", route => upstreamAvailable ? route.fulfill({ json: example }) : route.fulfill({ status: 503 }));
+      await panel.getByRole("button", { name: "Refresh" }).click();
+      await panel.getByText(/block 2468/).waitFor();
+      upstreamAvailable = false;
+      await panel.getByRole("button", { name: "Refresh" }).click();
+      await panel.getByText(/Showing the last verified block/).waitFor();
+      assert(await panel.getByText(/block 2468/).isVisible());
+      upstreamAvailable = true;
+      example.blockNumber = "2469";
+      await panel.getByRole("button", { name: "Refresh" }).click();
+      await panel.getByText(/block 2469/).waitFor();
+      await page.unroute("**/api/pair");
+    }
     await page.goto(app + "/replay/flow");
     await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
     await heading("Rebalance replay");

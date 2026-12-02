@@ -34,7 +34,6 @@ export function PairObserver() {
       if (!controller.signal.aborted) setSnapshot(result);
     })().catch(() => {
       if (!controller.signal.aborted) {
-        setSnapshot(null);
         setError(true);
       }
     }).finally(() => {
@@ -51,14 +50,13 @@ export function PairObserver() {
           {loading ? "Reading chain…" : "Refresh"}
         </button>
       </div>
-      {error
-        ? (
-          <p role="status">
-            Current chain state could not be verified.{" "}
-            <Link href="/replay/flow">Watch the recorded rebalance</Link>
-          </p>
-        )
-        : snapshot
+      {error && (
+        <p role="status">
+          {snapshot ? "Refresh failed. Showing the last verified block." : "Current chain state could not be verified."}{" "}
+          <Link href="/replay/flow">Watch the recorded rebalance</Link>
+        </p>
+      )}
+      {snapshot
         ? (
           <>
             <p className={styles.network}>
@@ -92,7 +90,7 @@ export function PairObserver() {
             </p>
           </>
         )
-        : <p role="status">Verifying the deployment and reading both vaults.</p>}
+        : !error && <p role="status">Verifying the deployment and reading both vaults.</p>}
     </section>
   );
 }

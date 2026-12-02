@@ -5,6 +5,8 @@ import manifest from "../../deployments/31337/seeded-pair.json";
 import {
   checkInstruction,
   draftIntent,
+  parseReferencePrice,
+  formatReferencePrice,
   type Instruction,
   managementIssue,
   type ManagementState,
@@ -308,4 +310,26 @@ test("a fully filled flow settles with a zero residual and the whole-leg plan", 
   expect(full.needed).toEqual([0n, 0n]);
   expect(full.call.plan.residualBuy).toBe(plain.call.plan.residualBuy);
   expect(plain.legs[0].resumed).toBe(false);
+});
+
+test("human reference inputs encode the exact signed price in either token decimal order", () => {
+  expect(parseReferencePrice("0.99", 18, 18)).toBe(990000000000000000n);
+  expect(parseReferencePrice("1.01", 18, 18)).toBe(1010000000000000000n);
+  expect(parseReferencePrice("001990.001000", 18, 6)).toBe(1990001000n);
+  expect(parseReferencePrice(".5", 6, 18)).toBe(5n * 10n ** 29n);
+  expect(parseReferencePrice("200", 20, 0)).toBe(2n);
+  expect(() => parseReferencePrice("201", 20, 0)).toThrow("exactly");
+  expect(() => parseReferencePrice("1.0000001", 18, 6)).toThrow("exactly");
+  for (const invalid of ["", ".", "0.0", "1e-3", "-1", "1,000", "1.2.3"]) {
+    expect(() => parseReferencePrice(invalid, 18, 18)).toThrow();
+  }
+});
+test("the displayed reference is lossless even at uint256 and token decimal boundaries", () => {
+  const max = (1n << 256n) - 1n;
+  for (const [d0, d1] of [[18, 6], [6, 18], [18, 18], [0, 255], [255, 0]]) {
+    for (const n of [1n, 100000000000000001n, max]) {
+      expect(parseReferencePrice(formatReferencePrice(n, d0, d1), d0, d1)).toBe(n);
+    }
+  }
+  expect(() => parseReferencePrice(formatReferencePrice(max + 1n, 18, 6), 18, 6)).toThrow();
 });
