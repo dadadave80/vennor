@@ -506,7 +506,7 @@ def main():
     parser.add_argument("--rfq-check", action="store_true", help="Exercise RFQ selection and timeout fallback on the local chain")
     parser.add_argument("--reference", choices=("external", "hook"), default="external", help="Price reference of the seeded pair: the test oracle, or the pair's own hook")
     parser.add_argument("--flow-check", action="store_true", help="Rest, fill, resume and close flows with the agents on a hook-referenced pair")
-    parser.add_argument("--flow-output", type=Path, default=ROOT / "evidence/flow-rehearsal.json", help="Where --flow-check writes its record")
+    parser.add_argument("--flow-output", type=Path, help="Where --flow-check writes its record (default: <output stem>.flow.json beside the seed manifest)")
     parser.add_argument("--index-check", action="store_true", help="Verify indexed receipts and a same-block exit on local Anvil")
     parser.add_argument("--workspace-check", action="store_true", help="Exercise connected LP and curator workflows on fresh local snapshots")
     parser.add_argument("--lifecycle-check", action="store_true", help="Record seed, activation, settlement and both full exits on an isolated local chain")
@@ -595,9 +595,10 @@ def main():
                 isolate = args.workspace_check or args.agents_check or check_rfq
                 if isolate:
                     checkpoint = json.loads(run([cast, "rpc", "--rpc-url", rpc_url, "evm_snapshot"]))
-                args.flow_output.parent.mkdir(parents=True, exist_ok=True)
-                print(run(["bun", "agents/scripts/rehearse-flow.ts", rpc_url, str(args.output.resolve()), str(args.flow_output.resolve())]))
-                record = json.loads(args.flow_output.read_text())
+                flow_output = args.flow_output or args.output.with_suffix(".flow.json")
+                flow_output.parent.mkdir(parents=True, exist_ok=True)
+                print(run(["bun", "agents/scripts/rehearse-flow.ts", rpc_url, str(args.output.resolve()), str(flow_output.resolve())]))
+                record = json.loads(flow_output.read_text())
                 settled = record["first"]["settlement"]
                 check(record["referenceSource"] == "hook", "flow rehearsal did not run on the hook reference")
                 check(int(settled["flowSell"]) > 0 and int(settled["residualSell"]) > 0, "flow rehearsal settled no fill or no remainder")

@@ -30,7 +30,7 @@ On a pair whose vaults use the hook as their reference, the hook’s price is th
 - A flow needs two curator signatures over the same struct: `FlowIntent` to rest the order and the plain `Intent` to settle the remainder. `closeFlow` revokes the second; `cancelNonce` does not.
 - Send the resume with a gas margin over a fresh estimate. A resume sent at an estimate from the block of the last fill reverted one block later in the rehearsal.
 
-External-oracle pairs ignore `outside` and `outsidePriceMaxAge`. The rehearsal `python3 scripts/rehearse_deployment.py --reference hook --flow-check --output <scratch>/seeded-pair.json` rests, fills, resumes and closes two flows with a synthetic outside price, and writes `evidence/flow-rehearsal.json`. [Flow route and its limits](../docs/flow-route.md)
+External-oracle pairs ignore `outside` and `outsidePriceMaxAge`. The rehearsal `python3 scripts/rehearse_deployment.py --reference hook --flow-check --output <scratch>/seeded-pair.json` rests, fills, resumes and closes two flows with a synthetic outside price, and writes `seeded-pair.flow.json` beside the seed manifest. [Flow route and its limits](../docs/flow-route.md)
 
 ## Local verification
 
