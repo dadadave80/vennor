@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatUnits, getAbiItem } from "viem";
 import { pairClearinghouseAbi } from "@vennor/sdk";
 import { type JourneyProps, walletMessage } from "../lib/client";
+import { recentWindows } from "../lib/block-windows";
 import {
   amountAtoms,
   type Amounts,
@@ -56,13 +57,13 @@ function LPView({ client, wallet, account, deployment, vault, onTransaction }: J
         if (active) setCollected(f);
       }).catch(() => {});
       try {
-        const logs = await client.getLogs({
+        const logs = (await Promise.all(recentWindows(s.block.number).map(range => client.getLogs({
           address: deployment.clearinghouse,
           event: getAbiItem({ abi: pairClearinghouseAbi, name: "VaultSettled" }),
           args: { vault },
-          fromBlock: s.block.number > 1999n ? s.block.number - 1999n : 0n,
-          toBlock: s.block.number,
-        });
+          ...range,
+        })))).flat();
+        if ((await client.getBlock({ blockNumber: s.block.number })).hash !== s.block.hash) return;
         if (active) setUpdates(logs.slice(-3).reverse().map((l) => l.transactionHash));
       } catch {
         if (active) setUpdates(null);
@@ -135,9 +136,11 @@ function LPView({ client, wallet, account, deployment, vault, onTransaction }: J
         () => live.current,
       );
       if (live.current) setStatus("Checking your transaction…");
-      await confirmedLP(client, hash);
       onTransaction(hash);
+      await confirmedLP(client, hash);
+      const refreshed = await readLP({ client, account, deployment, vault });
       if (live.current) {
+        setSnapshot(refreshed);
         setStatus("Transaction confirmed.");
         setReload((v) => v + 1);
       }
@@ -180,6 +183,8 @@ function LPView({ client, wallet, account, deployment, vault, onTransaction }: J
           <dl>
             <dt>Vault assets</dt>
             <dd>{display(s.assets[0], 0)} · {display(s.assets[1], 1)}</dd>
+            <dt>Fiat value</dt>
+            <dd>Unavailable for these test tokens</dd>
             <dt>Idle assets</dt>
             <dd>{display(s.tokens[0].idle, 0)} · {display(s.tokens[1].idle, 1)}</dd>
             <dt>Fees collected in the last 2,000 blocks</dt>
@@ -307,8 +312,8 @@ function LPView({ client, wallet, account, deployment, vault, onTransaction }: J
             <fieldset disabled={busy}>
               <legend>Withdraw in kind</legend>
               <p>
-                Receive both assets in proportion to the shares redeemed. Redeeming the final share closes
-                this cohort permanently.
+                Receive both assets in proportion to the shares redeemed. A withdrawal closes any resting
+                rebalance order. Redeeming the final share closes this cohort permanently.
               </p>
               <label>
                 Shares to redeem{" "}

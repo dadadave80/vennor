@@ -1,10 +1,12 @@
 # Vennor web app
 
-The home page opens on the Split V sculpture. Choose **Replay a rebalance** to follow opposing and same-direction orders through a controlled Uniswap v4 benchmark. **Evidence console** opens the underlying records at `/evidence`. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies a configured deployment against an injected Ethereum wallet for LP, curator and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
+The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Evidence console** opens the underlying records at `/evidence`. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies the configured contracts through a connected Ethereum wallet for LP, curator, trader and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
 
 ## Public deployment
 
-[Vennor](https://usevennor.vercel.app) serves the recorded evidence and operator scenarios without a wallet. The hosted workspace uses the bundled Anvil manifest for chain 31337. Wallet actions require a matching deployment, and the receipt-service proxy only accepts loopback requests.
+[Vennor](https://usevennor.vercel.app) serves the recorded evidence and operator scenarios without a wallet. The workspace defaults to the December flow pair on Unichain Sepolia (chain 1301). Anyone can inspect both vaults and the trading gate without connecting. The observer and wallet independently verify the [workspace manifest](../deployments/1301/flow-workspace.json), including its deployment anchor, runtime hashes, pool and signing domain. Public observer data comes from one canonical block. On RPC failure the page offers the recorded replay. The test currencies VDB and VDA carry no fiat valuation.
+
+Set the server-only `VENNOR_READ_RPC_URL` to use a dedicated RPC that supports canonical block-hash contract reads. The default is the official Sepolia RPC for chain 1301. Rebuild the manifest from the committed public deployment evidence with `bun sdk/scripts/export-sepolia-workspace.ts` from the implementation root.
 
 The Vercel project is `usevennor`, with the Next.js root directory set to `web` and files outside that directory enabled. Run `vercel deploy --prod` from the linked implementation root. Its `.vercelignore` includes the app, shared SDK, workspace manifests and public rehearsal data. The install command is `bun install --frozen-lockfile`.
 
@@ -25,14 +27,14 @@ bun install --frozen-lockfile
 python3 scripts/rehearse_deployment.py --keep-alive --output /tmp/vennor-workspace.json
 ```
 
-Keep that process running. Use its printed loopback RPC URL in the wallet (chain 31337). In a second terminal start the app:
+Keep that process running. Use its printed loopback RPC URL in the wallet (chain 31337) and as `VENNOR_READ_RPC_URL` below. In a second terminal start the app:
 
 ```sh
 cd web
-VENNOR_WEB_DEPLOYMENT=/tmp/vennor-workspace.json bun run dev
+VENNOR_WEB_DEPLOYMENT=/tmp/vennor-workspace.json VENNOR_READ_RPC_URL=http://127.0.0.1:PORT bun run dev
 ```
 
-Open `http://127.0.0.1:3000/workspace`. Without an override, the app selects the bundled local manifest and checks its chain, deployment block and contract identities before enabling wallet actions. Stopping the rehearsal discards its chain.
+Open `http://127.0.0.1:3000/workspace`. Replace `PORT` with the port printed by the rehearsal. The server selects the local manifest only when explicitly configured. The wallet checks its chain, deployment block and contract identities before enabling actions. Stopping the rehearsal discards its chain.
 
 For indexed receipts and strategy reasons, run the [local receipt service](../agents/README.md#local-receipt-service) with the same RPC and manifest, and provide `VENNOR_RECEIPT_SERVICE=http://127.0.0.1:8787` to Next.js. The service accepts an optional private operator database, opened read-only. The Activity tab identifies an absent feed or stale index. Direct contract actions work independently of indexing.
 
@@ -75,7 +77,7 @@ Optional `independentComparisons` entries contain an SDK `LegComparison` in `leg
 
 The recorded receipt selector also reads the public Task 8 rehearsal from `evidence/index-rehearsal.json`. Its download is available at `/recordings/index-rehearsal`. These receipts contain transaction-local observations for the paired executions, standalone executions, withdrawal and cancellation.
 
-A run may carry a sixth scenario, `flow-then-settle`, labelled **Flow, then settlement**. A resting order is filled by public swaps, then one standalone settlement sells the remainder. The parser requires it to run in `single` mode for one vault, and it must share its opening state and signed objective with `standalone`. Its `sold` plus `flowSell` must equal the requested size. Published runs before the flow route have five scenarios and still parse. No published run contains the flow scenario yet; it first appears in the release run that follows the owner’s commit. [Flow route](../docs/flow-route.md)
+A run may carry a sixth scenario, `flow-then-settle`, labelled **Flow, then settlement**. A resting order is filled by public swaps, then one standalone settlement sells the remainder. The parser requires it to run in `single` mode for one vault, and it must share its opening state and signed objective with `standalone`. Its `sold` plus `flowSell` must equal the requested size. Published runs before the flow route have five scenarios and still parse. The published flow release includes this sixth scenario. Its measured fills drive the [four-role presentation](https://usevennor.vercel.app/replay/flow/present). [Flow route](../docs/flow-route.md)
 
 `externalSold0` and `externalSold1` are distinct amounts of tokens sold externally. The aggregate comparison uses the separately supplied `externalBaseEquivalent0`, not token0 sales alone. `grossRequestedBase0` can preserve the shared intended gross quantity. The displayed reduction is a mechanical quantity comparison, never a yield or net-saving claim.
 
@@ -94,6 +96,49 @@ Useful optional fields include `beforeLower`/`beforeUpper`, scenario `detail`, s
 
 ## Design and verification
 
-The home page pairs the Split V sculpture with the custom wordmark. “See how the vaults work” leads to the recorded rebalance below the sculpture. The console and workspace share the ink masthead and blue-paper palette. The evidence console labels Vault A in forest and Vault B in terracotta, with the per-vault results alongside the provenance rail. UI controls and recorded values use semantic HTML.
+The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the recorded four-role flow. “Open app” opens the wallet workspace. The console and workspace share the ink masthead and blue-paper palette. The evidence console labels Vault A in forest and Vault B in terracotta, with the per-vault results alongside the provenance rail. UI controls and recorded values use semantic HTML.
 
 The Split V artwork lives in `public/brand/`. The original evidence-console concept and its historical QA ledger are under `design/`.
+
+## Rehearse the wallet demo
+
+From the implementation root, run the same viem functions used by the role panels against a fresh, disposable pair on a pinned Unichain Sepolia fork. The runner requires the pinned Foundry tools (`bash scripts/bootstrap.sh`), the frozen Bun workspace dependencies, and historical access to the public RPC. The example writes local receipts under `/tmp`. Pass your preferred output file to keep a copy.
+
+```sh
+python3 scripts/rehearse_workspace_fork.py --output /tmp/vennor-wallet-receipts.json --keep-alive
+```
+
+The runner connects four distinct local test accounts, deposits LP assets, obtains both opening consents, activates the pair, posts a signed order, buys part of it through the Universal Router, settles the remainder and redeems half the LP shares. It writes the mined receipts, decoded fill quantities and fork anchor. Every transaction targets the loopback Anvil chain. The viewer-facing production pair retains its funded state.
+
+For filming, `--keep-alive` rewinds the disposable pair to just after trading opens, with the curator, trader, solver and LP accounts funded. Follow the printed Next.js command. Leave the fork and Next.js running while filming. Stop the fork with Ctrl-C when the demonstration ends. Omit `--keep-alive` for an unattended rehearsal.
+
+### Present with the four funded accounts
+
+From the implementation root, launch the rehearsal wallet with the local app origin, the loopback RPC and the `workspace.json` path printed by the runner. It uses Playwright with Chromium. For an existing installation, `PLAYWRIGHT_MODULE` accepts the path to Playwright's `index.mjs` and `CHROMIUM_PATH` accepts a compatible browser executable. The optional `--smoke` flag checks the setup and exits.
+
+```sh
+bun web/scripts/open-rehearsal-wallet.mjs http://127.0.0.1:3000 http://127.0.0.1:RPC_PORT /path/to/workspace.json
+```
+
+The app and the wallet open in separate windows. Click **Connect wallet** in the workspace and approve the connection in **Vennor rehearsal wallet**. Choose each funded account in the wallet’s role selector, return to Vennor, and choose the matching role in the workspace. Approve each signature and transaction in the wallet window. The launcher checks the fork and the app against the manifest before offering the four accounts. It only forwards wallet requests for this local rehearsal. You can also use a separate browser wallet configured for the printed loopback network.
+
+### Rehearse two external solvers
+
+The [two-solver recording](https://usevennor.vercel.app/replay/solver) shows two signed bids for the same remaining inventory and the mined vault receipt. It works without a wallet. The [camera script](../docs/demo-script.md#record-two-external-solvers-bidding-for-one-vault) follows the same sequence in the wallet workspace.
+
+1. Start the fork with `--keep-alive` as above. To rehearse the shared inbox, add `VENNOR_SOLVER_DB=/tmp/vennor-rehearsal-quotes.sqlite` to the printed Next.js command before `bun run dev`. For a file-based take, leave the relay storage unconfigured. Check `GET /api/solver-rfqs` for `{"available":true}` or `false`.
+2. Open the normal rehearsal wallet for the curator and public trader. Launch the same command twice more in separate terminals, appending `--solver` each time. Each launcher opens an independent app and wallet. In the first solver window select the **Liquidity provider** test account to sign the losing bid. Keep the **Solver** account selected in the second wallet to supply the winning payment. In both apps use the **Solver** role. The rehearsal funds these two addresses independently.
+3. After the public swap, use **Sign request for quotes** in the curator’s **Who will fill the remainder?** section. Open the copied invitation in each solver’s existing app window so the local wallet stays available. Keep the curator’s origin and selected vault when copying the link. The shared inbox accepts both signed bids. Portable mode uses **Download signed quote** and **Import solver quote** instead.
+4. The winner receives the private packet directly. After the mined payment, return the transaction hash to the curator. **Download verification file** exports the signed request, signed quote and mined transaction hash for another workspace connected to the same deployment. The private packet contains a bearer execution signature and stays out of the recording.
+
+For an automated take, run from the implementation root against that local fork and app. Substitute the ports and manifest that the runner printed.
+
+```sh
+bun web/scripts/review-external-solvers.mjs http://127.0.0.1:3000 http://127.0.0.1:RPC_PORT /path/to/workspace.json /tmp/vennor-external-solvers.json relay
+```
+
+Use `portable` as the last argument to exercise the file return path. The runner uses isolated browser contexts, verifies the independent signatures and reconciles the mined payment and vault receipt. It restores its Anvil snapshot after the test. The JSON output records the fork evidence.
+
+To prepare a live take that starts immediately after the public partial fill, use a fresh activated fork and change the last argument from `relay` to `prepare`. That mode writes `curatorUrl`, `postingHash`, `swapHash` and `remainingSell` to the output file and leaves the order open. Block time then advances with transactions on the disposable chain. Open the printed curator URL in the curator app window or launch the rehearsal wallet with `--opening-tx=0x…` using that posting hash. Continue from **Load confirmed terms**. Record new offers and the winning settlement live.
+
+External teams can integrate from the [public guide](https://usevennor.vercel.app/solver-integration.md) and [deployment, ABI and EIP-712 discovery endpoint](https://usevennor.vercel.app/api/solver-protocol). For a hosted shared inbox, configure a private Vercel Blob store and its server-side `BLOB_READ_WRITE_TOKEN`. A persistent self-hosted server can use an absolute path in `VENNOR_SOLVER_DB`. The portable workflow also runs with both storage options absent.

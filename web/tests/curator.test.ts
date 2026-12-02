@@ -5,6 +5,8 @@ import manifest from "../../deployments/31337/seeded-pair.json";
 import {
   checkInstruction,
   draftIntent,
+  parseReferencePrice,
+  formatReferencePrice,
   type Instruction,
   managementIssue,
   type ManagementState,
@@ -241,8 +243,9 @@ test("the FlowIntent validAfter floor is the second after the opening on a hook-
   expect(await flowValidAfterFloor(c, hook, d.blockHash)).toBe(1_700_000_001n);
 });
 
-import { hashFlowIntent } from "@vennor/sdk";
-import { reviewInstruction } from "../lib/curator";
+import { hashFlowIntent, pairClearinghouseAbi, toRuntimeIntent } from "@vennor/sdk";
+import { encodeFunctionData } from "viem";
+import { recoverOrder, reviewInstruction, reviewOrder } from "../lib/curator";
 
 test("the curator review resumes its own open flow on a spent nonce and shows flow active for a foreign one", async () => {
   const { d, rows, snapshots } = fixture(), s = snapshots[0], row = rows[0], i = row.intent;
@@ -277,6 +280,18 @@ test("the curator review resumes its own open flow on a spent nonce and shows fl
       return replies[r.functionName];
     },
   }) as unknown as PublicClient;
+  const posted = await reviewOrder(client("none", false), d, i);
+  expect(posted.preview.typedData.primaryType).toBe("FlowIntent");
+  expect(posted.preview.digest).toBe(flowDigest);
+  await expect(reviewOrder(client(flowDigest, true), d, i)).rejects.toThrow("already has an order");
+  const openInput = encodeFunctionData({abi:pairClearinghouseAbi,functionName:"openFlow",args:[toRuntimeIntent(i),"0x00"]});
+  const stored = client(flowDigest,true);
+  const recoveredClient = Object.assign(stored, {
+    getTransaction: async () => ({to:d.clearinghouse,blockHash:d.blockHash,input:openInput}),
+    getTransactionReceipt: async () => ({status:"success",blockHash:d.blockHash,blockNumber:20n}),
+  }) as unknown as PublicClient;
+  expect(await recoverOrder(recoveredClient,d,i.vault,d.blockHash)).toEqual(i);
+  await expect(recoverOrder(recoveredClient,d,d.vaults[1].vault,d.blockHash)).rejects.toThrow("different or closed");
   const own = await reviewInstruction(client(flowDigest, true), d, i);
   expect(own.flowSold).toBe(sellAmount * 3n / 10n);
   const foreign = client("0x" + "ab".repeat(32), false);
@@ -295,4 +310,26 @@ test("a fully filled flow settles with a zero residual and the whole-leg plan", 
   expect(full.needed).toEqual([0n, 0n]);
   expect(full.call.plan.residualBuy).toBe(plain.call.plan.residualBuy);
   expect(plain.legs[0].resumed).toBe(false);
+});
+
+test("human reference inputs encode the exact signed price in either token decimal order", () => {
+  expect(parseReferencePrice("0.99", 18, 18)).toBe(990000000000000000n);
+  expect(parseReferencePrice("1.01", 18, 18)).toBe(1010000000000000000n);
+  expect(parseReferencePrice("001990.001000", 18, 6)).toBe(1990001000n);
+  expect(parseReferencePrice(".5", 6, 18)).toBe(5n * 10n ** 29n);
+  expect(parseReferencePrice("200", 20, 0)).toBe(2n);
+  expect(() => parseReferencePrice("201", 20, 0)).toThrow("exactly");
+  expect(() => parseReferencePrice("1.0000001", 18, 6)).toThrow("exactly");
+  for (const invalid of ["", ".", "0.0", "1e-3", "-1", "1,000", "1.2.3"]) {
+    expect(() => parseReferencePrice(invalid, 18, 18)).toThrow();
+  }
+});
+test("the displayed reference is lossless even at uint256 and token decimal boundaries", () => {
+  const max = (1n << 256n) - 1n;
+  for (const [d0, d1] of [[18, 6], [6, 18], [18, 18], [0, 255], [255, 0]]) {
+    for (const n of [1n, 100000000000000001n, max]) {
+      expect(parseReferencePrice(formatReferencePrice(n, d0, d1), d0, d1)).toBe(n);
+    }
+  }
+  expect(() => parseReferencePrice(formatReferencePrice(max + 1n, 18, 6), 18, 6)).toThrow();
 });

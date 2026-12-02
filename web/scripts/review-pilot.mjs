@@ -14,6 +14,7 @@ try {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(app);
+    await page.getByRole("link", { name: "Evidence", exact: true }).click();
     await page.getByRole("link", { name: "Operator pilot" }).click();
     const button = name => page.getByRole("button", { name, exact: true });
     const click = name => button(name).click();

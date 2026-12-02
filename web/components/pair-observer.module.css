@@ -1,0 +1,15 @@
+.panel { padding: clamp(1rem, 3vw, 1.8rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.header h2, .vaults h3, .panel p { margin: 0; }
+.header h2 { font-size: clamp(1.2rem, 2.5vw, 1.65rem); }
+.header button { min-height: 44px; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: .6rem; background: transparent; color: var(--cobalt); font: inherit; cursor: pointer; }
+.header button:disabled { opacity: .7; cursor: wait; }
+.panel .network, .panel .provenance { color: var(--muted); font-size: .87rem; }
+.panel .network { margin: .5rem 0 1.15rem; }
+.vaults { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.vaults article { min-width: 0; border-top: 2px solid var(--cobalt); padding-top: .75rem; }
+.vaults article:nth-child(2) { border-color: var(--orange); }
+.vaults h3 span { margin-inline-start: .4rem; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.vaults p { margin-top: .5rem; color: var(--text); font-size: .88rem; }
+.vaults .assets { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.panel .provenance { margin-top: 1.4rem; }

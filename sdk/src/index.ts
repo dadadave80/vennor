@@ -1,6 +1,7 @@
 export * from "./abi";
 export * from "./deployment";
 export * from "./flow";
+export * from "./external-solver";
 export * from "./gas";
 export { hasVennorPermissions, hookMask, legacyHookMask } from "./hookPermissions";
 export * from "./intent";
@@ -8,6 +9,7 @@ export * from "./policy";
 export * from "./preview";
 export * from "./records";
 export * from "./receipt";
+export { settlementTransfersMatch } from "./receipt-transfers";
 export * from "./simulation";
 export * from "./signature";
 export * from "./types";
