@@ -8,7 +8,7 @@ git -C lib/uniswap-hooks submodule update --init --depth 1 --jobs 2 -- lib/v4-co
 git -C lib/uniswap-hooks/lib/v4-core submodule update --init --depth 1 --recursive --jobs 3
 git -C lib/uniswap-hooks/lib/v4-periphery submodule update --init --depth 1 -- lib/permit2
 
-forge_bin=$(bash scripts/resolve-forge.sh)
+forge_bin=$(bash script/resolve-forge.sh)
 "$forge_bin" --version
 if [ -x tooling/bun ]; then
   tooling/bun --version

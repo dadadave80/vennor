@@ -49,7 +49,7 @@ def check(forge, root=ROOT):
 
 
 def main():
-    forge = subprocess.check_output(["bash", "scripts/resolve-forge.sh"], cwd=ROOT, text=True).strip()
+    forge = subprocess.check_output(["bash", "script/resolve-forge.sh"], cwd=ROOT, text=True).strip()
     rows = check(forge)
     for key, test, ok in rows:
         print(f"{key}\t{'found' if ok else 'MISSING'}\t{test}")

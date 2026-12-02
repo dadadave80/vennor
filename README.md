@@ -23,7 +23,7 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 **Run the tests.**
 
 ```sh
-bash scripts/bootstrap.sh && bun install --frozen-lockfile
+bash script/bootstrap.sh && bun install --frozen-lockfile
 export PATH="$PWD/tooling:$PATH"
 forge test --offline
 (cd sdk && bun run typecheck && bun test)
@@ -78,9 +78,9 @@ To judge whether a wider search is worthwhile, replay the same real operator req
 
 ## Start with the evidence
 
-Foundry loads Solidity deployment and fork scripts from `script/`. The shell, Python and TypeScript tools under `scripts/` run the builds, rehearsals and evidence checks.
+Run the project’s build, deployment, and verification commands from the repository root. Their entry points live in `script/`.
 
-Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
+Run `bash script/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its Counter contract, position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
@@ -93,14 +93,14 @@ The run records four paired benchmarks, one standalone settlement and one public
 Requirements: git, Python 3.10+, Foundry v1.10.1 and Bun 1.4.5 on PATH. Exact pins and verified binary hashes are in [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ```sh
-bash scripts/bootstrap.sh
+bash script/bootstrap.sh
 bun install --frozen-lockfile
-bash scripts/verify.sh
+bash script/verify.sh
 ```
 
-Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
+Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash script/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
-The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
+The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash script/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
 
 On pull requests, **Contracts**, **Python**, **SDK**, **Agents**, and **Web** run in parallel. Open a check for its logs. **Verify Vennor** collects the five results and uploads the combined `verification` artifact. Read `release.md` for the report or a summary of missing or failed checks.
 
@@ -124,10 +124,10 @@ From the implementation root, install the locked workspace and verify the genera
 
 ```sh
 bun install --frozen-lockfile
-"$(bash scripts/resolve-forge.sh)" test --match-contract SDKParityTest
-python3 scripts/export_sdk_abi.py --check
+"$(bash script/resolve-forge.sh)" test --match-contract SDKParityTest
+python3 script/export_sdk_abi.py --check
 (cd sdk && bun run typecheck && bun test)
-python3 scripts/rehearse_deployment.py --sdk-check --output /tmp/vennor-sdk-manifest.json
+python3 script/rehearse_deployment.py --sdk-check --output /tmp/vennor-sdk-manifest.json
 ```
 
 Import the public functions and wire types from `@vennor/sdk`. Pass a trusted deployment manifest and a viem public client to `verifyDeployment`, then pass its successful result and the wire intent to `previewIntent`. The preview checks the onchain digest at the verified block and returns the typed message, token order, decimals, and signed inventory limits. One signature authorizes either paired or standalone settlement. Solver selection, funding and operator consent are separate decisions.
@@ -145,7 +145,7 @@ Seven requests were eligible in the original hour. Five settled standalone, one 
 From the implementation root, run the focused Foundry suite:
 
 ```sh
-"$(bash scripts/resolve-forge.sh)" test --match-path 'test/invariant/*.t.sol' -vv
+"$(bash script/resolve-forge.sh)" test --match-path 'test/invariant/*.t.sol' -vv
 ```
 
 The handler starts with two seeded vaults in Setup. It spends only the fixture’s token balances on donations, residual fills and pool swaps. Each randomized step checks the two vaults’ budgets, shares, epochs, nonces, native positions and session cleanup. Deterministic histories also exercise mixed settlement modes, accrued fees, share transfers, partial burns and final redemption.
@@ -159,14 +159,14 @@ The [deployment evidence and replay guide](docs/DEPLOYMENT.md) covers the mined 
 Run the following command from the implementation root with pinned Forge, Cast and Anvil available. The runner launches a fresh local chain (31337) with controlled assets and saves mined receipts and contract readbacks in [the deployment manifest](deployments/31337/seeded-pair.json). Set `VENNOR_CAST` and `VENNOR_ANVIL` to select explicit executables.
 
 ```sh
-python3 scripts/rehearse_deployment.py
+python3 script/rehearse_deployment.py
 ```
 
 Add `--reference hook --flow-check` and a scratch `--output` to deploy a hook-referenced pair instead and rest, fill, resume and close two flows. [Flow route reproduction](docs/flow-route.md#reproduce)
 
 The deployment script stages three helpers and their factory as four ordinary CREATE transactions. The factory address depends on the staging account’s nonce. Two separate ERC-20 approvals fund the later `createPair` call. Only that final call is atomic across both vaults. A reverted call leaves the earlier staging transactions and payer approvals on chain.
 
-After building, run `python3 scripts/deployment_sizes.py` to measure each contract’s runtime and initcode size, including its constructor arguments.
+After building, run `python3 script/deployment_sizes.py` to measure each contract’s runtime and initcode size, including its constructor arguments.
 
 To run only the independent model:
 

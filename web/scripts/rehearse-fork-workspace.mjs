@@ -1,4 +1,4 @@
-// Invoked by scripts/rehearse_workspace_fork.py with a newly deployed, local-only pair.
+// Invoked by script/rehearse_workspace_fork.py with a newly deployed, local-only pair.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -107,7 +107,6 @@ const sourceDirty = !!execFileSync("git", [
   "script",
   "web",
   "sdk",
-  "scripts",
 ], { encoding: "utf8" }).trim();
 const environment = "Disposable Anvil · Unichain Sepolia fork";
 const manifest = JSON.parse(json({

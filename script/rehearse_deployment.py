@@ -54,7 +54,7 @@ def source_files(lifecycle=False):
         *ROOT.glob("src/**/*.sol"), ROOT / "foundry.toml", ROOT / "script/DeployVennor.s.sol",
         ROOT / "script/base/BaseScript.sol", ROOT / "test/utils/Deployers.sol",
         ROOT / "test/helpers/NativeFixture.sol", ROOT / "foundry.lock", ROOT / ".gitmodules",
-        ROOT / "remappings.txt", ROOT / "scripts/scaffold_dependencies.py", Path(__file__).resolve(),
+        ROOT / "remappings.txt", ROOT / "script/scaffold_dependencies.py", Path(__file__).resolve(),
     }
     if lifecycle:
         files.update(ROOT.glob("agents/src/**/*.ts"))
@@ -63,7 +63,7 @@ def source_files(lifecycle=False):
             "agents/scripts/capture-lifecycle.ts", "agents/scripts/local-context.ts",
             "agents/scripts/rehearse-rfq.ts", "agents/scripts/rehearse-flow.ts", "agents/scripts/export-preflight.py",
             "agents/fixtures/local-rfq.ts", "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
-            "scripts/resolve-forge.sh", "scripts/evidence_run.py", "scripts/export_sdk_abi.py",
+            "script/resolve-forge.sh", "script/evidence_run.py", "script/export_sdk_abi.py",
             "script/AgentPreflight.sol", "package.json", "agents/package.json", "sdk/package.json",
             "bun.lock", "DEPENDENCIES.md", "remappings.txt",
         ))
@@ -524,7 +524,7 @@ def main():
     if args.flow_check and args.lifecycle_check:
         parser.error("--lifecycle-check requires the fresh seeded state; run the flow rehearsal separately")
     check_rfq = args.rfq_check or args.index_check
-    forge = run(["bash", "scripts/resolve-forge.sh"])
+    forge = run(["bash", "script/resolve-forge.sh"])
     cast = os.environ.get("VENNOR_CAST") or shutil.which("cast")
     anvil = os.environ.get("VENNOR_ANVIL") or shutil.which("anvil")
     check(cast and anvil, "install the pinned Foundry tools")

@@ -343,6 +343,7 @@ class Report:
         data = self.data
         summary = data["summary"]
         execution = data["execution"]
+        tool_dir = "scripts" if execution.get("command") == "bash scripts/verify.sh" else "script"
         groups = defaultdict(list)
         for scenario in data["scenarios"]:
             groups[scenario.get("comparisonGroup", "ungrouped")].append(scenario)
@@ -421,7 +422,7 @@ class Report:
 <div><dt>Foundry build</dt><dd><pre>{esc(execution['foundry'])}</pre></dd></div></dl>
 <h3>Review files</h3><ul class="artifact-links"><li>{self.local_link(self.manifest,'Run manifest')}</li>{artifacts}<li>{self.path_link('README.md')}</li></ul>
 <p class="table-note">Source-file links are relative to this report inside the repository. The report's evidence, charts, tables and embedded receipt remain available as a standalone offline file.</p></div></section>
-<footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python3 scripts/export_review.py</code></span></footer>
+<footer><span>Vennor Clearinghouse · portable review record</span><span>Regenerate with <code>python3 {tool_dir}/export_review.py</code></span></footer>
 </main><script id="embedded-manifest" type="application/json">{receipt}</script><script>{JAVASCRIPT}</script></body></html>'''
 
 

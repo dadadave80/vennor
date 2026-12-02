@@ -40,9 +40,9 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     output = parser.parse_args().output
     revision = run("git", "rev-parse", "HEAD")
-    source_paths = ["src", "script", "test/helpers", str(INPUT), "scripts/rehearse_fork.py",
-                    "scripts/scaffold_dependencies.py", ".gitmodules", "foundry.lock",
-                    "scripts/resolve-forge.sh", "DEPENDENCIES.md", "remappings.txt", "foundry.toml"]
+    source_paths = ["src", ":(glob)script/**/*.sol", "test/helpers", str(INPUT), "script/rehearse_fork.py",
+                    "script/scaffold_dependencies.py", ".gitmodules", "foundry.lock",
+                    "script/resolve-forge.sh", "DEPENDENCIES.md", "remappings.txt", "foundry.toml"]
     if run("git", "status", "--porcelain", "--", *source_paths):
         raise ValueError("commit fork run inputs before capturing evidence")
     from scaffold_dependencies import CORE, scaffold_dependencies
@@ -50,7 +50,7 @@ def main():
     core = dependencies[CORE]
     config = json.loads((ROOT / INPUT).read_bytes())
     check_anchor(config)
-    forge = run("bash", "scripts/resolve-forge.sh")
+    forge = run("bash", "script/resolve-forge.sh")
     args = ["test", "--offline", "--fork-url", config["rpc"], "--fork-block-number",
             str(config["blockNumber"]), "--match-contract", CONTRACTS, "-vv", "--json"]
     env = {k: v for k, v in os.environ.items() if not k.startswith(("FOUNDRY_", "DAPP_"))}

@@ -36,7 +36,7 @@ def main():
             return json.load(response)["result"]
 
     os.environ["PATH"] = f"{ROOT / 'tooling'}:{os.environ['PATH']}"
-    forge = run(["bash", "scripts/resolve-forge.sh"])
+    forge = run(["bash", "script/resolve-forge.sh"])
     for binary in (forge, "cast", "anvil"):
         if "Commit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378" not in run([binary, "--version"]).splitlines():
             raise RuntimeError(f"Use the pinned Foundry v1.10.1 binary for {binary} (see DEPENDENCIES.md).")

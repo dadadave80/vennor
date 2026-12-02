@@ -29,6 +29,6 @@ Foundry Linux amd64 archive SHA-256: `577ba5548f74748c7e75bd324a98084b8812b1a340
 Bun Linux x64 archive SHA-256: `94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb`.
 Both binary downloads were checked against the hashes published in their official GitHub releases.
 
-From a Git checkout, initialize the pinned dependencies with `bash scripts/bootstrap.sh`. The script fetches the three template submodules, the canonical core with its dependencies, and the periphery and Permit2 interfaces used by the scaffold tests and scripts.
+From a Git checkout, initialize the pinned dependencies with `bash script/bootstrap.sh`. The script fetches the three template submodules, the canonical core with its dependencies, and the periphery and Permit2 interfaces used by the scaffold tests and scripts.
 
 The imported template has its own [MIT license](LICENSE.v4-template). Each dependency retains its upstream license. Vennor retains its [project license](LICENSE).

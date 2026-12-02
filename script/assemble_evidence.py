@@ -189,7 +189,7 @@ def command_outputs(root, commands, expected=REQUIRED):
     return artifacts
 
 
-def check_invocations(commands, meta, tree):
+def check_invocations(commands, meta, tree, tool_dir):
     jobs = {row["id"]: row for row in commands}
     forge = meta["forgeExecutable"]
     forge_steps = {
@@ -210,12 +210,12 @@ def check_invocations(commands, meta, tree):
         all(jobs[k]["workingDirectory"] == work for k in (*forge_steps, "deployment-sizes")),
         "inconsistent Forge workspace",
     )
-    for name, path in (("python-tests", "model/tests"), ("integrity-tests", "scripts/tests")):
+    for name, path in (("python-tests", "model/tests"), ("integrity-tests", f"{tool_dir}/tests")):
         require(
             jobs[name]["argv"][1:] == ["-m", "unittest", "discover", "-s", path, "-v"],
             f"unexpected suite: {name}",
         )
-    require(jobs["deployment-sizes"]["argv"][1:] == ["scripts/deployment_sizes.py"], "unexpected size check")
+    require(jobs["deployment-sizes"]["argv"][1:] == [f"{tool_dir}/deployment_sizes.py"], "unexpected size check")
     for pkg in ("sdk", "agents", "web"):
         for suffix, cmd in (("types", "typecheck"), ("check", "test")):
             row = jobs[pkg + "-" + suffix]
@@ -836,7 +836,11 @@ def assemble(run_dir: Path):
     )
     commands = load("commands.json")
     artifacts = command_outputs(root, commands)
-    check_invocations(commands, meta, tree)
+    # A published run must name the tools from its fingerprinted source layout.
+    roots = [name for name in ("script", "scripts") if f"{name}/verify.sh" in before["files"]]
+    require(len(roots) == 1, "missing or ambiguous verification entry point")
+    tool_dir = roots[0]
+    check_invocations(commands, meta, tree, tool_dir)
     for name in (
         "commands.json",
         "metadata.json",
@@ -950,7 +954,7 @@ def assemble(run_dir: Path):
     compiler = dependencies["solcVersion"]
     if config["solc"] == "solar":
         abi = next((row for row in commands if row["id"] == "sdk-abi"), {})
-        require(abi.get("argv", [])[1:] == ["scripts/export_sdk_abi.py", "--check"] and
+        require(abi.get("argv", [])[1:] == [f"{tool_dir}/export_sdk_abi.py", "--check"] and
                 "sdk-abi.txt" in abi.get("outputs", {}), "missing SDK ABI check")
         require("solar 0.3.1+commit.a849fe3d" in compiler and
                 "Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" in compiler, "unexpected Solar build")
@@ -991,7 +995,7 @@ def assemble(run_dir: Path):
         "tokenScope": "total-vault-entitlement",
         "gasScope": "clearinghouse-call-execution-only",
         "execution": {
-            "command": "bash scripts/verify.sh",
+            "command": f"bash {tool_dir}/verify.sh",
             "exitStatus": 0,
             "solidity": solidity,
             "evm": "cancun",

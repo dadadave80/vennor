@@ -1,8 +1,9 @@
+from hashlib import sha256
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.evidence_run import allocate, source_input, isolate_forge
+from script.evidence_run import allocate, source_input, isolate_forge
 
 
 class RunnerTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class RunnerTests(unittest.TestCase):
         for name in [
             "test/Benchmark.t.sol",
             "sdk/src/receipt.ts",
-            "scripts/verify.sh",
+            "script/verify.sh",
             "bun.lock",
             "foundry.lock",
             ".gitmodules",
@@ -45,7 +46,17 @@ class RunnerTests(unittest.TestCase):
             (root / "evidence/stale.json").write_text("historic")
             work = root / "work"
             work.mkdir()
-            isolate_forge(root, work, {})
+            files = ("script/Deploy.sol", "script/export_sdk_abi.py", "script/tests/test_runner.py")
+            hashes = {}
+            for name in files:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name)
+                hashes[name] = sha256(path.read_bytes()).hexdigest()
+            isolate_forge(root, work, hashes)
+            self.assertTrue((work / "script/Deploy.sol").is_file())
+            self.assertTrue((work / "script/export_sdk_abi.py").is_file())
+            self.assertFalse((work / "script/tests").exists())
             self.assertFalse((work / "evidence/stale.json").exists())
             with self.assertRaises(ValueError):
                 isolate_forge(root, root / "bad", {"src/missing.sol": "0" * 64})

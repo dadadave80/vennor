@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec python3 scripts/evidence_run.py "$@"
+exec python3 script/evidence_run.py "$@"

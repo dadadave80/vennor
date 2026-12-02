@@ -43,13 +43,13 @@ jobs:
       - &dependencies
         name: Install pinned dependencies
         run: |
-          bash scripts/bootstrap.sh
+          bash script/bootstrap.sh
           bun install --frozen-lockfile
 
       - name: Run ${{ matrix.name }} checks
         env:
           SUITE: ${{ matrix.suite }}
-        run: bash scripts/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --suite "$SUITE"
+        run: bash script/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --suite "$SUITE"
 
       - name: Retain suite results and logs
         if: always()
@@ -80,7 +80,7 @@ jobs:
       - name: Assemble the evidence report
         env:
           VENNOR_CI_SUITES_RESULT: ${{ needs.suite.result }}
-        run: bash scripts/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --collect "$RUNNER_TEMP/vennor-suites"
+        run: bash script/verify.sh --profile ci --run-id "$EVIDENCE_RUN" --collect "$RUNNER_TEMP/vennor-suites"
 
       - name: Show evidence report
         if: always() && hashFiles(format('evidence/runs/{0}/release.md', env.EVIDENCE_RUN)) != ''

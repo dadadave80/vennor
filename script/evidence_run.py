@@ -37,8 +37,8 @@ FORGE_INPUTS = {
     "model/fixtures.json",
     "model/native_history.json",
     "evidence/sdk-parity.json",
-    "scripts/deployment_sizes.py",
-    "scripts/export_sdk_abi.py",
+    "script/deployment_sizes.py",
+    "script/export_sdk_abi.py",
     "sdk/src/abi.ts",
     "evidence/sdk-parity-solar.json",
 }
@@ -95,7 +95,6 @@ def source_input(name):
         "test",
         "model",
         "script",
-        "scripts",
         "sdk",
         "agents",
         "web",
@@ -165,7 +164,8 @@ def snapshot(forge, solc, bun):
 def isolate_forge(root, work, hashes):
     (work / "evidence").mkdir(parents=True)
     for name, expected in hashes.items():
-        if name in FORGE_INPUTS or name.startswith(("src/", "test/", "script/")):
+        solidity_script = name.startswith("script/") and name.endswith(".sol")
+        if name in FORGE_INPUTS or name.startswith(("src/", "test/")) or solidity_script:
             src, dest = root / name, work / name
             if not src.is_file() or digest(src) != expected:
                 raise ValueError(f"Source changed before compilation: {name}")
@@ -264,7 +264,7 @@ def run_verification(run, forge, solc, bun, profile="default", suite=None):
             execute("forge-version", [forge, "--version"], work, "forge-version.txt")
             execute("forge-config", [forge, "config", "--json"], work, "forge-config.json")
             execute("forge-build", [forge, "build", "--offline", "--sizes"], work, "contract-sizes.txt")
-            execute("sdk-abi", [sys.executable, "scripts/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
+            execute("sdk-abi", [sys.executable, "script/export_sdk_abi.py", "--check"], work, "sdk-abi.txt")
             execute(
                 "forge-test",
                 [forge, "test", "--offline", "--json"],
@@ -273,10 +273,10 @@ def run_verification(run, forge, solc, bun, profile="default", suite=None):
                 ["invariant-histories.jsonl", *(name + ".json" for name in SCENARIOS)],
             )
             execute(
-                "deployment-sizes", [sys.executable, "scripts/deployment_sizes.py"], work, "deployment-sizes.json"
+                "deployment-sizes", [sys.executable, "script/deployment_sizes.py"], work, "deployment-sizes.json"
             )
     if suite in (None, "python"):
-        for key, folder in [("python-tests", "model/tests"), ("integrity-tests", "scripts/tests")]:
+        for key, folder in [("python-tests", "model/tests"), ("integrity-tests", "script/tests")]:
             execute(
                 key,
                 [sys.executable, "-m", "unittest", "discover", "-s", folder, "-v"],
@@ -307,16 +307,16 @@ def run_verification(run, forge, solc, bun, profile="default", suite=None):
 
 
 def publish(run, forge, solc, bun, before, env):
-    subprocess.run([sys.executable, "scripts/assemble_evidence.py", run], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "script/assemble_evidence.py", run], cwd=ROOT, check=True)
     manifest = run / "run.json"
     with (run / "app-check.json").open("xb") as out:
         subprocess.run(
-            [bun, "scripts/verify_app_evidence.ts", manifest], cwd=ROOT, env=env, stdout=out, check=True
+            [bun, "script/verify_app_evidence.ts", manifest], cwd=ROOT, env=env, stdout=out, check=True
         )
     subprocess.run(
         [
             sys.executable,
-            "scripts/export_release_note.py",
+            "script/export_release_note.py",
             "--manifest",
             manifest,
             "--output",
@@ -328,7 +328,7 @@ def publish(run, forge, solc, bun, before, env):
     subprocess.run(
         [
             sys.executable,
-            "scripts/export_review.py",
+            "script/export_review.py",
             "--manifest",
             manifest,
             "--output",
@@ -411,7 +411,7 @@ def main():
     mode.add_argument("--suite", choices=SUITES, help="Run only this PR check and record its outputs")
     mode.add_argument("--collect", type=Path, metavar="DIRECTORY", help="Assemble evidence from the five suite directories")
     args = parser.parse_args()
-    forge = Path(capture(["bash", "scripts/resolve-forge.sh"])).resolve(strict=True)
+    forge = Path(capture(["bash", "script/resolve-forge.sh"])).resolve(strict=True)
     solc = solar_path()
     bun = Path(shutil.which("bun") or "bun").resolve(strict=True)
     run_id = (

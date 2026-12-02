@@ -30,7 +30,7 @@ On a pair whose vaults use the hook as their reference, the hook’s price is th
 - A flow needs two curator signatures over the same struct: `FlowIntent` to rest the order and the plain `Intent` to settle the remainder. `closeFlow` revokes the second; `cancelNonce` does not.
 - Send the resume with a gas margin over a fresh estimate. A resume sent at an estimate from the block of the last fill reverted one block later in the rehearsal.
 
-External-oracle pairs ignore `outside` and `outsidePriceMaxAge`. The rehearsal `python3 scripts/rehearse_deployment.py --reference hook --flow-check --output <scratch>/seeded-pair.json` rests, fills, resumes and closes two flows with a synthetic outside price, and writes `seeded-pair.flow.json` beside the seed manifest. [Flow route and its limits](../docs/flow-route.md)
+External-oracle pairs ignore `outside` and `outsidePriceMaxAge`. The rehearsal `python3 script/rehearse_deployment.py --reference hook --flow-check --output <scratch>/seeded-pair.json` rests, fills, resumes and closes two flows with a synthetic outside price, and writes `seeded-pair.flow.json` beside the seed manifest. [Flow route and its limits](../docs/flow-route.md)
 
 ## Local verification
 
@@ -40,9 +40,9 @@ From the implementation root with pinned Foundry, Cast, Anvil and Bun available:
 bun install --frozen-lockfile
 (cd agents && bun run typecheck && bun test)
 (cd sdk && bun run typecheck && bun test)
-"$(bash scripts/resolve-forge.sh)" test --match-contract AgentPreflightTest
+"$(bash script/resolve-forge.sh)" test --match-contract AgentPreflightTest
 python3 agents/scripts/export-preflight.py --check
-python3 scripts/rehearse_deployment.py --agents-check --output /tmp/vennor-seeded.json
+python3 script/rehearse_deployment.py --agents-check --output /tmp/vennor-seeded.json
 ```
 
 The rehearsal uses separate ephemeral Anvil accounts for the curator, solver and fixture funding. It activates a seeded vault, approves a local strategy, simulates and settles its exact signed request, compares the mined balances, liquidity and charge with the preflight model, and verifies grant revocation. The sibling `.agents.json` receipt contains public hashes and reconciled amounts. The local result demonstrates software behavior with controlled assets and oracle observations.
@@ -64,7 +64,7 @@ The local RFQ demo runs two fictional curators using separate Anvil accounts. **
 Run the controlled rehearsal from the implementation root:
 
 ```sh
-python3 scripts/rehearse_deployment.py --rfq-check --output /tmp/vennor-routing.json
+python3 script/rehearse_deployment.py --rfq-check --output /tmp/vennor-routing.json
 ```
 
 The sibling `.rfq.json` identifies both mock operators, their vaults, curator addresses and signed configuration hashes. It records the partial cross, bounded wait, standalone fill and nonce reconciliation. The fixture offers team-operated synthetic terms with a 15 basis point residual spread and assumes sponsored network costs. The rehearsal verifies solver balances, allowances and settlement on ephemeral Anvil.
@@ -74,7 +74,7 @@ The sibling `.rfq.json` identifies both mock operators, their vaults, curator ad
 Run the buyback from the implementation root.
 
 ```sh
-python3 scripts/rehearse_deployment.py --buyback-check --output /tmp/vennor-buyback.json
+python3 script/rehearse_deployment.py --buyback-check --output /tmp/vennor-buyback.json
 ```
 
 Arrakish Treasury authorizes its vault to sell one test WETH. A funded fallback desk offers 1,997 test USDC. A separate treasury buyer has an all-in budget of 2,004 and an illustrative outside purchase cost of 2,005. Its first bid of 2,003 fails the budget once gas is included. At 1,999 the vault improves on its executable fallback by 2 USDC, and the buyer improves on its modeled outside cost even at its transaction gas limit. The treasury pays gas in native ETH. A fixed fixture conversion of 2,000 USDC per ETH expresses that cost in quote units.
@@ -105,7 +105,7 @@ A transaction-hash lookup returns HTTP 202 for a known pending direct vault or c
 To reproduce the mined same-block case, run:
 
 ```sh
-python3 scripts/rehearse_deployment.py --index-check --output /tmp/vennor-index-demo.json
+python3 script/rehearse_deployment.py --index-check --output /tmp/vennor-index-demo.json
 ```
 
 The sibling `.index.json` contains the served paired and standalone receipts, cancellation, LP exit and a separate end-of-block balance observation.

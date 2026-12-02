@@ -3,8 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from scripts.assemble_evidence import REQUIRED
-from scripts.evidence_run import SUITES, collect, digest, write
+from script.assemble_evidence import REQUIRED
+from script.evidence_run import SUITES, collect, digest, write
 
 
 class CiEvidenceTests(unittest.TestCase):

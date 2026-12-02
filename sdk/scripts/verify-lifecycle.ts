@@ -199,10 +199,17 @@ export function verifySeedReceipts(seed: Seed): DeploymentManifest {
   return d;
 }
 
+// Require the tool paths present at the recorded revision, including pre-consolidation manifests.
+function recordedToolDirectory(revision: string): "script" | "scripts" {
+  const path = execFileSync("git", ["ls-tree", "--name-only", revision, "script/rehearse_deployment.py"], { cwd: root });
+  return path.length ? "script" : "scripts";
+}
+
 export function verifyLifecycleProvenance(seed: Seed) {
   const provenance = seed.lifecycleProvenance;
   check(provenance && /^[a-f0-9]{40}$/.test(seed.sourceRevision), "missing lifecycle source provenance");
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim();
+  const toolDir = recordedToolDirectory(seed.sourceRevision);
   const pins = git("show", seed.sourceRevision + ":DEPENDENCIES.md");
   function pinned(component: string) {
     const row = pins.split("\n").find((line) => line.startsWith("| " + component + " |"));
@@ -215,10 +222,10 @@ export function verifyLifecycleProvenance(seed: Seed) {
     const recorded = provenance.scaffoldDependencies;
     check(recorded && Object.entries(lock).every(([path, pin]) => recorded[path] === pin.rev),
       "scaffold dependency lock");
-    const installed = JSON.parse(execFileSync("python3", ["scripts/scaffold_dependencies.py"], { cwd: root }).toString());
+    const installed = JSON.parse(execFileSync("python3", ["script/scaffold_dependencies.py"], { cwd: root }).toString());
     check(isDeepStrictEqual(installed, recorded) && recorded["lib/uniswap-hooks/lib/v4-core"] === provenance.coreCommit,
       "installed scaffold dependencies");
-    for (const name of ["foundry.lock", ".gitmodules", "scripts/scaffold_dependencies.py"]) {
+    for (const name of ["foundry.lock", ".gitmodules", `${toolDir}/scaffold_dependencies.py`]) {
       check(name in seed.sourceFileSha256, "missing scaffold input " + name);
     }
   } else {
@@ -291,9 +298,9 @@ export function verifyLifecycleProvenance(seed: Seed) {
       "agents/scripts/local-context.ts",
       "agents/fixtures/local-rfq.ts",
       "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
-      "scripts/resolve-forge.sh",
-      "scripts/evidence_run.py",
-      "scripts/export_sdk_abi.py",
+      `${toolDir}/resolve-forge.sh`,
+      `${toolDir}/evidence_run.py`,
+      `${toolDir}/export_sdk_abi.py`,
       "agents/scripts/export-preflight.py",
       "script/AgentPreflight.sol",
     ]
@@ -316,7 +323,7 @@ export function verifySources(seed: Seed) {
       "foundry.toml",
       "script/DeployVennor.s.sol",
       "test/helpers/NativeFixture.sol",
-      "scripts/rehearse_deployment.py",
+      `${recordedToolDirectory(seed.sourceRevision)}/rehearse_deployment.py`,
     ]
   ) {
     check(names.has(name), "missing source " + name);

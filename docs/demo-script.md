@@ -110,7 +110,7 @@ run=evidence/runs/vennor-flow-release
 if [ ! -d "$run" ]; then
   git archive 3624341424e6be21f282b48049d54088f8617171 "$run" ":(exclude)$run/review.html" | tar -x
 fi
-python3 scripts/export_review.py --manifest "$run/run.json" --output "$run/review.html" &&
+python3 script/export_review.py --manifest "$run/run.json" --output "$run/review.html" &&
   printf '%s  %s\n' 142f3891ae3177fff06765db472d629bc38b982a7745848a0a83886bbe056a9a "$run/review.html" | shasum -a 256 -c -
 
 forge build --offline

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RESOLVER = Path(__file__).resolve().parents[2] / "scripts" / "resolve-forge.sh"
+RESOLVER = Path(__file__).resolve().parents[2] / "script" / "resolve-forge.sh"
 
 
 class ForgeResolutionTest(unittest.TestCase):

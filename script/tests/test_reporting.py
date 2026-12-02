@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from scripts.export_review import ARCHIVED_EVIDENCE_REVISION, Report, load_manifest
-from scripts.export_release_note import release_note
+from script.export_review import ARCHIVED_EVIDENCE_REVISION, Report, load_manifest
+from script.export_release_note import release_note
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,7 +21,7 @@ class ExportTests(unittest.TestCase):
     def test_legacy_report_links_to_archived_records_when_the_local_copy_is_absent(self):
         manifest = ROOT / "evidence/run.json"
         raw, data = load_manifest(manifest)
-        with TemporaryDirectory() as temp, patch("scripts.export_review.ROOT", Path(temp)):
+        with TemporaryDirectory() as temp, patch("script.export_review.ROOT", Path(temp)):
             record = data["artifacts"]["foundry"]
             out = Path(temp) / "report.html"
             report = Report(data, raw, out, manifest)
@@ -35,7 +35,7 @@ class ExportTests(unittest.TestCase):
             self.assertNotIn(archive_url, report.render())
 
     def test_v2_public_projection_and_portable_download_preserve_verified_bytes(self):
-        from scripts.export_review import main as publish
+        from script.export_review import main as publish
         import re
         import sys
 
@@ -70,7 +70,7 @@ class ExportTests(unittest.TestCase):
             raw = json.dumps(d, indent=2) + "\n"
             manifest.write_text(raw)
             with (
-                patch("scripts.assemble_evidence.assemble", return_value=d),
+                patch("script.assemble_evidence.assemble", return_value=d),
                 patch.object(
                     sys,
                     "argv",
@@ -106,7 +106,7 @@ class ExportTests(unittest.TestCase):
             self.assertIn("| Independent execution | Vault A", release)
             self.assertNotIn("| Independent execution | Vault B", release)
             self.assertIn("| Flow, then settlement | Vault A", release)
-            with patch("scripts.assemble_evidence.assemble", return_value={**d, "runId": "different-run"}):
+            with patch("script.assemble_evidence.assemble", return_value={**d, "runId": "different-run"}):
                 with self.assertRaisesRegex(ValueError, "recomputed"):
                     load_manifest(manifest)
 
