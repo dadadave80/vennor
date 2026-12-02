@@ -1,220 +1,126 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { type EIP1193Provider, formatEther, type Hash } from "viem";
+import Link from "next/link";
+import { useCallback, useState } from "react";
+import { formatEther, type Hash } from "viem";
 import type { WorkspaceDeployment } from "@/lib/deployment";
-import { openSession, referenceLabel, walletMessage, type WorkspaceSession } from "@/lib/client";
+import { referenceLabel } from "@/lib/client";
+import { workspaceRoles, type WorkspaceRole } from "@/lib/workspace-roles";
 import { LPPanel } from "./lp-panel";
 import { CuratorPanel } from "./curator-panel";
+import { TraderPanel } from "./trader-panel";
 import { ActivityPanel } from "./activity-panel";
+import { PublicActivity } from "./public-activity";
+import { PairObserver } from "./pair-observer";
 import { AppHeader } from "./app-header";
-type Tx = { hash: Hash; state: string; fee?: string; block?: string; anchor: Hash };
-const short = (s: string) => s.slice(0, 8) + "…" + s.slice(-6);
-const roles = ["Liquidity provider", "Curator & solver", "Activity"] as const;
-const injected = () => (window as Window & { ethereum?: EIP1193Provider }).ethereum;
-export function Workspace({ configuration }: { configuration: WorkspaceDeployment | null }) {
-  const [session, setSession] = useState<WorkspaceSession | null>(null), [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false),
-    [selected, setSelected] = useState(0),
-    [role, setRole] = useState<typeof roles[number]>(roles[0]);
-  const [txs, setTxs] = useState<Tx[]>([]), version = useRef(0);
-  const connect = useCallback(async (prompt = true) => {
-    const active = ++version.current;
-    setSession(null);
-    setBusy(true);
-    setMessage("");
-    try {
-      if (!configuration) throw Error("The deployment manifest could not be loaded.");
-      const provider = injected();
-      if (!provider) throw Error("Open this workspace in a browser with an Ethereum wallet.");
-      const next = await openSession(provider, configuration, prompt, () => version.current === active);
-      if (version.current === active) setSession(next);
-    } catch (e) {
-      if (version.current === active) setMessage(walletMessage(e));
-    } finally {
-      if (version.current === active) setBusy(false);
-    }
-  }, [configuration]);
-  useEffect(() => {
-    const p = injected();
-    if (!p) return;
-    const reconnect = () => {
-      void connect(false);
-    };
-    const disconnect = () => {
-      ++version.current;
-      setBusy(false);
-      setSession(null);
-      setMessage("Wallet disconnected.");
-    };
-    p.on("accountsChanged", reconnect);
-    p.on("chainChanged", reconnect);
-    p.on("disconnect", disconnect);
-    return () => {
-      ++version.current;
-      p.removeListener("accountsChanged", reconnect);
-      p.removeListener("chainChanged", reconnect);
-      p.removeListener("disconnect", disconnect);
-    };
-  }, [connect]);
+import { useWorkspaceWallet } from "./use-workspace-wallet";
+import styles from "./workspace.module.css";
+
+type Tx = { hash: Hash; state: string; fee?: string; block?: string; anchor: Hash; account: string };
+const short = (value: string) => value.slice(0, 8) + "…" + value.slice(-6);
+const roleKeys = Object.keys(workspaceRoles) as WorkspaceRole[];
+
+export function Workspace({ configuration, initialRole = "lp" }: {
+  configuration: WorkspaceDeployment | null; initialRole?: WorkspaceRole;
+}) {
+  const connection = useWorkspaceWallet(configuration);
+  const { session } = connection;
+  const [selected, setSelected] = useState(0);
+  const [role, setRole] = useState<WorkspaceRole>(initialRole);
+  const [txs, setTxs] = useState<Tx[]>([]);
+  const [pairRevision, setPairRevision] = useState(0);
   const submitted = useCallback((hash: Hash) => {
     if (!session) return;
-    const anchor = session.deployment.blockHash;
-    setTxs((rows) => [
-      { hash, anchor, state: "Checking your transaction…" },
-      ...rows.filter((r) => r.hash !== hash),
-    ]);
+    const { client, account, deployment } = session;
+    const anchor = deployment.blockHash;
+    setTxs(rows => [{ hash, anchor, account, state: "Awaiting confirmation" }, ...rows.filter(row => row.hash !== hash)]);
+    const update = (patch: Partial<Tx>) => setTxs(rows => rows.map(row =>
+      row.hash === hash && row.anchor === anchor && row.account === account ? { ...row, ...patch } : row));
     (async () => {
-      const receipt = await session.client.waitForTransactionReceipt({ hash, timeout: 120000 });
-      const canonical = await session.client.getBlock({ blockNumber: receipt.blockNumber });
-      if (canonical.hash !== receipt.blockHash) {
-        throw Error("Receipt changed. Check the indexed history.");
+      let reason: string | undefined;
+      const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120_000,
+        onReplaced: event => { reason = event.reason; },
+      });
+      if ((await client.getBlock({ blockNumber: receipt.blockNumber })).hash !== receipt.blockHash) {
+        throw Error("The chain changed before confirmation.");
       }
-      const fee = formatEther(receipt.gasUsed * receipt.effectiveGasPrice);
-      return {
-        state: receipt.status === "success" ? "Mined" : "Reverted",
-        fee,
-        block: String(receipt.blockNumber),
-      };
-    })().catch(() => ({ state: "Confirmation unavailable. Check the transaction hash." })).then((out) =>
-      setTxs((rows) => rows.map((r) => r.hash === hash && r.anchor === anchor ? { ...r, ...out } : r))
-    );
+      if (receipt.status === "success") setPairRevision(value => value + 1);
+      return { hash: receipt.transactionHash, state: reason === "cancelled" ? "Cancelled in wallet" :
+        reason === "replaced" ? "Replaced in wallet" : receipt.status === "success" ? "Mined" : "Reverted",
+        fee: formatEther(receipt.gasUsed * receipt.effectiveGasPrice), block: String(receipt.blockNumber) };
+    })().then(update, () => update({ state: "Confirmation unavailable. Check the transaction hash." }));
   }, [session]);
   const d = configuration?.manifest, vault = d?.vaults[selected];
-  return (
-    <>
-      <a className="skip-link" href="#workspace">Skip to vault workspace</a>
-      <AppHeader current="/workspace" />
-      <main id="workspace" className="main-shell desk">
-        <div className="desk-title">
-          <div>
-            <h1>Vault workspace</h1>
-            <p>Manage liquidity and review instructions against your wallet’s network.</p>
-          </div>
-          <button className="wallet-button" disabled={busy || !d} onClick={() => connect()}>
-            {busy ? "Verifying deployment…" : session ? short(session.account) : "Connect wallet"}
-          </button>
+  const publicPair = configuration?.publicNetwork === true;
+  const network = publicPair ? "Unichain Sepolia" : configuration?.environment ?? "Configured network";
+  const info = workspaceRoles[role];
+  const receipts = txs.filter(t => t.anchor === d?.blockHash && t.account === session?.account);
+
+  return <>
+    <a className="skip-link" href="#workspace">Skip to vault workspace</a>
+    <AppHeader current="/workspace" />
+    <main id="workspace" className={"main-shell desk " + styles.workspace}>
+      <header className={styles.intro}>
+        <div><p className={styles.network}>{network} {d && <span> / {d.chainId}</span>}</p>
+          <h1>Vault workspace</h1>
+          <p className={styles.deck}>Two vaults share a pool. Choose a role to see what your wallet can do.</p>
         </div>
-        {message && (
-          <p role="status" className="desk-notice">
-            {message} {message.startsWith("Switch to chain") && configuration && (
-              <button
-                onClick={async () => {
-                  try {
-                    await injected()?.request({
-                      method: "wallet_switchEthereumChain",
-                      params: [{ chainId: "0x" + configuration.manifest.chainId.toString(16) }],
-                    });
-                    await connect(false);
-                  } catch (e) {
-                    setMessage(walletMessage(e));
-                  }
-                }}
-              >
-                Switch network
-              </button>
-            )}
-          </p>
-        )}
-        {!d || !configuration || !vault
-          ? <p role="alert">Deployment unavailable. Check the configured manifest and reload.</p>
-          : (
-            <div className="desk-grid">
-              <aside className="desk-sidebar">
-                <h2>Vaults</h2>
-                <div className="vault-options">
-                  {d.vaults.map((v, i) => (
-                    <button
-                      key={v.vault}
-                      aria-pressed={selected === i}
-                      onClick={() => setSelected(i)}
-                    >
-                      <strong>Vault {i === 0 ? "A" : "B"}</strong>
-                      <small>{short(v.vault)}</small>
-                    </button>
-                  ))}
-                </div>
-                <dl>
-                  <dt>Environment</dt>
-                  <dd>{configuration.environment}</dd>
-                  <dt>Network</dt>
-                  <dd>Chain {d.chainId}</dd>
-                  <dt>Price reference</dt>
-                  <dd>{referenceLabel(d)}</dd>
-                  <dt>Deployment</dt>
-                  <dd>{session ? "Verified on wallet network" : "Awaiting wallet verification"}</dd>
-                </dl>
-                <details>
-                  <summary>Deployment identity</summary>
-                  <p>
-                    Anchor <code>{d.blockHash}</code>
-                  </p>
-                  <p>
-                    Build <code>{d.buildId}</code>
-                  </p>
-                  <p>
-                    Source <code>{configuration.sourceRevision}</code>
-                  </p>
-                </details>
-              </aside>
-              <div className="desk-content">
-                <div className="desk-vault">
-                  <h2>Vault {selected === 0 ? "A" : "B"}</h2>
-                  <p>Fixed cohort mandate</p>
-                  <details>
-                    <summary>Vault & curator addresses</summary>
-                    <p>
-                      Vault <code>{vault.vault}</code>
-                    </p>
-                    <p>
-                      Curator <code>{vault.curator}</code>
-                    </p>
-                  </details>
-                </div>
-                <nav className="role-tabs" aria-label="Vault journeys">
-                  {roles.map((r) => (
-                    <button
-                      key={r}
-                      aria-pressed={role === r}
-                      onClick={() => setRole(r)}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </nav>
-                {!session
-                  ? (
-                    <section className="journey-card">
-                      <h2>{role}</h2>
-                      <p>Connect a wallet to verify the deployment and read this vault’s current state.</p>
-                    </section>
-                  )
-                  : (
-                    <div key={session.account + session.deployment.verifiedBlockHash + vault.vault}>
-                      {role === roles[0]
-                        ? <LPPanel {...session} vault={vault.vault} onTransaction={submitted} />
-                        : role === roles[1]
-                        ? <CuratorPanel {...session} vault={vault.vault} onTransaction={submitted} />
-                        : <ActivityPanel {...session} vault={vault.vault} />}
-                    </div>
-                  )}
-                {txs.length > 0 && (
-                  <section className="journey-card" aria-live="polite">
-                    <h2>Submitted transactions</h2>
-                    {txs.map((t) => (
-                      <div key={t.hash}>
-                        <strong>{t.state}</strong>
-                        <p>
-                          <code>{t.hash}</code>
-                        </p>
-                        {t.block && <p>Block {t.block} · Network fee {t.fee} ETH</p>}
-                      </div>
-                    ))}
-                  </section>
-                )}
-              </div>
+        <div className={styles.connect}>
+          {!session ? <button type="button" className="wallet-button" disabled={connection.busy || !d} aria-expanded={!connection.wrongNetwork && connection.wallets.length > 1 ? connection.choose : undefined} onClick={connection.wrongNetwork ? connection.switchNetwork : connection.connect}>
+            {connection.busy ? "Verifying wallet…" : connection.wrongNetwork ? "Switch network" : "Connect wallet"}
+          </button> : <><span title={session.account}>{short(session.account)}</span><button onClick={connection.disconnect}>Disconnect</button></>}
+          {connection.choose && <div className={styles.choices} aria-label="Choose a wallet">
+            {connection.wallets.map(wallet => <button key={wallet.id} onClick={() => connection.open(wallet, true)}>{wallet.name}</button>)}
+          </div>}
+        </div>
+      </header>
+      {connection.message && <div role="status" className="desk-notice">{connection.message}</div>}
+      {!d || !configuration || !vault ? <p role="alert">Deployment unavailable. Check the configured manifest and reload.</p> : <>
+        <PairObserver key={pairRevision} />
+        <div className="desk-grid">
+          <aside className="desk-sidebar">
+            <h2>Select a vault</h2>
+            <div className="vault-options">
+              {d.vaults.map((v, i) => <button key={v.vault} aria-pressed={selected === i} onClick={() => setSelected(i)}>
+                <strong>Vault {i === 0 ? "A" : "B"}</strong><small>{short(v.vault)}</small>
+              </button>)}
             </div>
-          )}
-      </main>
-    </>
-  );
+            <dl><dt>Price reference</dt><dd>{referenceLabel(d)}</dd>
+              <dt>Wallet</dt><dd>{session ? "Verified on wallet network" : "Disconnected"}</dd></dl>
+            <details><summary>Deployment identity</summary>
+              <p>Anchor <code>{d.blockHash}</code></p><p>Build <code>{d.buildId}</code></p>
+              <p>Source <code>{configuration.sourceRevision}</code></p>
+            </details>
+            <Link href="/replay/flow" className={styles.asideLink}>Watch the recorded rebalance <span aria-hidden="true">→</span></Link>
+          </aside>
+          <div className="desk-content">
+            <div className={styles.vaultLine}><strong>Vault {selected === 0 ? "A" : "B"}</strong>
+              <details><summary>Contract addresses</summary>
+                <p>Vault <code>{vault.vault}</code></p><p>Curator <code>{vault.curator}</code></p>
+              </details>
+            </div>
+            <nav className={"role-tabs " + styles.roleTabs} aria-label="Vault journeys">
+              {roleKeys.map(key => <button key={key} aria-pressed={role === key} onClick={() => setRole(key)}>{workspaceRoles[key].name}</button>)}
+            </nav>
+            {!session ? <section className={styles.rolePreview}>
+              <h2>{info.title}</h2><p>{info.detail}</p>
+              {role === "activity" && publicPair ? <a href={"https://sepolia.uniscan.xyz/address/" + vault.vault}>View this vault on Uniscan ↗</a> :
+                <p className={styles.disconnected}>Connect a wallet to check its permissions for this vault.</p>}
+            </section> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}>
+              {role === "lp" && <LPPanel {...session} vault={vault.vault} onTransaction={submitted} />}
+              {(role === "curator" || role === "solver") && <CuratorPanel {...session} role={role} vault={vault.vault} onTransaction={submitted} />}
+              {role === "trader" && <TraderPanel {...session} vault={vault.vault} onTransaction={submitted} />}
+              {role === "activity" && (publicPair ? <PublicActivity {...session} vault={vault.vault} /> : <ActivityPanel {...session} vault={vault.vault} />)}
+            </div>}
+            {receipts.length > 0 && <section className="journey-card" aria-live="polite">
+              <h2>Your transactions</h2>{receipts.map(t => <div key={t.hash}>
+                <strong>{t.state}</strong>
+                <p>{publicPair ? <a href={"https://sepolia.uniscan.xyz/tx/" + t.hash}><code>{t.hash}</code> ↗</a> : <code>{t.hash}</code>}</p>
+                {t.block && <p>Block {t.block} · Execution gas {t.fee} ETH</p>}
+              </div>)}
+            </section>}
+          </div>
+        </div>
+      </>}
+    </main>
+  </>;
 }

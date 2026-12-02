@@ -20,15 +20,61 @@ try {
     const errors = [], requests = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", r => requests.push(r.url() + (r.postData() ?? "")));
-    const fits = async () => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const fits = async () => {
+      const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert(documentWidth <= width, `${page.url()} is ${documentWidth}px wide at a ${width}px viewport`);
+    };
     const link = name => page.getByRole("link", { name, exact: true });
     const button = name => page.getByRole("button", { name, exact: true });
     const heading = name => page.getByRole("heading", { name, exact: true }).waitFor();
     assert.equal((await page.goto(app)).status(), 200);
     await fits();
+    assert.equal(await link("Open app").getAttribute("href"), "/workspace");
+    assert.equal(await link("Evidence").getAttribute("href"), "/evidence");
+    assert.equal(await link("Compare the two-vault route").getAttribute("href"), "/replay");
+    assert.match(await link("Seed transaction").getAttribute("href"), /0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b$/);
+    assert.match(await link("Verified hook source").getAttribute("href"), /1301\/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8$/);
     await page.getByText("See each vault’s outcome", { exact: false }).click();
     await page.getByText("−43.52 USDC", { exact: true }).waitFor();
-    await link("Replay a rebalance").click();
+    await link("Follow one rebalance").click();
+    await page.waitForURL(app + "/replay/flow");
+    await heading("One vault has 1 WETH to sell.");
+    await page.getByText("Recorded benchmark · Local test assets", { exact: true }).waitFor();
+    const flowTabs = page.getByRole("tablist", { name: "Follow the rebalance by role" }).getByRole("tab");
+    await flowTabs.first().focus();
+    const roles = [["Curator", "curator"], ["Trader", "trader"], ["Solver", "solver"], ["Liquidity provider", "lp"]];
+    for (const [i, [role, accountRole]] of roles.entries()) {
+      if (i > 0) await page.keyboard.press("ArrowRight");
+      assert.equal(await flowTabs.nth(i).getAttribute("aria-selected"), "true");
+      assert.equal(await page.getByRole("link", { name: new RegExp("^Open " + role.toLowerCase() + " workspace") }).getAttribute("href"), "/workspace?role=" + accountRole);
+      await fits();
+    }
+    await page.getByText("1,996.9955 USDC", { exact: true }).waitFor();
+    await link("Present replay").click();
+    await page.waitForURL(app + "/replay/flow/present#lp");
+    await heading("Did my vault get its terms?");
+    assert.equal(await page.getByRole("navigation", { name: "Application" }).count(), 0);
+    await page.keyboard.press("ArrowLeft");
+    await heading("Finish just the remainder.");
+    await page.keyboard.press("ArrowRight");
+    await heading("Did my vault get its terms?");
+    await fits();
+    await page.keyboard.press("Escape");
+    await page.waitForURL(app + "/replay/flow#lp");
+    await heading("Did my vault get its terms?");
+    await page.getByRole("navigation", { name: "Application" }).waitFor();
+    await page.getByText("Inspect the recording", { exact: true }).click();
+    assert.equal(await link("Download the benchmark JSON").getAttribute("href"), "/recordings/replay-benchmark");
+    assert.equal(await link("Open evidence console").getAttribute("href"), "/evidence");
+    await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
+    await heading("Your share of the vault");
+    await button("Trader").click();
+    await heading("Trade against the pool");
+    await page.getByText("Connect a wallet to check its permissions for this vault.", { exact: true }).waitFor();
+    await button("Connect wallet").click();
+    await page.getByText(/enable a browser wallet extension/).waitFor();
+    await page.goto(app + "/replay/flow");
+    await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
     await heading("Rebalance replay");
     const production = "https://usevennor.vercel.app";
     const evidence = await readFile(new URL("../public/evidence.json", import.meta.url));
@@ -106,7 +152,7 @@ try {
     assert.deepEqual(errors, []);
     await fits();
     await page.close();
-    console.log(engine.name(), width, "home, four replays, private quote review and overlap files passed");
+    console.log(engine.name(), width, "landing, four role scenes, presentation controls, disconnected workspace, four crossing modes, private quote review and overlap files passed");
   }
 } finally {
   await browser.close();

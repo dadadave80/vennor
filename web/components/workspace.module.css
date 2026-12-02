@@ -1,0 +1,30 @@
+.workspace { background: var(--background); padding-bottom: 5rem; }
+.intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 1.1rem 0 clamp(24px, 4vw, 60px); }
+.intro h1 { font-size: clamp(43px, 5.4vw, 84px); font-weight: 470; line-height: 1.01; letter-spacing: -.064em; }
+.network { color: var(--cobalt); font-size: .82rem; font-weight: 660; margin-bottom: .9rem; }
+.network span { color: var(--muted); font-weight: 440; }
+.deck { font-size: clamp(16px, 1.4vw, 21px); margin-top: 12px; max-width: 43ch; }
+.connect { position: relative; display: flex; align-items: center; gap: 10px; align-self: flex-start; padding-top: .5rem; }
+.connect span { font-variant-numeric: tabular-nums; }
+.connect button { min-height: 44px; }
+.choices { position: absolute; top: 100%; right: 0; z-index: 2; padding: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; min-width: 180px; box-shadow: 0 6px 18px #1421451a; }
+.choices button { width: 100%; text-align: left; }
+.vaultLine { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; }
+.vaultLine strong { font-weight: 500; font-size: 1.75rem; letter-spacing: -.04em; }
+.vaultLine details { font-size: .85rem; overflow-wrap: anywhere; }
+.roleTabs { border-block: 1px solid var(--line); padding: 4px 0; gap: 0; }
+.roleTabs button { border: 0; border-radius: 0; margin: 0; background: transparent; }
+.roleTabs button[aria-pressed="true"] { background: var(--ink); color: white; }
+.rolePreview { padding: clamp(20px, 3.1vw, 46px); background: var(--surface); border-left: 4px solid var(--cobalt); }
+.rolePreview h2 { font-size: clamp(23px, 2.5vw, 35px) !important; font-weight: 490; line-height: 1.1; }
+.rolePreview p { max-width: 58ch; }
+.disconnected { color: var(--muted); font-size: .92rem; }
+.rolePreview a, .asideLink { display: inline-block; padding-block: 10px; color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; }
+.asideLink { margin-top: 1.4rem; font-size: .9rem; }
+@media (max-width: 700px) {
+  .intro { flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+  .connect { padding-top: 0; }
+  .choices { left: 0; right: auto; }
+  .roleTabs { gap: 1px; }
+  .roleTabs button { font-size: .84rem; }
+}

@@ -46,3 +46,11 @@ test("a manifest without its factory oracle is refused", async () => {
   const { factoryOracle: _, ...missing } = seeded;
   await expect(select(missing)).rejects.toThrow("Invalid deployment manifest");
 });
+
+test("explorer links belong only to the bundled public pair, including on a same-chain fork", async () => {
+  delete process.env.VENNOR_WEB_DEPLOYMENT;
+  const live = await workspaceDeployment();
+  expect(live.publicNetwork).toBe(true);
+  const fork = await select({ ...live.manifest, sourceRevision: live.sourceRevision });
+  expect(fork.publicNetwork).toBe(false);
+});

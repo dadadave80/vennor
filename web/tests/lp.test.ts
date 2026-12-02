@@ -85,6 +85,20 @@ test("confirmation requires canonical successful transaction identity", async ()
   );
 });
 
+test("only a gas repricing can confirm the original wallet action under another hash", async () => {
+  const requested = hash(11), replacement = hash(12), canonical = hash(20);
+  const walletResult = (reason: string) => ({
+    waitForTransactionReceipt: async (options: { onReplaced: (value: unknown) => void }) => {
+      options.onReplaced({ reason, transaction: { hash: replacement } });
+      return { status: "success", blockNumber: 20n, blockHash: canonical, transactionHash: replacement };
+    },
+    getBlock: async () => ({ hash: canonical }),
+  }) as unknown as PublicClient;
+  expect((await confirmedLP(walletResult("repriced"), requested)).transactionHash).toBe(replacement);
+  await expect(confirmedLP(walletResult("cancelled"), requested)).rejects.toThrow("cancelled or replaced");
+  await expect(confirmedLP(walletResult("replaced"), requested)).rejects.toThrow("cancelled or replaced");
+});
+
 import { readLP, sendLP } from "../lib/lp";
 import { type WalletClient } from "viem";
 

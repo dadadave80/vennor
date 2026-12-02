@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FlowCoverage } from "@/components/flow-coverage";
-import { formatAmount } from "@/lib/evidence";
-import rehearsal from "../../evidence/index-rehearsal.json";
+import { buildReplay } from "@/lib/replay";
+import evidence from "../public/evidence.json";
 import controls from "../../research/results/controls.json";
 import study from "../../research/results/summary.json";
 import styles from "./cover.module.css";
 
 const title = "Vennor · Independent strategies. Coordinated liquidity.";
-const description = "Explore how independent Uniswap v4 vaults trade with each other, keep their own limits, and settle a rebalance. Inspect a recorded execution without a wallet.";
+const description = "See how one Uniswap v4 swap helps a curator rebalance a vault. Follow the recorded trade or connect your wallet to the funded testnet pair.";
 const url = "https://usevennor.vercel.app";
 const shareImage = { url: `${url}/brand/vennor-share.jpg`, width: 1200, height: 630, alt: "Vennor’s cobalt Split V sculpture and wordmark on blue paper." };
 
@@ -30,7 +30,7 @@ function signedUsdc({ numerator, denominator }: { numerator: string; denominator
 }
 
 export default function Page() {
-  const seller = rehearsal.pair.legs[0];
+  const flow = buildReplay(evidence)?.flow;
   const chargeCase = controls.synthetic.scenarios.find(({ name }) => name === "asymmetric_solver_charge");
   const outcome = chargeCase?.runs.find(({ order }) => order[0] === 0 && order[1] === 1);
   return (
@@ -43,8 +43,8 @@ export default function Page() {
             <span><span className={styles.context}>Liquidity coordination on </span>Uniswap v4</span>
           </span>
           <nav className={styles.navigation} aria-label="Application">
-            <Link href="/workspace">Vault workspace</Link>
-            <Link href="/pilot">Operator pilot</Link>
+              <Link href="/evidence">Evidence</Link>
+              <Link href="/workspace" className={styles.openApp}>Open app <span aria-hidden="true">↗</span></Link>
           </nav>
         </header>
 
@@ -62,9 +62,9 @@ export default function Page() {
         <div className={styles.signature}>
           <h1 id="vennor-name"><img src="/brand/vennor-wordmark.svg" width="472" height="110" alt="Vennor" /></h1>
           <div className={styles.pitch}>
-            <p className={styles.tagline}>Independent strategies.<br />Coordinated liquidity.</p>
-            <Link className={styles.cta} href="/replay">
-              Replay a rebalance <span aria-hidden="true">→</span>
+            <p className={styles.tagline}>A vault needs to sell.<br />A trader wants to buy.</p>
+            <Link className={styles.cta} href="/replay/flow">
+              Follow one rebalance <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
@@ -77,25 +77,24 @@ export default function Page() {
       <section className={styles.story} id="how-it-works" aria-labelledby="story-title">
         <div className={styles.storyInner}>
           <div className={styles.explanation}>
-            <h2 id="story-title">When one vault buys and another sells.</h2>
-            <p>Two vaults in the same Uniswap v4 pool can trade with each other during a rebalance. A solver fills the amount left over.</p>
-            <p>Each curator sets their own limits and can rebalance independently. Liquidity providers keep the right to withdraw their share of both assets.</p>
-            <p>A curator can also rest part of a rebalance in the pool’s hook. Public swaps in the opposite direction fill it at the pool’s price plus the fee, never below the curator’s signed limit. Its stated limits are in the repository’s flow route notes.</p>
-            <Link className={styles.receiptLink} href="/evidence">Inspect the execution evidence <span aria-hidden="true">↗</span></Link>
+            <h2 id="story-title">One swap does two jobs.</h2>
+            <p>A trader buys from the pool. The vault sells inventory it needs to move into a new price range. Vennor’s hook connects the two when the price meets the curator’s terms.</p>
+            <p>Two vaults can also trade with each other when their strategies line up. Each curator signs for their own vault. A solver supplies what remains.</p>
+            <Link className={styles.receiptLink} href="/replay">Compare the two-vault route <span aria-hidden="true">→</span></Link>
           </div>
-          <figure className={styles.receipt}>
-            <figcaption>Recorded rebalance <span>Local rehearsal · Block {rehearsal.pair.blockNumber}</span></figcaption>
-            <p className={styles.quantity}><strong>{formatAmount(seller.sold, 18)}</strong> WETH sold</p>
+          {flow && <figure className={styles.receipt}>
+            <figcaption>Vault A’s order <span>Recorded benchmark · Test assets</span></figcaption>
+            <p className={styles.quantity}><strong>{flow.requested}</strong> {flow.sellAsset} sold</p>
             <div className={styles.allocation} aria-hidden="true">
-              <span style={{ flexGrow: Number(seller.matchedSell) }} />
-              <span style={{ flexGrow: Number(seller.residualSell) }} />
+              <span style={{ flexGrow: flow.publicShare }} />
+              <span style={{ flexGrow: 1 - flow.publicShare }} />
             </div>
             <dl className={styles.fills}>
-              <div><dt>Matched with the other vault</dt><dd>{formatAmount(seller.matchedSell, 18)} WETH</dd></div>
-              <div><dt>Filled by the solver</dt><dd>{formatAmount(seller.residualSell, 18)} WETH</dd></div>
+              <div><dt>Bought by the public trader</dt><dd>{flow.publicSaleDisplay} {flow.sellAsset}</dd></div>
+              <div><dt>Filled by the solver</dt><dd>{flow.residualSaleDisplay} {flow.sellAsset}</dd></div>
             </dl>
-            <a className={styles.receiptLink} href="/recordings/index-rehearsal" download>Download rehearsal receipts</a>
-          </figure>
+            <a className={styles.receiptLink} href="/recordings/replay-benchmark" download>Download the benchmark</a>
+          </figure>}
         </div>
       </section>
       <FlowCoverage />
@@ -140,8 +139,9 @@ export default function Page() {
             <p>The public testnet deployment seeded both vaults with demo tokens under one operator.</p>
           </div>
           <nav aria-label="Testnet deployment evidence">
-            <a href="https://unichain-sepolia.blockscout.com/tx/0x14a99d859df239f1e1be874890d48cdfca92f6ef559e97d7626ca3bdb27bf6ee">Seed transaction <span aria-hidden="true">↗</span></a>
-            <a href="https://repo.sourcify.dev/1301/0xb298efd7e34550440cec9f69463f979d98642a00">Verified hook source <span aria-hidden="true">↗</span></a>
+            <Link href="/workspace">Open the vaults <span aria-hidden="true">→</span></Link>
+            <a href="https://sepolia.uniscan.xyz/tx/0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b">Seed transaction <span aria-hidden="true">↗</span></a>
+            <a href="https://repo.sourcify.dev/1301/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8">Verified hook source <span aria-hidden="true">↗</span></a>
           </nav>
         </div>
       </footer>

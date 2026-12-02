@@ -1,0 +1,101 @@
+{
+  "chainId": 1301,
+  "environment": "Unichain Sepolia · public testnet",
+  "sourceRevision": "e11e7a528147007ee652f955b7132092607a4164",
+  "blockHash": "0xd3c5165d8a49eb5c522ecf8b8d4d972075ce3d5276f1665d3a4bc43dc89b0cf5",
+  "factory": "0x69e12776bE3d6347cC910AbcAB38c44CaF7502F7",
+  "manager": "0x00B036B58a818B1BC34d502D3fE730Db729e62AC",
+  "buildId": "0x12bc6655002cb7eab20ee72c8edeeef2f50d5ea728a89f93c689e26fb9dc3a44",
+  "factoryOracle": "0xc8E09d5777C765A9cd2825290De292f07e10181F",
+  "oracle": "0x9e929181cBbEc28CACb3718B2196F552Da392Ac8",
+  "clearinghouse": "0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66",
+  "hook": "0x9e929181cBbEc28CACb3718B2196F552Da392Ac8",
+  "hookMask": "0x2ac8",
+  "poolId": "0xa4de705e2b5895e8743f3ab2d41d3240bf80ed4cfa2aab9bce0f008dcb748205",
+  "fee": 3000,
+  "tickSpacing": 60,
+  "currencies": [
+    "0x6a93184E31a28F75c051F1B88a85DE369371310D",
+    "0xf6b6468D7989F261B690dc1dfB0023428d45D863"
+  ],
+  "decimals": [
+    18,
+    18
+  ],
+  "vaults": [
+    {
+      "vault": "0x25823B18694194dBf99a8de3783224d5471Fc844",
+      "curator": "0xDAdaDA4E8038641212262Fd94E816d4A57CDC751",
+      "policy": {
+        "initialLower": -1200,
+        "initialUpper": 1200,
+        "minWidth": 120,
+        "maxWidth": 3600,
+        "maxCenterDeviation": 1200,
+        "maxSpotDeviation": 29,
+        "minRebalanceInterval": "60",
+        "oracleMaxAge": "3600",
+        "depositClose": "1796144911",
+        "expiry": "1798735111",
+        "maxIdleBps": "5000",
+        "minBaseValueBps": "0",
+        "maxBaseValueBps": "10000",
+        "maxActionCostBps": "100",
+        "sessionBudgetQuote": "10000000000000000000",
+        "roundingToleranceQuote": "10"
+      },
+      "policyHash": "0x30f22946243a4e1b08f2843c49e9cb9503bc1811f161d35b79b86b0c613dc779"
+    },
+    {
+      "vault": "0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F",
+      "curator": "0xDAdaDA4E8038641212262Fd94E816d4A57CDC751",
+      "policy": {
+        "initialLower": -1200,
+        "initialUpper": 1200,
+        "minWidth": 120,
+        "maxWidth": 3600,
+        "maxCenterDeviation": 1200,
+        "maxSpotDeviation": 29,
+        "minRebalanceInterval": "60",
+        "oracleMaxAge": "3600",
+        "depositClose": "1796144911",
+        "expiry": "1798735111",
+        "maxIdleBps": "5000",
+        "minBaseValueBps": "0",
+        "maxBaseValueBps": "10000",
+        "maxActionCostBps": "100",
+        "sessionBudgetQuote": "10000000000000000000",
+        "roundingToleranceQuote": "10"
+      },
+      "policyHash": "0x30f22946243a4e1b08f2843c49e9cb9503bc1811f161d35b79b86b0c613dc779"
+    }
+  ],
+  "helpers": {
+    "ClearinghouseDeployer": "0x35f484a3064FdFA8709B3Cbc72b0250757759929",
+    "HookDeployer": "0x67c39772bec024080797b01d8c5a54aA0caC49b0",
+    "VaultDeployer": "0x12E3fDa2eF25762e14626e8388dd9F481437fC3B"
+  },
+  "runtimeCodeHashes": {
+    "0x00B036B58a818B1BC34d502D3fE730Db729e62AC": "0x7c5e10e0bd8580e13b48751e4cd7db6315577488d0f76b20bc6c8bcbe2646dc0",
+    "0xf6b6468D7989F261B690dc1dfB0023428d45D863": "0xbca5ef03aeff5b6e20771bd396c798b14fc0a337c5fca4697297534791c76ae4",
+    "0x6a93184E31a28F75c051F1B88a85DE369371310D": "0xbca5ef03aeff5b6e20771bd396c798b14fc0a337c5fca4697297534791c76ae4",
+    "0xc8E09d5777C765A9cd2825290De292f07e10181F": "0x5ff417e696433144eabfa4a5bd326fea011f9adb8eb263ce6d55045487516162",
+    "0x35f484a3064FdFA8709B3Cbc72b0250757759929": "0x4c88c5f53f944b2fe8c483efbb76e2f1ab07349dde5eb020c32d6f96eb1bae64",
+    "0x67c39772bec024080797b01d8c5a54aA0caC49b0": "0x57a7bd400ec2aa4123a264fb49b9b8f037bb7c1a7c572ebf27cada9059d93ffb",
+    "0x12E3fDa2eF25762e14626e8388dd9F481437fC3B": "0x9656147134df31837f31a78044e6e11f9b5ee0f2f5eb25940f0012838999ab7d",
+    "0x69e12776bE3d6347cC910AbcAB38c44CaF7502F7": "0x8e49a4d90e6c59545e64f8ef68bd4da756a54b5cef1a8978550fed74df609e61",
+    "0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66": "0xaa973009eac1249dabcd5a8dbb853d51722c97b0ead284b721791b8dbd3832cf",
+    "0x9e929181cBbEc28CACb3718B2196F552Da392Ac8": "0x628f8a4b24864f8b979dd8848ee3e60130b4800699e4d9b539c923a23f70cd95",
+    "0x25823B18694194dBf99a8de3783224d5471Fc844": "0x11cc22200f87452d1d37b5eacd8f000a75e1e0af8ea3182c496dfca4166ed706",
+    "0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F": "0x11cc22200f87452d1d37b5eacd8f000a75e1e0af8ea3182c496dfca4166ed706"
+  },
+  "eip712Domain": [
+    "0x0f",
+    "VennorClearinghouse",
+    "1",
+    "1301",
+    "0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66",
+    "0x0000000000000000000000000000000000000000000000000000000000000000",
+    []
+  ]
+}

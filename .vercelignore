@@ -21,6 +21,9 @@
 !/agents/package.json
 !/deployments
 /deployments/*
+!/deployments/1301
+/deployments/1301/*
+!/deployments/1301/flow-workspace.json
 !/deployments/31337
 /deployments/31337/*
 !/deployments/31337/solar

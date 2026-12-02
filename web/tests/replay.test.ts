@@ -39,6 +39,21 @@ test("missing, inconsistent, or economically different recordings cannot drive t
   expect(buildReplay({ ...benchmark, scenarios: [] })).toBeNull();
 });
 
+test("the public replay reconciles the recorded sale, total proceeds, signed floor and installed range", () => {
+  const flow = buildReplay(benchmark)?.flow;
+  expect(flow).toMatchObject({
+    requested: "1", publicSaleDisplay: "≈ 0.24925", flowBuy: "500", residualSaleDisplay: "≈ 0.75075",
+    residualBuy: "1,496.9955", received: "1,996.9955", signedMinimum: "1,990",
+    rangeBefore: [-201540, -199140], rangeAfter: [-201660, -199260],
+  });
+  expect(flow?.publicShare).toBeCloseTo(.24925, 6);
+  const parsed = parseEvidence(benchmark).scenarios.find(s => s.id === "flow-then-settle")!;
+  expect(replayFlow({ ...parsed, success: false })).toBeNull();
+  expect(replayFlow({ ...parsed, flowIntentDigest: "0x" + "3".repeat(64) })?.signedMinimum).toBeUndefined();
+  const fill = parsed.fills![0];
+  expect(replayFlow({ ...parsed, fills: [{ ...fill, matchedBuy: "1" }] })).toBeNull();
+});
+
 test("a flow scenario replays at its requested size, and a sold amount that already includes the flow is rejected", () => {
   // Unit-test input: the recorded standalone leg with a synthetic flow fill of 0.4 WETH, added to the
   // five recorded scenarios so the case holds before and after a run publishes its own flow scenario.

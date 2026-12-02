@@ -1,6 +1,8 @@
 import { currentDeployment, sendWithMargin } from "./client";
 import {
   type Address,
+  decodeFunctionData,
+  encodeFunctionData,
   erc20Abi,
   getAddress,
   type Hash,
@@ -12,16 +14,19 @@ import {
   zeroAddress,
 } from "viem";
 import {
+  hashFlowIntent,
   hashIntent,
   type Intent,
   pairClearinghouseAbi,
   previewFlow,
   previewIntent,
+  readFlowState,
   referenceOracleAbi,
   settlementAmounts,
   type SettlementCall,
   simulateSettlement,
   strategyVaultAbi,
+  validateIntentWire,
   type VerifiedDeployment,
   verifyCuratorSignature,
 } from "@vennor/sdk";
@@ -143,10 +148,14 @@ export function checkInstruction(i: Intent, s: ManagementState, d: Deployment, f
     Math.abs(i.lower + i.upper - 2 * s.reference[1]) > 2 * p.maxCenterDeviation
   ) throw vaultLimit(d, i.vault, "Proposed range exceeds the mandate.");
   if (BigInt(i.sellAmount) - flowSold > s.assets[i.sellToken0 ? 0 : 1]) {
-    throw Error("This instruction needs to be refreshed. Its sell quantity exceeds current vault inventory.");
+    throw Error(
+      "This instruction needs to be refreshed. Its sell quantity exceeds current vault inventory.",
+    );
   }
   if (BigInt(i.maxActionCostQuote) > s.budget) {
-    throw Error("This instruction needs to be refreshed. The remaining cost budget is below the signed cap.");
+    throw Error(
+      "This instruction needs to be refreshed. The remaining cost budget is below the signed cap.",
+    );
   }
   if (BigInt(i.maxExplicitFeeQuote) > BigInt(i.maxActionCostQuote)) {
     throw vaultLimit(d, i.vault, "Maximum explicit fee exceeds the action cost limit.");
@@ -160,7 +169,9 @@ type FlowView = { status: "unopened" | "open" | "foreign" | "spent"; sold: bigin
  */
 export function flowGate(flow: FlowView | null, used: boolean): bigint | null {
   if (flow?.status === "foreign") {
-    throw Error("Flow active. Another signed flow rests on this vault; settlement is not offered until it closes.");
+    throw Error(
+      "Flow active. Another signed flow rests on this vault; settlement is not offered until it closes.",
+    );
   }
   if (flow?.status === "open") {
     if (flow.sold === null) throw Error("The flow's filled amount is unavailable while its order is held.");
@@ -229,6 +240,111 @@ export async function signInstruction(
     preference,
   };
 }
+export async function reviewOrder(c: PublicClient, d: Deployment, i: Intent) {
+  const current = await currentDeployment(c, d);
+  const [state, preview, floor] = await Promise.all([
+    managementState(c, current, i.vault),
+    previewFlow(c, current, i),
+    flowValidAfterFloor(c, current, current.verifiedBlockHash),
+  ]);
+  checkInstruction(i, state, d);
+  if (!preview.state.mark.tradingOpen || (floor !== null && BigInt(i.validAfter) < floor)) {
+    throw Error("Open trading first, then refresh an instruction issued after the opening second.");
+  }
+  if (BigInt(i.sellAmount) === 0n || BigInt(i.minBuyAmount) === 0n) {
+    throw Error("A resting order needs a positive sale and minimum output.");
+  }
+  if (preview.flow.status !== "unopened") {
+    throw Error("This vault or nonce already has an order. Refresh the vault.");
+  }
+  return { current, state, preview };
+}
+
+export async function postOrder(
+  c: PublicClient,
+  w: WalletClient,
+  d: Deployment,
+  account: Address,
+  i: Intent,
+  reviewed: Hash,
+  active = () => true,
+) {
+  if (!same(account, identity(d, i.vault).curator)) throw Error("Connect the vault curator.");
+  const { current, state, preview } = await reviewOrder(c, d, i);
+  if (reviewed !== preview.digest) throw Error("The reviewed order changed.");
+  await walletGuard(w, account, d);
+  if (!active()) throw Error("The active curator view changed.");
+  const signature = await w.signTypedData({ ...preview.typedData, account });
+  const block = {
+    chainId: String(d.chainId),
+    number: String(current.blockNumber),
+    hash: current.verifiedBlockHash,
+    timestamp: String(state.time),
+  };
+  if (!await verifyCuratorSignature(c, d.clearinghouse, account, reviewed, signature, block)) {
+    throw Error("The order signature could not be verified.");
+  }
+  const latest = await currentDeployment(c, d);
+  const sim = await simulateSettlement(
+    c,
+    latest,
+    { mode: "flow-open", leg: { intent: i, signature } },
+    account,
+  );
+  if (!sim.ok) {
+    throw Error(sim.errors[0]?.detail ?? "The order could not be posted under the current limits.");
+  }
+  if (!active()) throw Error("The active curator view changed. Post the order from the curator view.");
+  await walletGuard(w, account, d);
+  return sendWithMargin(c, w, { account, chain: w.chain ?? null, to: sim.value.to, data: sim.value.data });
+}
+
+export async function closeOrder(
+  c: PublicClient,
+  w: WalletClient,
+  d: Deployment,
+  vault: Address,
+  account: Address,
+) {
+  identity(d, vault);
+  const latest = await currentDeployment(c, d);
+  const tx = { account, address: vault, abi: strategyVaultAbi, functionName: "closeFlow" } as const;
+  await c.simulateContract({ ...tx, blockNumber: latest.blockNumber });
+  await walletGuard(w, account, d);
+  return sendWithMargin(c, w, { account, chain: w.chain ?? null, to: vault, data: encodeFunctionData(tx) });
+}
+
+// Only the unsigned, public terms of an open flow are recoverable. A resume requires a new signature.
+export async function recoverOrder(c: PublicClient, d: Deployment, vault: Address, hash: Hash) {
+  const latest = await currentDeployment(c, d);
+  const [receipt, tx, state] = await Promise.all([
+    c.getTransactionReceipt({ hash }),
+    c.getTransaction({ hash }),
+    readFlowState(c, latest, vault, { blockHash: latest.verifiedBlockHash }),
+  ]);
+  if (
+    !tx.to || !same(tx.to, d.clearinghouse) || receipt.status !== "success" ||
+    tx.blockHash !== receipt.blockHash ||
+    receipt.blockNumber > latest.blockNumber ||
+    (await c.getBlock({ blockNumber: receipt.blockNumber })).hash !== receipt.blockHash
+  ) {
+    throw Error("Enter the confirmed transaction that posted this order to the clearinghouse.");
+  }
+  const call = decodeFunctionData({ abi: pairClearinghouseAbi, data: tx.input });
+  if (call.functionName !== "openFlow") throw Error("The transaction did not post a flow order.");
+  const fields = Object.fromEntries(
+    Object.entries(call.args[0]).map((
+      [key, value],
+    ) => [key, typeof value === "bigint" ? String(value) : value]),
+  );
+  const i = validateIntentWire(fields);
+  if (
+    !i.ok || !state.flow.open || !same(i.value.vault, vault) ||
+    hashFlowIntent(i.value, d.domain) !== state.flow.id
+  ) throw Error("The transaction belongs to a different or closed order.");
+  return i.value;
+}
+
 /** Volatile private RFQ inbox, shared only within this open application tab. */
 export class SessionDesk {
   private rows = new Map<string, Instruction>();
@@ -308,7 +424,9 @@ export function quoteSettlement(
     // The plan quotes the whole unmatched leg; the clearinghouse scales the payment to what flow left.
     // Fills landing before inclusion shrink this residual further, and that is the solver's risk.
     const planResidualBuy = buy(requested - matchedSell);
-    const residualBuy = flowSold ? ceilDiv(planResidualBuy * residualSell, requested - matchedSell) : planResidualBuy;
+    const residualBuy = flowSold
+      ? ceilDiv(planResidualBuy * residualSell, requested - matchedSell)
+      : planResidualBuy;
     const gross = matchedBuy + residualBuy;
     if (
       price < BigInt(i.minPriceWad) || price > BigInt(i.maxPriceWad) ||
@@ -317,7 +435,9 @@ export function quoteSettlement(
     ) throw vaultLimit(d, i.vault, "Quoted fill misses a signed price or output limit.");
     // The clearinghouse charges adverse rounding on matched and residual flows independently.
     const adverse = (sale: bigint, received: bigint) => {
-      const loss = i.sellToken0 ? (sale * price + WAD - 1n) / WAD - received : sale - received * price / WAD;
+      const loss = i.sellToken0
+        ? (sale * price + WAD - 1n) / WAD - received
+        : sale - received * price / WAD;
       return loss > 0n ? loss : 0n;
     };
     if (
@@ -362,7 +482,14 @@ export async function solverReview(c: PublicClient, d: Deployment, rows: Instruc
   for (const row of rows) {
     const { preview, block, flowSold } = await reviewInstruction(c, d, row.intent, true);
     if (
-      !await verifyCuratorSignature(c, d.clearinghouse, preview.curator, preview.digest, row.signature, block)
+      !await verifyCuratorSignature(
+        c,
+        d.clearinghouse,
+        preview.curator,
+        preview.digest,
+        row.signature,
+        block,
+      )
     ) throw Error("Invalid curator signature.");
     if (flowSold !== null) resumed.set(row.digest, flowSold);
   }
@@ -433,15 +560,16 @@ export async function approveSolver(
     !funding || fresh.price !== review.price || funding.required !== review.funding[index].required ||
     funding.balance < funding.required || funding.allowance >= funding.required
   ) throw Error("Refresh the solver funding requirement.");
-  await walletGuard(w, account, d);
-  return w.writeContract({
+  const { request, result } = await c.simulateContract({
     account,
-    chain: w.chain ?? null,
     address: funding.address,
     abi: erc20Abi,
     functionName: "approve",
     args: [d.clearinghouse, funding.required],
   });
+  if (!result) throw Error("Token approval was declined.");
+  await walletGuard(w, account, d);
+  return w.writeContract({ ...request, account, chain: w.chain ?? null });
 }
 export async function curatorControl(
   c: PublicClient,
@@ -449,48 +577,48 @@ export async function curatorControl(
   d: Deployment,
   account: Address,
   vault: Address,
-  action: "pause" | "resume" | "cancel" | "approve-open",
+  action: "pause" | "resume" | "cancel" | "approve-open" | "open-five-minutes" | "revoke-open",
   nonce?: bigint,
 ) {
   if (!same(identity(d, vault).curator, account)) throw Error("Connect the vault curator.");
   const current = await currentDeployment(c, d);
-  await walletGuard(w, account, d);
-  const common = { account, chain: w.chain ?? null };
-  if (action === "approve-open") {
+  let data: Hex, to = vault;
+  if (action === "approve-open" || action === "open-five-minutes" || action === "revoke-open") {
     const head = await c.getBlock({ blockHash: current.verifiedBlockHash });
-    const until = consentWindowEnd(head.timestamp, BigInt(identity(d, vault).policy.expiry));
-    return w.writeContract({
-      ...common,
-      address: vault,
+    const until = action === "revoke-open" ? 0n : consentWindowEnd(
+      head.timestamp,
+      BigInt(identity(d, vault).policy.expiry),
+      action === "open-five-minutes" ? 300n : MAX_OPEN_CONSENT,
+    );
+    data = encodeFunctionData({
       abi: strategyVaultAbi,
       functionName: "approveOpen",
       args: [Number(until)],
     });
-  }
-  if (action === "cancel") {
+  } else if (action === "cancel") {
     if (nonce === undefined || nonce < 0n) throw Error("Enter the nonce to cancel.");
-    return w.writeContract({
-      ...common,
-      address: d.clearinghouse,
+    to = d.clearinghouse;
+    data = encodeFunctionData({
       abi: pairClearinghouseAbi,
       functionName: "cancelNonce",
       args: [vault, nonce],
     });
-  }
-  return w.writeContract({
-    ...common,
-    address: vault,
-    abi: strategyVaultAbi,
-    functionName: "setManagementPaused",
-    args: [action === "pause"],
-  });
+  } else {data = encodeFunctionData({
+      abi: strategyVaultAbi,
+      functionName: "setManagementPaused",
+      args: [action === "pause"],
+    });}
+  await c.call({ account, to, data });
+  await walletGuard(w, account, d);
+  return sendWithMargin(c, w, { account, to, data, chain: w.chain ?? null });
 }
 
 const MAX_OPEN_CONSENT = 3600n;
 /** The curator's opening consent: at most an hour from the pinned block, never past the mandate expiry. */
-export function consentWindowEnd(now: bigint, expiry: bigint) {
+export function consentWindowEnd(now: bigint, expiry: bigint, window = MAX_OPEN_CONSENT) {
   if (now > expiry) throw Error("The mandate has expired.");
-  return now + MAX_OPEN_CONSENT < expiry ? now + MAX_OPEN_CONSENT : expiry;
+  if (window <= 0n || window > MAX_OPEN_CONSENT) throw Error("Invalid consent duration.");
+  return min(now + window, expiry);
 }
 const openedAtAbi = parseAbi(["function openedAt() view returns (uint48)"]);
 /**

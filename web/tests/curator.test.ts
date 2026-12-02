@@ -241,8 +241,9 @@ test("the FlowIntent validAfter floor is the second after the opening on a hook-
   expect(await flowValidAfterFloor(c, hook, d.blockHash)).toBe(1_700_000_001n);
 });
 
-import { hashFlowIntent } from "@vennor/sdk";
-import { reviewInstruction } from "../lib/curator";
+import { hashFlowIntent, pairClearinghouseAbi, toRuntimeIntent } from "@vennor/sdk";
+import { encodeFunctionData } from "viem";
+import { recoverOrder, reviewInstruction, reviewOrder } from "../lib/curator";
 
 test("the curator review resumes its own open flow on a spent nonce and shows flow active for a foreign one", async () => {
   const { d, rows, snapshots } = fixture(), s = snapshots[0], row = rows[0], i = row.intent;
@@ -277,6 +278,18 @@ test("the curator review resumes its own open flow on a spent nonce and shows fl
       return replies[r.functionName];
     },
   }) as unknown as PublicClient;
+  const posted = await reviewOrder(client("none", false), d, i);
+  expect(posted.preview.typedData.primaryType).toBe("FlowIntent");
+  expect(posted.preview.digest).toBe(flowDigest);
+  await expect(reviewOrder(client(flowDigest, true), d, i)).rejects.toThrow("already has an order");
+  const openInput = encodeFunctionData({abi:pairClearinghouseAbi,functionName:"openFlow",args:[toRuntimeIntent(i),"0x00"]});
+  const stored = client(flowDigest,true);
+  const recoveredClient = Object.assign(stored, {
+    getTransaction: async () => ({to:d.clearinghouse,blockHash:d.blockHash,input:openInput}),
+    getTransactionReceipt: async () => ({status:"success",blockHash:d.blockHash,blockNumber:20n}),
+  }) as unknown as PublicClient;
+  expect(await recoverOrder(recoveredClient,d,i.vault,d.blockHash)).toEqual(i);
+  await expect(recoverOrder(recoveredClient,d,d.vaults[1].vault,d.blockHash)).rejects.toThrow("different or closed");
   const own = await reviewInstruction(client(flowDigest, true), d, i);
   expect(own.flowSold).toBe(sellAmount * 3n / 10n);
   const foreign = client("0x" + "ab".repeat(32), false);

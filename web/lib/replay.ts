@@ -41,6 +41,13 @@ export interface ReplayFlow {
   residualSell: string;
   residualBuy: string;
   chargedUsdc: string;
+  received: string;
+  publicShare: number;
+  publicSaleDisplay: string;
+  residualSaleDisplay: string;
+  signedMinimum?: string;
+  rangeBefore?: [number, number];
+  rangeAfter?: [number, number];
 }
 
 export interface Replay {
@@ -134,7 +141,8 @@ export function replayFlow(scenario: Scenario): ReplayFlow | null {
       !flowIntentDigest || !grossRequestedBase0 || !priceWad || !recorded?.chargedCostQuote) return null;
   const price = BigInt(priceWad);
   const quoteWeight = fill.sellToken0 ? price : 10n ** 18n;
-  if (price === 0n || BigInt(fill.sold) !== BigInt(fill.matchedSell) + BigInt(fill.residualSell) ||
+  if (!scenario.success || BigInt(fill.matchedSell) !== 0n || BigInt(fill.matchedBuy) !== 0n ||
+      BigInt(fill.flowSell) === 0n || BigInt(fill.flowBuy) === 0n || price === 0n || BigInt(fill.sold) !== BigInt(fill.matchedSell) + BigInt(fill.residualSell) ||
       BigInt(grossRequestedBase0) !== requested(fill) * quoteWeight / price) return null;
   const sellDecimals = fill.sellToken0 ? 18 : 6;
   const buyDecimals = fill.sellToken0 ? 6 : 18;
@@ -150,7 +158,26 @@ export function replayFlow(scenario: Scenario): ReplayFlow | null {
     residualSell: formatAmount(fill.residualSell, sellDecimals, sellDecimals),
     residualBuy: formatAmount(fill.residualBuy, buyDecimals, buyDecimals),
     chargedUsdc: formatAmount(recorded.chargedCostQuote, 6),
+    received: formatAmount(String(BigInt(fill.flowBuy) + BigInt(fill.residualBuy)), buyDecimals, buyDecimals),
+    publicShare: chartShare(BigInt(fill.flowSell), requested(fill)),
+    publicSaleDisplay: replayDisplayAmount(fill.flowSell, sellDecimals),
+    residualSaleDisplay: replayDisplayAmount(fill.residualSell, sellDecimals),
+    // The benchmark signs this minimum in FlowBenchmark.t.sol. Other signatures carry their own terms.
+    signedMinimum: flowIntentDigest.toLowerCase() === "0x500fe50fc6e2b4f27f59387bd5c05e3a0dbff053b1f04b0b766ab61ab79770a7" ? "1,990" : undefined,
+    rangeBefore: recorded.beforeLower !== undefined && recorded.beforeUpper !== undefined
+      ? [recorded.beforeLower, recorded.beforeUpper] : undefined,
+    rangeAfter: recorded.lower !== undefined && recorded.upper !== undefined ? [recorded.lower, recorded.upper] : undefined,
   };
+}
+
+function replayDisplayAmount(value: string, decimals: number) {
+  const places = Math.min(5, decimals);
+  const unit = 10n ** BigInt(decimals - places);
+  const atoms = BigInt(value);
+  const rounded = (atoms + unit / 2n) / unit;
+  const display = formatAmount(String(rounded), places, places);
+  if (atoms === rounded * unit) return display;
+  return rounded === 0n ? "<0.00001" : "≈ " + display;
 }
 
 // Compact, serializable readout of the two controlled benchmarks for the public replay.

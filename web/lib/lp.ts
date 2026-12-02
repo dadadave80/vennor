@@ -1,4 +1,5 @@
 import { currentDeployment, sendWithMargin } from "./client";
+import { recentWindows } from "./block-windows";
 import { referenceOracleAbi, strategyVaultAbi, type VerifiedDeployment } from "@vennor/sdk";
 import {
   type Address,
@@ -137,7 +138,7 @@ export async function readLP(ctx: LPContext) {
     ? "Management paused."
     : expired
     ? "The mandate has expired."
-    : now >= consent
+    : now > consent
     ? "Waiting for the curator to approve opening."
     : stale
     ? "The reference price is stale or unavailable."
@@ -289,10 +290,18 @@ export async function sendLP(ctx: WalletContext, action: LPAction, valid = () =>
   return send(request);
 }
 export async function confirmedLP(client: PublicClient, hash: Hash) {
-  const receipt = await client.waitForTransactionReceipt({ hash });
+  let repriced: Hash | undefined, changed = false;
+  const receipt = await client.waitForTransactionReceipt({
+    hash, timeout: 120_000,
+    onReplaced(event) {
+      if (event.reason === "repriced") repriced = event.transaction.hash;
+      else changed = true;
+    },
+  });
+  if (changed) throw Error("Your wallet cancelled or replaced this action. Check the replacement before retrying.");
   if (receipt.status !== "success") throw Error("Transaction reverted.");
   const block = await client.getBlock({ blockNumber: receipt.blockNumber });
-  if (block.hash !== receipt.blockHash || receipt.transactionHash !== hash) {
+  if (block.hash !== receipt.blockHash || (receipt.transactionHash !== hash && receipt.transactionHash !== repriced)) {
     throw Error("Transaction confirmation changed. Refresh.");
   }
   return receipt;
@@ -307,14 +316,13 @@ export async function recentCollectedFees(
   head: { number: bigint; hash: Hash },
 ): Promise<Amounts> {
   const { client, deployment: d, vault } = ctx;
-  const logs = await client.getLogs({
+  const logs = (await Promise.all(recentWindows(head.number).map(range => client.getLogs({
     address: d.manager,
     event: modify,
     args: { id: d.poolId, sender: vault },
-    fromBlock: head.number > 1999n ? head.number - 1999n : 0n,
-    toBlock: head.number,
+    ...range,
     strict: true,
-  });
+  })))).flat();
   const fees: [bigint, bigint] = [0n, 0n];
   const pokes = logs.filter((l) => l.args.liquidityDelta === 0n);
   const hashes = [...new Set(pokes.map((l) => l.transactionHash))];
