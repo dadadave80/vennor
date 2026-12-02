@@ -62,7 +62,7 @@ export default function Page() {
         <div className={styles.signature}>
           <h1 id="vennor-name"><img src="/brand/vennor-wordmark.svg" width="472" height="110" alt="Vennor" /></h1>
           <div className={styles.pitch}>
-            <p className={styles.tagline}>A vault needs to sell.<br />A trader wants to buy.</p>
+            <p className={styles.tagline}>Independent strategies.<br />Coordinated liquidity.</p>
             <Link className={styles.cta} href="/replay/flow">
               Follow one rebalance <span aria-hidden="true">→</span>
             </Link>
