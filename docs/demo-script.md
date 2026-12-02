@@ -55,7 +55,7 @@ Every figure on screen carries its scope: real-data study, fixture, or testnet. 
 | 0:50–2:00 | **Mechanism.** The lifecycle diagram in [the flow route](flow-route.md#lifecycle). Point to the curator’s `FlowIntent`, the escrowed claims, then a public swap and its `OrderFilled`. | “The curator signs a flow intent. The vault parks the amount to sell inside the pool as claims, and the hook may sell exactly that much. When a stranger swaps the other way, the hook fills them from the order at the pool’s own price plus the fee, never below the vault’s floor. The curator signs a second time to settle the rest: the peer vault can cross it and a solver pays for what is left. The pool can also use its own price as the reference, one tick per second, only while liquidity backs it.” |
 | 2:00–3:00 | **Live seed and rehearsed fills.** Show the two funded vaults and the [public seed receipt](TESTNET.md#flow-route-on-unichain-sepolia). Switch to the [recorded flow fills](flow-route.md#measured-on-the-final-contracts) with the caption “Loopback fork of Unichain Sepolia”. | “Each public vault received 100 VDA and 100 VDB. On the fork, three swaps through the Universal Router filled the resting order. Settlement credited the sum of those fills.” |
 | 3:00–4:15 | **Safety.** An LP exit with a flow open; then the [stated limits](flow-route.md#stated-limits). | “Any shareholder can exit in kind at any time, unless the share is worth zero atoms of both tokens; the exit closes the flow and pays a share of the escrowed claims. No swap can happen until both curators consent to opening, and the consent lasts an hour at most. Here is what it does not protect: the signed band is the only tie to the outside market, a resting order can be picked off when the market jumps by more than the fee, and a curator must never sign a flow while the pool is closed.” |
-| 4:15–5:00 | **Evidence.** The test totals, the flow rehearsal record and the evidence console. | “Every number you saw comes from a recorded run, with its scope. The evidence console links to the same recorded release used by the replay.” |
+| 4:15–5:00 | **Evidence.** The test totals, the flow rehearsal record and the replay. | “Every number you saw comes from a recorded run, with its scope. The replay plays back that same recorded release.” |
 
 The flow rehearsal record is [archived with its recorded inputs](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/flow-rehearsal.json). It comes from an uncommitted source tree; regenerate it after the owner’s commit before recording.
 
@@ -103,21 +103,14 @@ The flow rehearsal record is [archived with its recorded inputs](https://github.
 
 ## Replay before recording
 
-For the offline cut, restore the recorded run from a full Git clone, regenerate the report and verify the published checksum. Open `evidence/runs/vennor-flow-release/review.html` in a browser. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `c567416285837dab173c10374fa771664d08c3ea9a281d464732f650b745b8aa`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
+Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
 
 ```sh
-run=evidence/runs/vennor-flow-release
-if [ ! -d "$run" ]; then
-  git archive 3624341424e6be21f282b48049d54088f8617171 "$run" ":(exclude)$run/review.html" | tar -x
-fi
-python3 script/export_review.py --manifest "$run/run.json" --output "$run/review.html" &&
-  printf '%s  %s\n' 142f3891ae3177fff06765db472d629bc38b982a7745848a0a83886bbe056a9a "$run/review.html" | shasum -a 256 -c -
-
 forge build --offline
 bun sdk/scripts/verify-lifecycle.ts deployments/31337/solar/seeded-pair.json deployments/31337/solar/lifecycle.json
 forge test --offline --match-contract '^NativeSettlementTest$' --match-test 'test(LateFailureRollsBackBothPositionsAndTransfers|InKindExitWorksWithPausedManagementAndStaleOracle)' -vv
 ```
 
-The verifier should list seed, two activations, paired, single and two exits, with three unique authorizations. Until the clean record exists it rejects the regenerated one with “Evidence mismatch: clean source revision”. Both focused Forge tests should pass. Keep the downloaded run, the LP receipt and the RFQ receipt open before recording so the presentation can continue offline.
+The verifier should list seed, two activations, paired, single and two exits, with three unique authorizations. Until the clean record exists it rejects the regenerated one with “Evidence mismatch: clean source revision”. Both focused Forge tests should pass. Keep the LP receipt and the RFQ receipt open before recording so the presentation can continue offline.
 
 To replay the synthetic hour, run the study checks from a separate checkout of `be20f7828282b8d44e39c2177782644e1b205ffa`. [Archived study commands](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/model/README.md#causal-execution-study)

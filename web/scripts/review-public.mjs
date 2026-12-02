@@ -30,7 +30,6 @@ try {
     assert.equal((await page.goto(app)).status(), 200);
     await fits();
     assert.equal(await link("Open app").getAttribute("href"), "/workspace");
-    assert.equal(await link("Evidence").getAttribute("href"), "/evidence");
     assert.equal(await link("Compare the two-vault route").getAttribute("href"), "/replay");
     assert.match(await link("Seed transaction").getAttribute("href"), /0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b$/);
     assert.match(await link("Verified hook source").getAttribute("href"), /1301\/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8$/);
@@ -65,7 +64,6 @@ try {
     await page.getByRole("navigation", { name: "Application" }).waitFor();
     await page.getByText("Inspect the recording", { exact: true }).click();
     assert.equal(await link("Download the benchmark JSON").getAttribute("href"), "/recordings/replay-benchmark");
-    assert.equal(await link("Open evidence console").getAttribute("href"), "/evidence");
     await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
     await heading("Your share of the vault");
     await button("Trader").click();

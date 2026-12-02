@@ -131,7 +131,7 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
           <p>Ribbon widths follow each order’s value at the recorded price. Each pair of local benchmark runs uses the same opening state and signed objectives. Both orders settle in one batch, including when crossing is off. A separately timed quote for each vault would be needed to establish a net operator gain.</p>
           <p>Prices and solver terms are synthetic. Call gas measures clearinghouse execution and excludes transaction overhead and network fees.</p>
           <p>Run <code>{replay.runId}</code> · Scenario <code>{route.id}</code></p>
-          <div><a href="/recordings/replay-benchmark" download>Download benchmark</a><Link href="/evidence">Open evidence console</Link></div>
+          <div><a href="/recordings/replay-benchmark" download>Download benchmark</a></div>
         </div>
       </details>
     </div>

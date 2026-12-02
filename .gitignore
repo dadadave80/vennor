@@ -19,10 +19,6 @@ __pycache__/
 *.sqlite-wal
 *.sqlite-shm
 
-/broadcast/*/31337/
-/broadcast/*/5/
-/broadcast/**/dry-run/
+/broadcast/
 /.forge-snapshots/
 .vercel
-
-/evidence/runs/

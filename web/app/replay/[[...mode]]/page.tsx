@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { RebalanceReplay } from "@/components/rebalance-replay";
@@ -48,7 +47,7 @@ export default async function ReplayPage(props: PageProps) {
         ? <RebalanceReplay replay={replay} view={view} />
         : <section className={styles.unavailable}>
             <h2>Replay unavailable</h2>
-            <p>This benchmark is missing a comparable pair of recordings. <Link href="/evidence">Inspect the evidence</Link></p>
+            <p>This benchmark is missing a comparable pair of recordings.</p>
           </section>}
     </main>
   </>;

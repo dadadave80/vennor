@@ -4,7 +4,7 @@ The reproducible local environment is an isolated Anvil chain, ID 31337, with Ca
 
 ## Scaffold entry points
 
-Run `bash script/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [Counter example](../src/Counter.sol) and [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
+Run `bash script/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
 
 To run the Counter tutorial, use a separate checkout of Uniswap’s template at `1fbf955`. Follow its Foundry and Anvil setup. [Upstream setup](https://github.com/Uniswap/v4-template/blob/1fbf95547791f0821a170b88c750cb2e04e6818b/README.md#requirements)
 

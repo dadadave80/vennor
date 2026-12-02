@@ -69,7 +69,7 @@ Each order then fills only if it is on the opposite side to the swap, its deadli
 - An ordinary public swap never reverts because of the hook, apart from `PoolNotOpen` and, on hook-referenced pairs, `LiquidityExhausted`. A fill that fails for any reason leaves the swap to the pool (`test_failedFillLeavesTheSwapToThePool`).
 - Once trading is open, the swap path calls only the PoolManager. The one swap that opens trading reads both vaults, and through `openable()` their oracle.
 - A swap filled by an order is never worse for the swapper than the same swap in a pool with no order (`test/Flow.t.sol`).
-- On a hook-referenced pair the factory requires `fee ≥ 100` and each mandate's `maxSpotDeviation ≤ fee / 100 − 1` ticks: 29 at 0.30%, 4 at 0.05%, 0 at 0.01%. Inside that cap, a push, a rebalance and the return push in one block never leave the rebalancing vault worse than the same rebalance without the push, beyond one atom (fuzzed in `test/refute/` and `test/review3/`).
+- On a hook-referenced pair the factory requires `fee ≥ 100` and each mandate's `maxSpotDeviation ≤ fee / 100 − 1` ticks: 29 at 0.30%, 4 at 0.05%, 0 at 0.01%. Inside that cap, a push, a rebalance and the return push in one block never leave the rebalancing vault worse than the same rebalance without the push, beyond one atom (fuzzed in `test/refute/`).
 - On a hook-referenced pair, `openFlow` reverts `PoolNotOpen` unless the `FlowIntent`'s `validAfter` is later than the second trading opened. This refuses an intent that is valid at or before the opening. It does not prove when the intent was signed; see the limits.
 - `postOrder` reverts until trading is open, so no order rests at the moment the creation price first meets the market. A flow opened soon after, before any swap has moved the price, can still rest at that price; see the limits.
 
@@ -92,7 +92,7 @@ The settlement figures above are from a source tree that was not yet committed. 
 
 ## Stated limits
 
-These are the limits the design states. The ones found in review are each pinned by a `test_statedLimit_*` test in `test/refute/` or `test/review4/`; the factory-oracle and signing rules are operating rules that no contract can check.
+These are the limits the design states. The ones found in review are each pinned by a `test_statedLimit_*` test in `test/refute/`; the factory-oracle and signing rules are operating rules that no contract can check.
 
 ### Ties to the outside market
 
@@ -107,7 +107,7 @@ These are the limits the design states. The ones found in review are each pinned
 ### Opening a hook-referenced pair
 
 - **The other side chooses the opening moment.** While a curator's consent is live, the other side chooses when the frozen creation price meets the market, by becoming ready last. The loss grows with the square of the price drift inside the window. The window is at most an hour. Keep it to minutes and revoke with `approveOpen(0)` when the market moves.
-- **A flow opened before the first price move rests at the creation price.** `openFlow` refuses a `FlowIntent` valid at or before the opening second. Until a swap first moves spot after the opening, the reference is still the creation price, and a flow opened then, signed before or after the opening, rests at it. Measured: −21 bps of the vault on a one-token0 order with the market 900 ticks away (`test/review4/Review4Opening.t.sol:61`). Rule for curators and agents: never sign a `FlowIntent` while the pool is closed, and centre its price band on the outside market, not on the pool, so the band refuses the frozen price.
+- **A flow opened before the first price move rests at the creation price.** `openFlow` refuses a `FlowIntent` valid at or before the opening second. Until a swap first moves spot after the opening, the reference is still the creation price, and a flow opened then, signed before or after the opening, rests at it. Measured: −21 bps of the vault on a one-token0 order with the market 900 ticks away (`test/refute/Review4Opening.t.sol:61`). Rule for curators and agents: never sign a `FlowIntent` while the pool is closed, and centre its price band on the outside market, not on the pool, so the band refuses the frozen price.
 - **A plain `Intent` signed before the opening** has the same exposure: its signed band and `minBuyAmount` are its only ties to the market.
 - **A closed pool stays closed.** An Active vault that is not `openable()` (consent lapsed, paused, mandate expired, or on an external-oracle pair its oracle stale or out of bounds) keeps the pool closed until that changes or its last share exits. Mandate expiry does not release it. When both mandates share one expiry, a peer that expired in Setup cannot release the pool either. A curator who pauses in Setup holds the peer's swap fees closed until that vault's mandate expires. Everyone can exit in kind throughout.
 - **Curators send transactions.** `approveOpen` is a call from the curator's address. A curator that can only sign, such as an ERC-1271 wallet with no way to call, can never open its vault.

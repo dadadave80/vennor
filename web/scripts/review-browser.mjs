@@ -102,31 +102,10 @@ try {
     await page.getByRole("link", { name: "Follow one rebalance" }).click();
     await page.waitForURL(app + "/replay/flow");
     assert.equal(await page.getByRole("link", { name: /Open curator workspace/ }).getAttribute("href"), "/workspace?role=curator");
-    await page.getByRole("link", { name: "Evidence console", exact: true }).click();
-    await page.waitForURL(app + "/evidence");
     assert.equal(await page.getByRole("link", { name: "Vennor home" }).getAttribute("href"), "/");
-    await page.getByRole("heading", { name: "Recorded execution", exact: true }).waitFor();
-    if (width === 390) {
-      await page.setViewportSize({ width: 320, height: 568 });
-      await page.getByRole("region", { name: "Recorded vault balances and costs" }).waitFor();
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await page.setViewportSize({ width, height: 844 });
-    }
-    await page.getByRole("combobox", { name: "Recorded transaction" }).selectOption("exit");
-    await page.getByText(/This withdrawal followed management/).waitFor();
-    await page.getByRole("combobox", { name: "Recorded transaction" }).selectOption("single");
     const recording = await page.request.get(app + "/recordings/index-rehearsal");
     assert.equal((await recording.json()).single.kind, "single");
-    await page.getByRole("button", { name: "Comparison", exact: true }).click();
-    await page.getByText("88.9%", { exact: true }).waitFor();
-    await page.getByLabel("Crossing enabled", { exact: true }).selectOption("same-direction-enabled");
-    await page.getByLabel("Crossing disabled", { exact: true }).selectOption("crossing-disabled");
-    await page.getByText("These runs aren’t comparable under this method.").waitFor();
-    await page.getByRole("button", { name: "Independent execution", exact: true }).click();
-    await page.getByText("Incomplete comparison · net gain —").waitFor();
-    await page.getByRole("button", { name: "Transition", exact: true }).click();
     await page.getByRole("link", { name: /Vault workspace/ }).click();
-    assert.equal(await page.getByRole("link", { name: "Evidence console" }).getAttribute("href"), "/evidence");
     const observer = page.getByRole("region", { name: "Onchain pair" });
     await observer.getByText(/Trading has not opened/).waitFor();
     assert.equal(await observer.getByRole("article").count(), 2);

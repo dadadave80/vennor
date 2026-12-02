@@ -13,9 +13,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(app);
-    await page.getByRole("link", { name: "Evidence", exact: true }).click();
-    await page.getByRole("link", { name: "Operator pilot" }).click();
+    await page.goto(app + "/pilot");
     const button = name => page.getByRole("button", { name, exact: true });
     const click = name => button(name).click();
     const status = page.getByRole("status").filter({ visible: true }).first();

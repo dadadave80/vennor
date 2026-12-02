@@ -6,7 +6,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {OpeningFixture} from "test/refute/RefuteRound2Opening.t.sol";
 import {RefuteBase} from "test/refute/RefuteLifecycle.t.sol";
 import {FlowLogs} from "test/FlowLifecycle.t.sol";
-import {Review3FactoryFixture} from "test/review3/Review3FactoryCap.t.sol";
+import {Review3FactoryFixture} from "test/refute/Review3FactoryCap.t.sol";
 import {consentAndActivate} from "test/helpers/OpenConsent.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
 import {StrategyVault} from "src/StrategyVault.sol";

@@ -31,3 +31,10 @@ The reproduction used Darwin arm64, Forge 1.10.1 (`7c15a1dd0ca75f2b4d6d7961ac55a
 The final run started with the scenario files, source hashes, Forge/Python results, size output and manifest removed from the isolated checkout. All were regenerated. It passed 64 Solidity tests and 43 Python tests, including 77 shared crossing vectors and two Solidity fuzz properties at 512 runs each. The UI passed typecheck, six Bun tests and a production build. [Raw verification records](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/reproductions/mandate-478ece3/evidence) and [command outputs](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/reproductions/mandate-478ece3/logs) are stored separately from the archive's historical records.
 
 The archived UI browser receipt was reused by the historical assembler, which verifies its source hashes. The reproduced UI checks cover typechecking, unit tests and the production build. The historical suite has no stateful invariant entry point, no standalone settlement and no public deployment. The four matched scenarios used controlled assets, a controlled oracle and synthetic solver quotes.
+
+## Implementation decisions, 28 November 2026
+
+- Initialized an isolated implementation repository below the handoff directory. This keeps the delivered archive and planning documents outside the implementation worktree.
+- Preserved the historical source and delivery identities separately. Fresh baseline evidence names the actual local Git revision and compiler toolchain.
+- Kept Solidity at 0.8.26 with Cancun and the pinned canonical v4 core for this reproduction. Using the historical compiler and Forge version allows the bytecode-sensitive benchmark and gas comparison to be checked directly.
+- Bound each typed CREATE2 helper to the predicted factory address and passed the factory explicitly as the child bootstrapper or hook initializer. The pinned vault helper fits under EIP-170, so this deployment uses three helpers. The full verification run checks all seven deployable artifacts against both EIP-170 and EIP-3860, including constructor arguments.

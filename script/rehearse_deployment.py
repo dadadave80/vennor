@@ -27,6 +27,16 @@ def run(args, **kwargs):
     return subprocess.check_output(args, text=True, cwd=ROOT, **kwargs).strip()
 
 
+def solar_path():
+    binary = shutil.which("solar")
+    if not binary:
+        raise ValueError("Install Solar 0.3.1 from the pinned Foundry release on PATH")
+    path = Path(binary).resolve(strict=True)
+    if "Commit SHA: a849fe3d14dd46c133efeba197b4838f07c107b5" not in run([path, "--version"]).splitlines():
+        raise ValueError("Expected Solar 0.3.1 from the pinned Foundry release on PATH")
+    return path
+
+
 def check(condition, message):
     if not condition:
         raise ValueError(message)
@@ -63,7 +73,7 @@ def source_files(lifecycle=False):
             "agents/scripts/capture-lifecycle.ts", "agents/scripts/local-context.ts",
             "agents/scripts/rehearse-rfq.ts", "agents/scripts/rehearse-flow.ts", "agents/scripts/export-preflight.py",
             "agents/fixtures/local-rfq.ts", "sdk/scripts/verify-lifecycle.ts", "sdk/scripts/verify-local.ts",
-            "script/resolve-forge.sh", "script/evidence_run.py", "script/export_sdk_abi.py",
+            "script/resolve-forge.sh", "script/export_sdk_abi.py",
             "script/AgentPreflight.sol", "package.json", "agents/package.json", "sdk/package.json",
             "bun.lock", "DEPENDENCIES.md", "remappings.txt",
         ))
@@ -532,10 +542,6 @@ def main():
     compiler = None
     compiler_args = []
     if args.lifecycle_check:
-        if __package__:
-            from .evidence_run import solar_path
-        else:
-            from evidence_run import solar_path
         compiler = solar_path()
         compiler_args = ["--use", str(compiler)]
         binaries = dict(forge=forge, cast=cast, anvil=anvil, solar=compiler, bun=shutil.which("bun"))
