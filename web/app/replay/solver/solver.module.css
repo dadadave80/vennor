@@ -1,0 +1,42 @@
+.page { max-width: 1200px; margin: 0 auto; padding: clamp(22px,5vw,72px); color: var(--ink,#16213e); font-variant-numeric: tabular-nums; }
+.mast,.stub,.page footer,.bids li,.ticket dl div { display:flex; gap:1rem; align-items:center; justify-content:space-between; }
+.mast,.stub { flex-wrap:wrap; font-size:.88rem; }
+.mast { border-bottom:1px solid var(--line,#adb4c4); padding-bottom:1rem; }
+.page h1 { font-size:clamp(3rem,7vw,6rem); letter-spacing:-.073em; line-height:.96; font-weight:550; margin:clamp(2rem,5vw,4.5rem) 0 1rem; }
+.lead { max-width:50ch; font-size:clamp(1.15rem,2vw,1.5rem); line-height:1.4; }
+.spread { margin:clamp(2rem,4vw,3.5rem) 0 1.6rem; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(1.5rem,5vw,5rem); align-items:start; }
+.spread h2 { font-size:clamp(1.6rem,3vw,2.3rem); letter-spacing:-.045em; font-weight:550; margin:0; }
+.spread p { overflow-wrap:anywhere; }
+.bids { list-style:none; padding:0; margin-top:1.4rem; }
+.bids li { padding:1rem 0; border-top:1px solid #a5afc0; }
+.bids li[data-selected=true] { border-top:3px solid #254d9b; }
+.bids span,.bids strong { display:block; }
+.bids strong { font-size:clamp(1.8rem,3.5vw,3rem); letter-spacing:-.06em; font-weight:550; }
+.bids code { font-size:.83rem; }
+.note { color:#3d4a64; }
+.ticket { padding:clamp(18px,3vw,36px); color:#f7f5e9; background:#1e3264; border-radius:3px; }
+.stub { border-bottom:1px solid #8d9ab8; padding-bottom:.75rem; margin-bottom:1.5rem; }
+.ticket h2 { font-size:1.15rem; letter-spacing:0; }
+.ticket .total { font-size:clamp(3.1rem,7vw,6.25rem); line-height:1; letter-spacing:-.075em; margin:.5rem 0 1.5rem; }
+.total small { font-size:.36em; letter-spacing:-.04em; }
+.ticket dl div { border-top:1px solid #607297; padding:.6rem 0; }
+.ticket dd { margin:0; text-align:right; font-weight:600; }
+.ticket details { border-top:1px dashed #8d9ab8; margin-top:1rem; padding-top:1rem; }
+.ticket summary { cursor:pointer; }
+.ticket code { display:block; overflow-wrap:anywhere; font-size:.84rem; }
+.ticket a { color:inherit; text-decoration:underline; }
+.page footer { justify-content:flex-start; flex-wrap:wrap; margin-top:2rem; }
+.page .action { background:#1e3264; color:white; padding:.8rem 1.15rem; border-radius:4px; }
+@media(max-width:760px) { .spread { grid-template-columns:minmax(0,1fr); } .mast { align-items:flex-start; } }
+@media(max-width:370px) { .bids li { align-items:flex-start; flex-direction:column; gap:.15rem; } }
+
+.film { margin-top:clamp(2rem,5vw,4rem); padding-top:1.5rem; border-top:1px solid var(--line,#adb4c4); }
+.film header { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap; margin-bottom:1rem; }
+.film h2 { margin:0 0 .35rem; font-size:clamp(1.6rem,3vw,2.3rem); font-weight:550; letter-spacing:-.045em; }
+.film p { max-width:55ch; margin:0; color:#3d4a64; }
+.film header a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:.2em; }
+.film video { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#f6f4ed; border:1px solid var(--line,#adb4c4); border-radius:3px; }
+.film details { margin-top:.65rem; }
+.film summary { width:fit-content; padding:.6rem 0; cursor:pointer; }
+.film ol { max-width:68ch; margin:.35rem 0 .75rem; padding-left:1.5rem; }
+.film li + li { margin-top:.4rem; }

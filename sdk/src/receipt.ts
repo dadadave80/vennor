@@ -312,6 +312,20 @@ function toWire(obj: object): Record<string, string | number | boolean> {
   );
 }
 
+/** PairClearinghouse.executeSingle commits these terms and its immediate caller in SingleSettled. */
+export function singleSettlementBatchId(
+  separator: Hash,
+  intent: RuntimeIntent,
+  plan: { residualBuy: bigint; feeQuote: bigint },
+  solver: Address,
+) {
+  const inputs = getAbiItem({ abi: pairClearinghouseAbi, name: "executeSingle" }).inputs;
+  return keccak256(encodeAbiParameters(
+    [{ type: "uint8" }, { type: "bytes32" }, inputs[0], inputs[2], { type: "address" }],
+    [1, separator, intent, plan, solver],
+  ));
+}
+
 function settlementCall(deployment: DeploymentManifest, tx: TxBinding) {
   const call = decodeFunctionData({ abi: pairClearinghouseAbi, data: tx.input });
   const domain = {
@@ -332,15 +346,12 @@ function settlementCall(deployment: DeploymentManifest, tx: TxBinding) {
     flowId: hashFlowIntent(toWire(i) as Intent, domain),
   });
   if (call.functionName === "executeSingle") {
-    const [i, , p] = call.args,
-      inputs = getAbiItem({ abi: pairClearinghouseAbi, name: "executeSingle" }).inputs;
+    const [i, , p] = call.args;
     return {
       mode: "single",
       legs: [leg(i, p.residualBuy, p.feeQuote)],
       cross: false,
-      batchId: keccak256(
-        encodeAbiParameters([kind, digest, inputs[0], inputs[2], sender], [1, separator, i, p, tx.from]),
-      ),
+      batchId: singleSettlementBatchId(separator, i, p, tx.from),
     } as const;
   }
   if (call.functionName === "execute") {

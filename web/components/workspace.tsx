@@ -19,12 +19,12 @@ type Tx = { hash: Hash; state: string; fee?: string; block?: string; anchor: Has
 const short = (value: string) => value.slice(0, 8) + "…" + value.slice(-6);
 const roleKeys = Object.keys(workspaceRoles) as WorkspaceRole[];
 
-export function Workspace({ configuration, initialRole = "lp" }: {
-  configuration: WorkspaceDeployment | null; initialRole?: WorkspaceRole;
+export function Workspace({ configuration, initialRole = "lp", initialVault = 0 }: {
+  configuration: WorkspaceDeployment | null; initialRole?: WorkspaceRole; initialVault?: 0 | 1;
 }) {
   const connection = useWorkspaceWallet(configuration);
   const { session } = connection;
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState<number>(initialVault);
   const [role, setRole] = useState<WorkspaceRole>(initialRole);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [pairRevision, setPairRevision] = useState(0);
@@ -102,7 +102,9 @@ export function Workspace({ configuration, initialRole = "lp" }: {
               {roleKeys.map(key => <button key={key} aria-pressed={role === key} onClick={() => setRole(key)}>{workspaceRoles[key].name}</button>)}
             </nav>
             {!session ? <section className={styles.rolePreview}>
-              <h2>{info.title}</h2><p>{info.detail}</p>
+              <h2 id={role === "solver" ? "external-solvers" : undefined}>{info.title}</h2><p>{info.detail}</p>
+              {(role === "curator" || role === "solver") && <Link href="/replay/solver">Watch the two-solver rehearsal →</Link>}
+              {role === "solver" && <p><a href="/solver-integration.md">Connect your quoting service</a></p>}
               {role === "activity" && publicPair ? <a href={"https://sepolia.uniscan.xyz/address/" + vault.vault}>View this vault on Uniscan ↗</a> :
                 <p className={styles.disconnected}>Connect a wallet to check its permissions for this vault.</p>}
             </section> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}>

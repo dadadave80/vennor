@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.500
+Curator · Vault A. Who buys the rest?
+A trader has already filled part of a 3 VDB sale. Only the open inventory goes out for bids.
+
+00:00:05.500 --> 00:00:09.500
+First solver. A bid for 2.735 VDA.
+One wallet signs its total payment for the remaining inventory.
+
+00:00:09.500 --> 00:00:14.000
+Second solver. Same sale. Second bid.
+A second wallet offers 2.75 VDA for exactly the same inventory.
+
+00:00:14.000 --> 00:00:20.000
+Curator · Vault A. Choose the higher offer.
+The selected bid pays the vault 0.015 VDA more. The curator privately authorizes the winner.
+
+00:00:20.000 --> 00:00:24.000
+Winning solver. Approve the exact payment.
+The winning wallet grants the clearinghouse an allowance of 2.75 VDA.
+
+00:00:24.000 --> 00:00:28.000
+Winning solver. Simulate, then settle.
+With the payment approved, the solver simulates and sends the settlement transaction.
+
+00:00:28.000 --> 00:00:35.000
+Liquidity provider · Vault A. The vault got 3 VDA.
+The public buyer paid 0.25 VDA. The solver paid 2.75 VDA. The signed minimum was 2.97.

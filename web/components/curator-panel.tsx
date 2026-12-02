@@ -1,4 +1,5 @@
 "use client";
+import { ExternalSolverDesk } from "./external-solver-desk";
 import { currentDeployment } from "../lib/client";
 import { confirmedLP, sendLP } from "../lib/lp";
 
@@ -99,7 +100,11 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
   const [flow, setFlow] = useState<FlowState>(),
     [flowReview, setFlowReview] = useState<Awaited<ReturnType<typeof reviewOrder>>>();
   const [consent, setConsent] = useState(0n);
-  const [openingHash, setOpeningHash] = useState(""),
+  const [initialPosting] = useState(() => {
+    const hash = typeof window === "undefined" ? null : new URL(window.location.href).searchParams.get("openingTx");
+    return hash && /^0x[\da-f]{64}$/i.test(hash) ? hash : "";
+  });
+  const [openingHash, setOpeningHash] = useState(initialPosting),
     [symbols, setSymbols] = useState(["token0", "token1"]);
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
   const [displayAmounts, setDisplayAmounts] = useState<Record<string, string>>({});
@@ -409,7 +414,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                     Close resting order
                   </button>
                   {owns && (
-                    <details>
+                    <details open={initialPosting ? true : undefined}>
                       <summary>Recover original terms for settlement</summary>
                       <label>
                         Order posting transaction<input
@@ -542,6 +547,13 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
                     )}
                   </>
                 )}
+              </fieldset>
+              {role === "curator" && <ExternalSolverDesk client={client} wallet={wallet} account={account} deployment={d}
+                vault={vault} role="curator" symbols={symbols} draft={draft}
+                blocked={issue || (invalidBounds ? "Enter valid price bounds before inviting solvers." : null)}
+                onTransaction={onTransaction} />}
+              <fieldset disabled={busy || Boolean(issue)}>
+                <legend>Direct solver handoff in this tab</legend>
                 <label>
                   Solver address or ENS name<input
                     value={solver}
@@ -776,6 +788,9 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
       {role !== "curator" && (
         <>
           <h2>Solver desk</h2>
+          <ExternalSolverDesk client={client} wallet={wallet} account={account} deployment={d}
+            vault={vault} role="solver" symbols={symbols} onTransaction={onTransaction} />
+          <h3>Same-tab solver inbox</h3>
           <p>
             Private to this browser tab. Matching requests wait up to 10 seconds before independent review.
             The solver offers a 15 bps spread on residual inventory, charges zero explicit fee and pays

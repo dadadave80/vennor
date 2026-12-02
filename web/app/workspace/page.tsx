@@ -8,5 +8,6 @@ export default async function WorkspacePage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const configuration = await workspaceDeployment().catch(() => null);
-  return <Workspace configuration={configuration} initialRole={workspaceRole((await searchParams).role)} />;
+  const params = await searchParams;
+  return <Workspace configuration={configuration} initialRole={workspaceRole(params.role)} initialVault={params.vault === "B" ? 1 : 0} />;
 }

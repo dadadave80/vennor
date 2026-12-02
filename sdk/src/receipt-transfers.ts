@@ -4,12 +4,13 @@ import type { SettlementReceipt } from "./receipt";
 
 const transfer = toEventSelector("Transfer(address,address,uint256)");
 
-/** Match exact currency transfers for a direct settlement, including separate explicit token1 fees. */
+/** Match vault transfers by currency, endpoints and multiplicity, optionally before VaultSettled. */
 export function settlementTransfersMatch(
   deployment: DeploymentManifest,
   logs: TransactionReceipt["logs"],
   receipt: SettlementReceipt,
   sellToken0: readonly boolean[],
+  beforeLogIndex?: number,
 ): boolean {
   if (sellToken0.length !== receipt.legs.length) return false;
   const solver = receipt.solver.toLowerCase(), manager = deployment.manager.toLowerCase();
@@ -55,6 +56,7 @@ export function settlementTransfersMatch(
     if (!vaults.has(from) && !vaults.has(to)) continue;
     // The vault separately withdraws and reinstalls liquidity through the verified native manager.
     if (from === manager || to === manager) continue;
+    if (beforeLogIndex !== undefined && (log.logIndex === null || log.logIndex >= beforeLogIndex)) return false;
     const id = key(token, from, to, movement.value), count = outstanding.get(id);
     if (!count) return false;
     if (count === 1) outstanding.delete(id);

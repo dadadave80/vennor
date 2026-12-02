@@ -28,6 +28,23 @@ Use the activated fork and its four-account [rehearsal wallet](../web/README.md#
 
 In the verified fork run, the trader received 0.249250143989497294 VDB and the solver took the remaining 2.750749856010502706 VDB. Use the quantities shown in your own receipts when filming a new execution. Rerunning the fork command creates a fresh pair for another take.
 
+## Record two external solvers bidding for one vault
+
+For a 75-second submission segment, open the [two-solver recording](https://usevennor.vercel.app/replay/solver). It shows a mined transaction on a disposable Unichain Sepolia fork with two independent test wallets. The Solver scene in the four-role replay links to this separate VDB/VDA example. To film the actions with your own wallets, follow the [external solver rehearsal](../web/README.md#rehearse-two-external-solvers), post the 3 VDB order and make the 0.25 VDA swap from steps 1 and 2 above. Leave the remainder open.
+
+| Time | Action on the fork | Narration |
+| --- | --- | --- |
+| 0–12 s | As curator, open **Recover original terms for settlement**, enter the **Order posting transaction**, then **Load confirmed terms**. Show the sale and pool fill. | “Vault A put 3 VDB up for sale. A public Uniswap buyer already paid it 0.25 VDA. Who will give the vault the best price for the rest?” |
+| 12–25 s | Choose **Sign request for quotes** and **Copy invitation**. In each independent solver window, open the link, **Connect wallet**, then **Open solver invitation**. | “Both desks see the same 2.750749856010502706 VDB still available. This first curator signature lets them price it.” |
+| 25–40 s | Enter **2.735** and **2.75** respectively in **Payment for the remainder · VDA**. Choose **Sign solver quote** in each wallet. In the curator window choose **Refresh quotes**. | “Each desk signs what it will pay. For exactly the same inventory, the higher bid brings the vault another 0.015 VDA.” |
+| 40–53 s | Select the **2.75 VDA** bid. Choose **Authorize selected quote**, confirm both signatures, then **Download private settlement packet**. Transfer the file privately to the winning solver. | “The curator chooses the offer. Only the chosen desk receives the execution signature from us. Keep that signature private because another holder could execute within the original vault limits.” |
+| 53–65 s | Winner chooses **Import settlement packet**, **Approve exact payment** if required, then **Simulate and settle**. Pause at **Settlement confirmed**. | “The solver pays from its own wallet. The mined receipt shows which address supplied the money.” |
+| 65–75 s | Choose **Copy receipt hash**. As curator, enter the **Settlement transaction hash** and choose **Verify settlement**. Show public swap, solver contribution and vault total together. | “One public buyer paid 0.25. The solver paid 2.75. The vault received 3 VDA against its 2.97 minimum. An LP can trace both contributions.” |
+
+Without a relay, share **Download request** with each solver, choose **Import request**, then return both **Download signed quote** files to **Import solver quote**. Award and settlement use the same private handoff. The wallet gives each bid up to three minutes of chain time. If a public fill changes the quantity before selection, ask both solvers to quote the new remainder.
+
+When asked about CoW, say “A CoW solver team can operate a Vennor solver wallet or implement the signed quote interface. This recording uses our two test wallets. Vennor runs its own request for quotes.” [Solver integration guide](../web/public/solver-integration.md)
+
 ## Five-minute cut: the flow route
 
 Every figure on screen carries its scope: real-data study, fixture, or testnet. The two alternative cuts below also show a separate crossing benchmark.

@@ -117,6 +117,9 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
           <h1>{active.title}</h1>
           <p className={styles.intro}>{active.body}</p>
           <dl className={styles.fact}><LedgerRow label={active.label}>{active.value}</LedgerRow></dl>
+          {scene === 2 && <div className={styles.destinations}>
+            <Link href="/replay/solver">Watch two solvers bid on another rebalance →</Link>
+          </div>}
         </div>
         <StageFigure scene={scene} flow={flow} />
       </div>

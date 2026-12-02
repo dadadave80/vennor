@@ -111,6 +111,8 @@ The `@vennor/agents` workspace provides deterministic range-recenter and invento
 
 The web app keeps recorded execution available without a wallet. Its connected workspace supports proportional deposits, in-kind withdrawals, curator signing and settlement from a separately funded solver account. [Run the connected journeys and local rehearsals](web/README.md)
 
+Curators can invite independent solver teams to bid for the inventory left after public swaps. In the recorded run, two wallets offered 2.735 and 2.75 VDA for the same remainder. The curator chose the higher bid and verified the winning payment from the mined receipt. External services can implement the same signed request and quote exchange over HTTP. [Watch the two-solver demo](https://usevennor.vercel.app/replay/solver) · [Integrate a solver](https://usevennor.vercel.app/solver-integration.md) · [Deployment, signing types and ABI](https://usevennor.vercel.app/api/solver-protocol)
+
 ### Inspect indexed execution
 
 The local read-only service exposes deployment, vault, request and receipt endpoints. Settlement receipts tie calldata and token transfers to the vault’s transaction-local balances and budget. The rehearsal includes a settlement and a subsequent LP exit in one block. [Run the service and reproduce the receipts](agents/README.md#local-receipt-service)

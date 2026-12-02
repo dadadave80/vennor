@@ -1,0 +1,36 @@
+.desk { margin-block: 1.75rem; border-block: 1px solid var(--line); padding: 1rem 0; scroll-margin-block-start: 1rem; }
+.heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .6rem; }
+.desk .eyebrow { font-size: .83rem; color: var(--cobalt); font-weight: 650; }
+.desk .heading h3 { font-size: clamp(1.65rem,3vw,2.6rem); font-weight: 500; letter-spacing: -.055em; margin: 0; line-height: 1.09; }
+.phase { border: 1px solid var(--line); border-radius: 2rem; padding: .24rem .68rem; color: var(--muted); font-size: .8rem; }
+.start { max-width: 66ch; }
+.actions { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.desk .primary { background: var(--ink); color: white; border-color: var(--ink); }
+.desk .primary:hover:not(:disabled) { background: var(--cobalt); color: white; }
+.desk .file { display: inline-flex; align-items: center; position: relative; cursor: pointer; margin: .2rem .35rem .2rem 0; padding: .52rem .82rem; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 1rem; }
+.file input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0 !important; }
+.file:focus-within { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+.ticket { position: relative; margin: 1.15rem 0; padding: clamp(15px, 3vw, 28px); background: var(--brand-paper); color: var(--ink); border-inline-start: 4px solid var(--cobalt); overflow-wrap: anywhere; }
+.ticket figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; font-size: .81rem; }
+.ticket > strong { display: block; margin-top: .85rem; font-size: clamp(1.65rem, 3.6vw, 3rem); letter-spacing: -.055em; font-weight: 510; line-height: 1.13; }
+.ticket > span { font-size: .89rem; }
+.ticket dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .7rem 1rem; padding-top: .8rem; border-top: 1px solid #969fba; margin: .9rem 0 0; }
+.ticket dt, .hint, .identity { color: var(--muted); font-size: .86rem; }
+.ticket dd { font-weight: 610; }
+.block { margin: 1rem 0; }
+.block h4, .receipt h4 { margin: .9rem 0 .5rem; font-weight: 650; }
+.block input:not([type=file]) { width: min(100%, 26rem); }
+.block .url { font: .83rem ui-monospace, monospace; }
+.desk .offer { display: flex; gap: .6rem; align-items: flex-start; padding: .8rem; border: 1px solid var(--line); border-radius: 7px; }
+.offer[data-selected=true] { border-color: var(--cobalt); background: var(--selection); }
+.offer > span { min-width: 0; }
+.offer input { margin-top: .3rem; }
+.offer strong, .offer small, .offer code { display: block; overflow-wrap: anywhere; }
+.offer small { color: var(--muted); margin-top: .15rem; }
+.comparison { border-inline-start: 3px solid var(--cobalt); padding-inline-start: .8rem; font-weight: 600; }
+.receipt { padding: 1rem; border-inline-start: 4px solid var(--vault-a); background: var(--sage); overflow-wrap: anywhere; }
+.receipt strong { font-size: 1.45rem; font-weight: 560; }
+.identity code, .block code, .err { overflow-wrap: anywhere; }
+.err { color: var(--danger); }
+.notice { color: var(--vault-a); }
+@media (max-width: 560px) { .ticket dl { grid-template-columns: 1fr; gap: .2rem; } }

@@ -16,7 +16,12 @@ import {
   parseAbiParameters,
 } from "viem";
 import {
+  externalAwardTypedData,
+  externalQuoteTypedData,
+  externalRfqTypedData,
+  externalSolverTypes,
   flowIntentTypedData,
+  hashIntent,
   intentTypedData,
   pairClearinghouseAbi,
   strategyVaultAbi,
@@ -28,12 +33,15 @@ import { swapCalldata, swapContracts } from "../lib/trader";
 import { draftIntent, managementState } from "../lib/curator";
 import publicPair from "../../deployments/1301/flow-pair.json";
 
-const [app, endpoint, manifestFile, flag] = process.argv.slice(2);
+const [app, endpoint, manifestFile, ...flags] = process.argv.slice(2);
+const solverWindow = flags.includes("--solver");
+const smoke = flags.includes("--smoke");
+const openingTx = flags.find(flag => flag.startsWith("--opening-tx="))?.slice("--opening-tx=".length);
 const loopback = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/;
 assert(
   loopback.test(app) && loopback.test(endpoint) && app !== endpoint && manifestFile &&
-    (!flag || flag === "--smoke") && process.argv.length <= 6,
-  "Usage: bun web/scripts/open-rehearsal-wallet.mjs http://127.0.0.1:APP_PORT http://127.0.0.1:RPC_PORT /path/to/workspace.json [--smoke]",
+    flags.every(flag => flag === "--solver" || flag === "--smoke" || /^--opening-tx=0x[\da-f]{64}$/i.test(flag)),
+  "Usage: bun web/scripts/open-rehearsal-wallet.mjs http://127.0.0.1:APP_PORT http://127.0.0.1:RPC_PORT /path/to/workspace.json [--solver] [--smoke] [--opening-tx=0x…]",
 );
 const same = (a, b) =>
   typeof a === "string" && typeof b === "string" && a.toLowerCase() === b.toLowerCase();
@@ -106,7 +114,7 @@ assert(
   overview.chainId === 1301 && overview.publicNetwork === false && same(overview.hook, m.hook),
   "The app must display this exact disposable fork.",
 );
-const accounts = (await rpc("eth_accounts")).slice(0, 4).map(getAddress);
+const accounts = (await rpc("eth_accounts")).slice(0, 4).map(value => getAddress(value));
 assert(
   accounts.length === 4 && new Set(accounts).size === 4 &&
     d.vaults.every((v) => same(v.curator, accounts[0])),
@@ -152,10 +160,31 @@ const stringify = (value) => JSON.stringify(value, (k, v) => typeof v === "bigin
 function signingReview(account, params) {
   const [from, rawTyped] = params;
   assert(
-    params.length === 2 && same(from, account) && same(account, accounts[0]),
-    "Only the selected curator signs instructions.",
+    params.length === 2 && same(from, account),
+    "The signature must come from the selected account.",
   );
   const typed = typeof rawTyped === "string" ? JSON.parse(rawTyped) : rawTyped;
+  if (Object.hasOwn(externalSolverTypes, typed.primaryType)) {
+    const primaryType = typed.primaryType;
+    const isQuote = primaryType === "VennorQuote";
+    assert(isQuote ? [accounts[2], accounts[3]].some(a => same(a, account)) : same(account, accounts[0]),
+      "Choose a funded solver account or the curator for this action.");
+    const message = typed.message;
+    const fields = externalSolverTypes[primaryType];
+    assert(Object.keys(message).length === fields.length && fields.every(field => Object.hasOwn(message, field.name)),
+      "Unexpected solver message fields.");
+    assert(same(message.deploymentBlockHash, d.blockHash), "Incorrect rehearsal deployment.");
+    if (isQuote) assert(same(message.solver, account), "The quote must belong to the active solver.");
+    const expected = {
+      domain: { name: "Vennor Solver RFQ", version: "1", chainId: BigInt(d.chainId), verifyingContract: d.clearinghouse },
+      types: { [primaryType]: fields },
+      primaryType, message,
+    };
+    assert(same(hashTypedData(typed), hashTypedData(expected)), "Incorrect exchange domain or terms.");
+    const titles = { VennorRfq: "Invite solvers to quote", VennorQuote: "Sign a solver quote", VennorAward: "Select the solver quote" };
+    return { title: titles[primaryType], details: "Offchain solver exchange · " + account + "\n" + stringify(message) };
+  }
+  assert(same(account, accounts[0]), "Only the selected curator signs vault instructions.");
   const isFlow = typed.primaryType === "FlowIntent";
   assert(isFlow || typed.primaryType === "Intent", "Only a Vennor intent can be signed.");
   const checked = validateIntentWire(typed.message);
@@ -258,7 +287,7 @@ function sendingReview(account, params) {
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({
-  headless: flag === "--smoke",
+  headless: smoke,
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 try {
@@ -284,7 +313,7 @@ try {
 <style>body{background:#eff2f7;color:#172141;font:16px system-ui;padding:28px;max-width:660px;margin:auto}h1{font-size:32px}select,button{font:inherit;padding:.65em;margin:.3em 0;border:1px solid #77819a;border-radius:8px}button{cursor:pointer;background:white}#accept{background:#173785;color:white}code,pre{overflow-wrap:anywhere;white-space:pre-wrap}#review{border-top:1px solid #99a5bc}label,code{display:block}button:focus-visible,select:focus-visible{outline:3px solid #e74c39}</style>
 <h1>Vennor rehearsal wallet</h1><p>Disposable Anvil fork · chain 1301</p><label>Presentation role <select id="role"></select></label><code id="address"></code>
 <button id="show">Return to Vennor</button><section id="review" hidden aria-live="polite"><h2 id="title"></h2><p id="reason"></p><pre id="detail"></pre><button id="reject">Reject</button> <button id="accept">Approve</button></section>`);
-  let index = 0, connected = false, pending, revision = 0;
+  let index = solverWindow ? 2 : 0, connected = false, pending, revision = 0;
   const selected = () => roles[index].address;
   const inApp = (frame) => frame === page.mainFrame() && new URL(frame.url()).origin === app;
   async function publishAccounts() {
@@ -329,10 +358,11 @@ try {
     pending = undefined;
     entry.resolve(action === "accept");
   });
-  await controls.evaluate((roles) => {
+  await controls.evaluate(({ roles, initialRole }) => {
     const el = (id) => document.getElementById(id), select = el("role");
     roles.forEach((r, i) => select.add(new Option(r.name, String(i))));
-    el("address").textContent = roles[0].address;
+    select.value = String(initialRole);
+    el("address").textContent = roles[initialRole].address;
     select.onchange = async () =>
       el("address").textContent = await window.walletControl("role", Number(select.value));
     el("show").onclick = () => window.walletControl("show");
@@ -343,7 +373,7 @@ try {
         window.walletControl(id, Number(review.dataset.id));
       };
     }
-  }, roles);
+  }, { roles, initialRole: index });
   let requestId = 0;
   async function confirm(info) {
     if (pending) throw Error("Complete the pending wallet request first.");
@@ -456,9 +486,9 @@ try {
   };
   page.on("close", stopped);
   controls.on("close", stopped);
-  await page.goto(app + "/workspace?role=curator");
+  await page.goto(app + "/workspace?role=" + (solverWindow ? "solver" : "curator") + (openingTx ? "&openingTx=" + openingTx : ""));
   await page.bringToFront();
-  if (flag === "--smoke") {
+  if (smoke) {
     const probe = (method, params = []) =>
       page.evaluate(async ({ method, params }) => {
         let p;
@@ -471,13 +501,25 @@ try {
     await controls.getByRole("button", { name: "Approve", exact: true }).click();
     await connect;
     await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
-    assert.deepEqual(await probe("eth_accounts"), [accounts[0]]);
+    assert.deepEqual(await probe("eth_accounts"), [accounts[index]]);
+    if (solverWindow) {
+      await controls.getByLabel("Presentation role").selectOption("0");
+      await controls.locator("#address").getByText(accounts[0]).waitFor();
+    }
     const intent = draftIntent(d, await managementState(client, d, d.vaults[0].vault), 999n);
-    for (const terms of [flowIntentTypedData(intent, d.domain), intentTypedData(intent, d.domain)]) {
+    const ask = { deploymentBlockHash: d.blockHash, intentDigest: hashIntent(intent, d.domain) };
+    const bid = { ...ask, solver: accounts[2], remainingSell: "10", offeredBuy: "11", expiresAt: intent.deadline };
+    for (const terms of [flowIntentTypedData(intent, d.domain), intentTypedData(intent, d.domain),
+      externalRfqTypedData(ask, d), externalAwardTypedData(ask, bid, d)]) {
       const signed = probe("eth_signTypedData_v4", [accounts[0], stringify(terms)]);
       await controls.getByRole("button", { name: "Reject", exact: true }).click();
       assert.equal((await signed).code, 4001);
     }
+    await controls.getByLabel("Presentation role").selectOption("2");
+    await controls.locator("#address").getByText(accounts[2]).waitFor();
+    const signing = probe("eth_signTypedData_v4", [accounts[2], stringify(externalQuoteTypedData(bid, d))]);
+    await controls.getByRole("button", { name: "Reject", exact: true }).click();
+    assert.equal((await signing).code, 4001);
     await controls.getByLabel("Presentation role").selectOption("1");
     await controls.locator("#address").getByText(accounts[1]).waitFor();
     assert.deepEqual(await probe("eth_accounts"), [accounts[1]]);
@@ -493,7 +535,7 @@ try {
     assert.equal((await send).code, 4001);
     assert.equal(await rpc("eth_getTransactionCount", [accounts[1], "latest"]), before);
     console.log(
-      "Passed app wallet connection, role switching, restricted RPC, and explicit rejection of both signatures and an approval transaction. No signature or transaction issued.",
+      "Passed wallet connection, role switching, restricted RPC and rejection of all five signing types and the approval transaction.",
     );
   } else {
     console.log(
