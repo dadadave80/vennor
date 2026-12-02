@@ -12,7 +12,7 @@ import {
   vennorHookAbi,
   withGasMargin,
 } from "@vennor/sdk";
-import { type Address, decodeEventLog, type Hash, maxUint256, parseAbi, type TransactionReceipt } from "viem";
+import { type Address, decodeEventLog, maxUint256, parseAbi, type TransactionReceipt } from "viem";
 import { hashRecord } from "../src/hash";
 import { RpcIndexSource } from "../src/index-source";
 import { ReceiptIndex } from "../src/indexer";
