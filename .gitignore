@@ -24,3 +24,5 @@ __pycache__/
 /broadcast/**/dry-run/
 /.forge-snapshots/
 .vercel
+
+/evidence/runs/

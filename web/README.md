@@ -26,7 +26,7 @@ From the implementation root, install the locked dependencies and start a dispos
 
 ```sh
 bun install --frozen-lockfile
-python3 scripts/rehearse_deployment.py --keep-alive --output /tmp/vennor-workspace.json
+python3 script/rehearse_deployment.py --keep-alive --output /tmp/vennor-workspace.json
 ```
 
 Keep that process running. Use its printed loopback RPC URL in the wallet (chain 31337) and as `VENNOR_READ_RPC_URL` below. In a second terminal start the app:
@@ -50,7 +50,7 @@ Start the web app with `cd web && bun run dev` from the implementation root. Ope
 - **Depth target.** Set a two-sided price-impact limit. The synthetic hour has ten unobserved minutes. Import a [pool observation file](public/pilot-depth-example.json) to run the calculation privately in your browser. Each sorted, non-overlapping interval supplies both impacts at the declared size. Supply an optional `managementCharges` object with `usdcAtoms` (a decimal string, six decimals per USDC) and `source` (a receipt or accounting reference for that window). Without it, the desk reports cost as unknown. The operator supplies the observations and supporting evidence.
 - **LP cash exit.** Compare two expiring mock conversion offers for the entire WETH entitlement with immediately selling the same amount after redemption. Increase the cash minimum or advance the clock to see when the existing in-kind exit is preferable.
 
-To reproduce the separate funded fill, run `python3 scripts/rehearse_deployment.py --buyback-check --output /tmp/vennor-pilot.json` from the implementation root. The runner writes `/tmp/vennor-pilot.buyback.json`. Outside prices and the ETH-to-USDC gas conversion are synthetic. The three-order budget and the cash offers are browser scenarios. [Rehearsal details](../agents/README.md)
+To reproduce the separate funded fill, run `python3 script/rehearse_deployment.py --buyback-check --output /tmp/vennor-pilot.json` from the implementation root. The runner writes `/tmp/vennor-pilot.buyback.json`. Outside prices and the ETH-to-USDC gas conversion are synthetic. The three-order budget and the cash offers are browser scenarios. [Rehearsal details](../agents/README.md)
 
 With the built app running locally and Playwright available, run `bun web/scripts/review-pilot.mjs http://127.0.0.1:3000` from the implementation root to exercise all three scenarios at desktop and phone widths. The browser runner accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the workspace check.
 
@@ -58,14 +58,14 @@ With the built app running locally and Playwright available, run `bun web/script
 
 ```sh
 (cd web && bun run typecheck && bun test && bun run build)
-python3 scripts/rehearse_deployment.py --workspace-check --output /tmp/vennor-journeys.json
+python3 script/rehearse_deployment.py --workspace-check --output /tmp/vennor-journeys.json
 ```
 
 The adjacent `.workspace.json` records the mined LP, curator and solver outcomes. For the desktop and mobile browser rehearsal, start the production web server and receipt service with the same fresh seeded Anvil described above. Run `bun web/scripts/review-browser.mjs APP_URL RPC_URL MANIFEST OUTPUT_JSON` with Playwright and Chromium available. `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` select local installations. The runner uses a private browser profile, an injected Anvil-only test wallet and a snapshot that it restores on completion.
 
 ## Evidence contract
 
-The verification runner assembles `evidence/runs/<run-id>/run.json`. The portable HTML embeds those exact bytes, and the exporter publishes the same bytes to `web/public/evidence.json`. The preserved schema-1 historical run is in `evidence/run.json`. The UI fetches the public file without caching. The refresh control reloads the file; the receipt button downloads that same file.
+The verification runner writes each run locally to `evidence/runs/<run-id>/`. CI uploads this directory as the `verification` artifact. The portable HTML embeds the exact bytes of `run.json`, and the exporter publishes the same bytes to `web/public/evidence.json`. The preserved schema-1 historical run is in `evidence/run.json`. The UI fetches the public file without caching. The refresh control reloads the file; the receipt button downloads that same file.
 
 Schema versions 1 and 2 are validated in `lib/evidence.ts`. Currency amounts must be decimal integer strings, preserving precision with `BigInt`. WETH uses 18 decimals and USDC uses 6. Ticks must be safe integer numbers. Missing quantities display an em dash, never zero. Unknown schema versions or invalid numeric formats invalidate the record and display an error.
 
@@ -104,10 +104,10 @@ The Split V artwork lives in `public/brand/`. The original console concept and Q
 
 ## Rehearse the wallet demo
 
-From the implementation root, run the same viem functions used by the role panels against a fresh, disposable pair on a pinned Unichain Sepolia fork. The runner requires the pinned Foundry tools (`bash scripts/bootstrap.sh`), the frozen Bun workspace dependencies, and historical access to the public RPC. The example writes local receipts under `/tmp`. Pass your preferred output file to keep a copy.
+From the implementation root, run the same viem functions used by the role panels against a fresh, disposable pair on a pinned Unichain Sepolia fork. The runner requires the pinned Foundry tools (`bash script/bootstrap.sh`), the frozen Bun workspace dependencies, and historical access to the public RPC. The example writes local receipts under `/tmp`. Pass your preferred output file to keep a copy.
 
 ```sh
-python3 scripts/rehearse_workspace_fork.py --output /tmp/vennor-wallet-receipts.json --keep-alive
+python3 script/rehearse_workspace_fork.py --output /tmp/vennor-wallet-receipts.json --keep-alive
 ```
 
 The runner connects four distinct local test accounts, deposits LP assets, obtains both opening consents, activates the pair, posts a signed order, buys part of it through the Universal Router, settles the remainder and redeems half the LP shares. It writes the mined receipts, decoded fill quantities and fork anchor. Every transaction targets the loopback Anvil chain. The viewer-facing production pair retains its funded state.

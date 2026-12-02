@@ -4,7 +4,7 @@ The reproducible local environment is an isolated Anvil chain, ID 31337, with Ca
 
 ## Scaffold entry points
 
-Run `bash scripts/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [Counter example](../src/Counter.sol) and [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
+Run `bash script/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [Counter example](../src/Counter.sol) and [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.
 
 To run the Counter tutorial, use a separate checkout of Uniswap’s template at `1fbf955`. Follow its Foundry and Anvil setup. [Upstream setup](https://github.com/Uniswap/v4-template/blob/1fbf95547791f0821a170b88c750cb2e04e6818b/README.md#requirements)
 
@@ -12,7 +12,7 @@ After deploying Counter, set its address and both token addresses in the templat
 
 Vennor’s [DeployVennor script](../script/DeployVennor.s.sol) inherits the local [BaseScript](../script/base/BaseScript.sol). After staging the factory, its Foundry entry point selects the payer, mines the permissioned hook address, checks the prediction and broadcasts approvals followed by one factory call. That call creates the hook and both vaults, seals the registry and seeds both vaults. The script verifies the returned addresses, receiver shares and remaining allowances. The commands below exercise that deployment.
 
-The rehearsal calls `stage(bytes)` to deploy the three helpers and factory. It then calls `run(Environment, bytes32, PairConfig, Seed[2])` with the staged factory runtime hash, reviewed pair terms and both seed deposits. The [rehearsal runner](../scripts/rehearse_deployment.py) supplies those tuples to Forge using `--sig`. The Foundry script obtains the payer through the inherited wallet selector when the call starts. Its salt search starts at `PairConfig.salt`. A repeat with the same terms and payer stops at the occupied hook before approving funds. Check the staged factory and existing receipts before retrying an interrupted broadcast.
+The rehearsal calls `stage(bytes)` to deploy the three helpers and factory. It then calls `run(Environment, bytes32, PairConfig, Seed[2])` with the staged factory runtime hash, reviewed pair terms and both seed deposits. The [rehearsal runner](../script/rehearse_deployment.py) supplies those tuples to Forge using `--sig`. The Foundry script obtains the payer through the inherited wallet selector when the call starts. Its salt search starts at `PairConfig.salt`. A repeat with the same terms and payer stops at the occupied hook before approving funds. Check the staged factory and existing receipts before retrying an interrupted broadcast.
 
 The original Counter example uses the template’s default CREATE2 deployer. Vennor uses the factory-bound hook deployer because the pair ID commits to the payer, both seed receivers and amounts, the config and build. The Solidity script checks the winning candidate with the template’s HookMiner and the factory’s own prediction. Vennor supplies the reviewed manager and assets from its deployment environment.
 
@@ -32,7 +32,7 @@ From the implementation root, use the versions in [DEPENDENCIES.md](../DEPENDENC
 bun install --frozen-lockfile
 forge build --offline
 bun sdk/scripts/verify-lifecycle.ts deployments/31337/solar/seeded-pair.json deployments/31337/solar/lifecycle.json
-python3 scripts/rehearse_deployment.py --sdk-check --lifecycle-check --output /tmp/vennor-replay/seeded-pair.json
+python3 script/rehearse_deployment.py --sdk-check --lifecycle-check --output /tmp/vennor-replay/seeded-pair.json
 bun sdk/scripts/verify-lifecycle.ts /tmp/vennor-replay/seeded-pair.json /tmp/vennor-replay/lifecycle.json
 ```
 
@@ -53,7 +53,7 @@ The fixed upstream block hash is `0x48f75e0856e38a488519da02765b1bd630d8af11ef8c
 The fork credits the test caller with 100,000 USDC and 50 WETH using balance-slot overrides, leaving upstream token supplies intact. It deploys a controlled reference and Vennor contracts in the simulation. Each vault receives 40,000 USDC and 20 WETH. A fixed human price of 2,000 USDC per WETH gives 500000000000000000000000000 WETH atoms per USDC atom scaled by 1e18. The harness sets observation timestamps, advances time by 11, 61 and 61 seconds, signs with test curators, and impersonates each local LP for its withdrawal. The rounding tolerance allows one atom of each currency, worth 500000001 WETH wei together at the fixture price. The test checks the loss in each asset after both activations and all three settlement legs. Its logs identify simulated contracts and settlement IDs. There are no public Vennor transaction receipts for this run.
 
 ```sh
-python3 scripts/rehearse_fork.py --output /tmp/vennor-replay/fork-result.json
+python3 script/rehearse_fork.py --output /tmp/vennor-replay/fork-result.json
 ```
 
 Fork reproduction requires historical state at the pinned block from the documented RPC. Both oracle fixtures expose operator-controlled price, tick and timestamp through IReferenceOracle. Their readings provide controlled settlement inputs. Production feed identity, freshness, sequencer behavior and stablecoin conversion require separate evaluation.

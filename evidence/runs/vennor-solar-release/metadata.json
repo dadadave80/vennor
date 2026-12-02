@@ -1,9 +1,0 @@
-{
-  "environment": "local Foundry EVM, canonical v4 core, synthetic residual quotes, no fork or network transaction",
-  "forgeExecutable": "/Users/dadadave/Dev/projects/vennor/implementation/tooling/forge",
-  "forgeSha256": "87288f7ad8740e31eaeb4a9c5b1b6331da13d8fe23e10063f3f58c67899e40cf",
-  "generatedAt": "2026-11-29T07:13:33.723+00:00",
-  "runId": "vennor-solar-release",
-  "sourceDirty": false,
-  "sourceRevision": "0d63496e7356f6840dcf01a5e1202b49acef09f3"
-}

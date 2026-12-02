@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.invariant_evidence import ACTIONS, summarize
+from script.invariant_evidence import ACTIONS, summarize
 
 
 class InvariantEvidenceTests(unittest.TestCase):

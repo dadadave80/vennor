@@ -16,14 +16,14 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 **What real data says.** In 30 days of Uniswap v3 history on Ethereum mainnet there were 975 rebalances by 115 managers; the 657 legs come from 109 of them. Within 60 minutes, at most 5.87% of leg USD in any of the three pools could net against another manager’s opposite leg. Public swaps in the same pool moved enough of the sold token to cover 32.2% to 99.9% of leg USD within 5 minutes. That coverage is an upper bound that ignores price limits. 330 of the 657 legs (42.7% of leg USD) are inferred from position changes. Placebo coverage is not merely similar: it is higher than measured coverage in 4 of the 12 pool and window cells. The study measures coverage and the cost managers paid. It does not measure savings. [Study, scope and limits](docs/flow-coverage.md)
 
-**Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The final [flow release](evidence/runs/vennor-flow-release/release.md) includes the public-fill and peer-crossing benchmarks.
+**Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The final [flow release](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) includes the public-fill and peer-crossing benchmarks.
 
 **On Unichain Sepolia.** The hook-referenced flow pair is deployed. Each vault received 100 VDA and 100 VDB, and both were in Setup at the deployment snapshot. [Flow pair addresses and receipts](docs/TESTNET.md#flow-route-on-unichain-sepolia)
 
 **Run the tests.**
 
 ```sh
-bash scripts/bootstrap.sh && bun install --frozen-lockfile
+bash script/bootstrap.sh && bun install --frozen-lockfile
 export PATH="$PWD/tooling:$PATH"
 forge test --offline
 (cd sdk && bun run typecheck && bun test)
@@ -37,18 +37,17 @@ A liquidity operator can run one of two vaults in a shared v4 pool. When the cur
 
 [Follow a rebalance](https://usevennor.vercel.app/replay/flow) through four roles or use [presentation mode](https://usevennor.vercel.app/replay/flow/present) for the submission. [Connect a wallet](https://usevennor.vercel.app/workspace) to inspect the funded pair and use the controls for your role on Unichain Sepolia. [Compare peer crossing](https://usevennor.vercel.app/replay) to see each vault’s charge with crossing on or off. The [private quote review](https://usevennor.vercel.app/review) evaluates a full-size WETH/USDC quote against both parties’ stated alternatives. To check whether two vaults had overlapping requests in the first place, [compare their anonymized histories](https://usevennor.vercel.app/review#overlap). Both operator tools run locally in the browser.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-flow-release/release.md) · [Economic study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
+**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Economic study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
 | What can I see in 90 seconds or three minutes? | [Timed demo and replay commands](docs/demo-script.md) |
 | Can a treasury buy the inventory a vault needs to sell? | [Try the operator pilot](web/README.md#operator-pilot) · [Reconciled local fill](evidence/buyback-rehearsal.json) |
-| What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
+| What actually executed, where, and at which revision? | [Archived UHI11 submission evidence and G1–G12](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
 | Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/operator-reviews) |
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
-| What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
 
-The public Unichain Sepolia demo, deployed from source `acea1de` before the flow route, has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations. The Foundation’s Open Grants tooling route requires actual use by multiple independent teams, so the grant draft is on hold. [Current eligibility criteria](https://uniswap.notion.site/UF-Open-Grants-Eligibility-Criteria-3275073cd08a80b599a9f5b9687b158b)
+The public Unichain Sepolia demo, deployed from source `acea1de` before the flow route, has ten mined transactions and eleven Sourcify-verified contract instances. The complete settlement and exit lifecycle also runs on Anvil and a fixed-block fork. [Public deployment](docs/TESTNET.md) The operator case is ready for review. The project has recorded zero external operator reviews or independent team integrations.
 
 ## Flow route limits
 
@@ -79,27 +78,29 @@ To judge whether a wider search is worthwhile, replay the same real operator req
 
 ## Start with the evidence
 
-Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
+Run the project’s build, deployment, and verification commands from the repository root. Their entry points live in `script/`.
+
+Run `bash script/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its Counter contract, position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The published flow release uses source revision `cbed812`. [Offline review](evidence/runs/vennor-flow-release/review.html) · [Execution report](evidence/runs/vennor-flow-release/release.md) · [Run manifest](evidence/runs/vennor-flow-release/run.json). To regenerate this HTML, pass its run manifest to `scripts/export_review.py --manifest` and its destination to `--output`.
+The demo ships the published flow manifest from source revision `cbed812`. Its raw logs and original report are archived in Git. For a new CI run, download the `verification` artifact from GitHub Actions and open its `review.html`. [Execution report](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Demo manifest](web/public/evidence.json) · [Offline export command](docs/demo-script.md#replay-before-recording)
 
-The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
+The run records four paired benchmarks, one standalone settlement and one public fill followed by settlement against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
 ## Reproduce
 
 Requirements: git, Python 3.10+, Foundry v1.10.1 and Bun 1.4.5 on PATH. Exact pins and verified binary hashes are in [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ```sh
-bash scripts/bootstrap.sh
+bash script/bootstrap.sh
 bun install --frozen-lockfile
-bash scripts/verify.sh
+bash script/verify.sh
 ```
 
-Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash scripts/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
+Set `VENNOR_FORGE` to select a Foundry executable. Resolution falls back to `MANDATE_FORGE`, executable `tooling/forge`, then `forge` on PATH. For a focused test, run `"$(bash script/resolve-forge.sh)" test --match-path test/VennorDomain.t.sol -vv`. Builds use Solar 0.3.1 and target Cancun. Dependency bootstrap fetches canonical v4 and its pinned submodules. The source archive does not contain private keys, node modules or tool binaries.
 
-The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash scripts/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
+The evidence runner uses the pinned Solar 0.3.1 binary offline. It fingerprints source, configuration, lockfiles, frozen inputs and dependencies before and after execution. Forge starts from a fresh temporary workspace. Command output, exit status, artifact hashes and the randomized invariant histories stay in the run directory. A failed run retains its diagnostics. Use `bash script/verify.sh --run-id NAME` to assign a new directory name. Reusing an existing name fails.
 
 On pull requests, **Contracts**, **Python**, **SDK**, **Agents**, and **Web** run in parallel. Open a check for its logs. **Verify Vennor** collects the five results and uploads the combined `verification` artifact. Read `release.md` for the report or a summary of missing or failed checks.
 
@@ -123,10 +124,10 @@ From the implementation root, install the locked workspace and verify the genera
 
 ```sh
 bun install --frozen-lockfile
-"$(bash scripts/resolve-forge.sh)" test --match-contract SDKParityTest
-python3 scripts/export_sdk_abi.py --check
+"$(bash script/resolve-forge.sh)" test --match-contract SDKParityTest
+python3 script/export_sdk_abi.py --check
 (cd sdk && bun run typecheck && bun test)
-python3 scripts/rehearse_deployment.py --sdk-check --output /tmp/vennor-sdk-manifest.json
+python3 script/rehearse_deployment.py --sdk-check --output /tmp/vennor-sdk-manifest.json
 ```
 
 Import the public functions and wire types from `@vennor/sdk`. Pass a trusted deployment manifest and a viem public client to `verifyDeployment`, then pass its successful result and the wire intent to `previewIntent`. The preview checks the onchain digest at the verified block and returns the typed message, token order, decimals, and signed inventory limits. One signature authorizes either paired or standalone settlement. Solver selection, funding and operator consent are separate decisions.
@@ -144,7 +145,7 @@ Seven requests were eligible in the original hour. Five settled standalone, one 
 From the implementation root, run the focused Foundry suite:
 
 ```sh
-"$(bash scripts/resolve-forge.sh)" test --match-path 'test/invariant/*.t.sol' -vv
+"$(bash script/resolve-forge.sh)" test --match-path 'test/invariant/*.t.sol' -vv
 ```
 
 The handler starts with two seeded vaults in Setup. It spends only the fixture’s token balances on donations, residual fills and pool swaps. Each randomized step checks the two vaults’ budgets, shares, epochs, nonces, native positions and session cleanup. Deterministic histories also exercise mixed settlement modes, accrued fees, share transfers, partial burns and final redemption.
@@ -158,14 +159,14 @@ The [deployment evidence and replay guide](docs/DEPLOYMENT.md) covers the mined 
 Run the following command from the implementation root with pinned Forge, Cast and Anvil available. The runner launches a fresh local chain (31337) with controlled assets and saves mined receipts and contract readbacks in [the deployment manifest](deployments/31337/seeded-pair.json). Set `VENNOR_CAST` and `VENNOR_ANVIL` to select explicit executables.
 
 ```sh
-python3 scripts/rehearse_deployment.py
+python3 script/rehearse_deployment.py
 ```
 
 Add `--reference hook --flow-check` and a scratch `--output` to deploy a hook-referenced pair instead and rest, fill, resume and close two flows. [Flow route reproduction](docs/flow-route.md#reproduce)
 
 The deployment script stages three helpers and their factory as four ordinary CREATE transactions. The factory address depends on the staging account’s nonce. Two separate ERC-20 approvals fund the later `createPair` call. Only that final call is atomic across both vaults. A reverted call leaves the earlier staging transactions and payer approvals on chain.
 
-The [size report](evidence/deployment-sizes.json) includes each contract’s constructor arguments. To regenerate it, run `python3 scripts/deployment_sizes.py` after building.
+After building, run `python3 script/deployment_sizes.py` to measure each contract’s runtime and initcode size, including its constructor arguments.
 
 To run only the independent model:
 

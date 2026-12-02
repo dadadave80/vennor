@@ -146,7 +146,7 @@ From the implementation root, with the pinned tools on PATH:
 export PATH="$PWD/tooling:$PATH"
 forge test --offline --match-path 'test/Flow*.t.sol'
 forge test --offline --match-test 'test_statedLimit_'
-python3 scripts/rehearse_deployment.py --reference hook --flow-check --output /tmp/vennor-flow/seeded-pair.json --flow-output /tmp/vennor-flow/flow-rehearsal.json
+python3 script/rehearse_deployment.py --reference hook --flow-check --output /tmp/vennor-flow/seeded-pair.json --flow-output /tmp/vennor-flow/flow-rehearsal.json
 ```
 
-The rehearsal deploys a hook-referenced pair on a loopback Anvil, opens trading, rests and fills two flows with public swaps, resumes the first with the curator's `Intent` signature and closes the second. It writes the record the table above cites. The fork test `script/fork/UnichainFlowLifecycle.t.sol` runs the same stages against the canonical PoolManager on a fixed Unichain Sepolia block through `python3 scripts/rehearse_fork.py`; it pauses gas metering around the off-chain hook salt search, which otherwise exceeds the forked block's 60,000,000 gas limit.
+The rehearsal deploys a hook-referenced pair on a loopback Anvil, opens trading, rests and fills two flows with public swaps, resumes the first with the curator's `Intent` signature and closes the second. It writes the record the table above cites. The fork test `script/fork/UnichainFlowLifecycle.t.sol` runs the same stages against the canonical PoolManager on a fixed Unichain Sepolia block through `python3 script/rehearse_fork.py`; it pauses gas metering around the off-chain hook salt search, which otherwise exceeds the forked block's 60,000,000 gas limit.

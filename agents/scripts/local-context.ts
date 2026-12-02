@@ -1,4 +1,4 @@
-// Run only inside scripts/rehearse_deployment.py's disposable fixture chain.
+// Run only inside script/rehearse_deployment.py's disposable fixture chain.
 import {
   type Address,
   createPublicClient,

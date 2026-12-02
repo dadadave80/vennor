@@ -57,7 +57,7 @@ Every figure on screen carries its scope: real-data study, fixture, or testnet. 
 | 3:00–4:15 | **Safety.** An LP exit with a flow open; then the [stated limits](flow-route.md#stated-limits). | “Any shareholder can exit in kind at any time, unless the share is worth zero atoms of both tokens; the exit closes the flow and pays a share of the escrowed claims. No swap can happen until both curators consent to opening, and the consent lasts an hour at most. Here is what it does not protect: the signed band is the only tie to the outside market, a resting order can be picked off when the market jumps by more than the fee, and a curator must never sign a flow while the pool is closed.” |
 | 4:15–5:00 | **Evidence.** The test totals, the flow rehearsal record and the evidence console. | “Every number you saw comes from a recorded run, with its scope. The evidence console links to the same recorded release used by the replay.” |
 
-The flow rehearsal record is [evidence/flow-rehearsal.json](../evidence/flow-rehearsal.json). It comes from an uncommitted source tree; regenerate it after the owner’s commit before recording.
+The flow rehearsal record is [archived with its recorded inputs](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/flow-rehearsal.json). It comes from an uncommitted source tree; regenerate it after the owner’s commit before recording.
 
 ## Alternative ninety-second cut with peer crossing
 
@@ -86,7 +86,7 @@ The flow rehearsal record is [evidence/flow-rehearsal.json](../evidence/flow-reh
 
 ## Presenter’s evidence sheet
 
-**Controlled Foundry comparison.** These figures come from the final flow release at source `cbed812`. Both columns use the same opening state and signed objectives. Convention is WETH fixture first (18 decimals), USDC fixture second (6). Each vault’s signed action-cost ceiling is 100 USDC, explicit fee ceiling 5 USDC, and minimum replacement liquidity 1 unit. Actual explicit fees for both legs are zero. “External” means value of externally sold inventory at the controlled reference. These gas figures cover clearinghouse execution and exclude intrinsic transaction and calldata gas. Network fees and realized operator savings are unknown. [Benchmark input](../test/Benchmark.t.sol) · [Signed bounds](../test/helpers/NativeFixture.sol) · [Verified run](../evidence/runs/vennor-flow-release/release.md)
+**Controlled Foundry comparison.** These figures come from the final flow release at source `cbed812`. Both columns use the same opening state and signed objectives. Convention is WETH fixture first (18 decimals), USDC fixture second (6). Each vault’s signed action-cost ceiling is 100 USDC, explicit fee ceiling 5 USDC, and minimum replacement liquidity 1 unit. Actual explicit fees for both legs are zero. “External” means value of externally sold inventory at the controlled reference. These gas figures cover clearinghouse execution and exclude intrinsic transaction and calldata gas. Network fees and realized operator savings are unknown. [Benchmark input](../test/Benchmark.t.sol) · [Signed bounds](../test/helpers/NativeFixture.sol) · [Verified run](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md)
 
 | Measurement | Crossing | Crossing disabled |
 |---|---:|---:|
@@ -99,13 +99,20 @@ The flow rehearsal record is [evidence/flow-rehearsal.json](../evidence/flow-reh
 
 **Mined deployment.** The Anvil lifecycle was regenerated on the current contracts from source `10bf14d` with uncommitted changes. It awaits the clean record the owner’s commit allows; that record may change the block numbers and the revision. It uses a different solver quote from the benchmark. Block 27’s paired receipt charges A **0.600001** USDC and B **0.000001** USDC. Block 30’s single charges A **3.000001** USDC. At blocks 31 and 32, A’s holder receives **17.999999999999999997 WETH + 43,996.399997 USDC** and B’s holder receives **20.799999999999999998 WETH + 38,399.999998 USDC**. Each receipt carries its full transaction hash. Show the mined records when reporting those amounts. [Seed](../deployments/31337/solar/seeded-pair.json) · [Seven lifecycle stages](../deployments/31337/solar/lifecycle.json)
 
-**Separate scene sources.** R1 is an expected-revert Foundry case with no mined rejection receipt. The queue evidence records a single ten-second wait, a fresh full-input quote and a mined single. The connected withdrawal records the paused/stale/expired and closed-peer conditions on a separate snapshot. The synthetic hour comes from a frozen decision tape. The fork uses real Unichain Sepolia dependency state at block 69,041,742, with a controlled oracle and simulated Vennor deployments. Keep these captions on cuts between sources. [R1 and paused-exit tests](../test/NativeSettlement.t.sol) · [RFQ clock and quote](../evidence/rfq-rehearsal.json) · [Connected LP receipt](../evidence/connected-journeys.json) · [Causal study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md) · [Fork record](../deployments/1301/solar/fork-result.json)
+**Separate scene sources.** R1 is an expected-revert Foundry case with no mined rejection receipt. The queue evidence records a single ten-second wait, a fresh full-input quote and a mined single. The connected withdrawal records the paused/stale/expired and closed-peer conditions on a separate snapshot. The synthetic hour comes from a frozen decision tape. The fork uses real Unichain Sepolia dependency state at block 69,041,742, with a controlled oracle and simulated Vennor deployments. Keep these captions on cuts between sources. [R1 and paused-exit tests](../test/NativeSettlement.t.sol) · [RFQ clock and quote](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/rfq-rehearsal.json) · [Connected LP receipt](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/connected-journeys.json) · [Causal study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md) · [Fork record](../deployments/1301/solar/fork-result.json)
 
 ## Replay before recording
 
-Open the self-contained [portable benchmark report](../evidence/runs/vennor-flow-release/review.html) in a browser for an offline cut. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `c567416285837dab173c10374fa771664d08c3ea9a281d464732f650b745b8aa`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
+For the offline cut, restore the recorded run from a full Git clone, regenerate the report and verify the published checksum. Open `evidence/runs/vennor-flow-release/review.html` in a browser. The [web console](../web/README.md) provides the interactive Transition, Comparison and Guarantees views. Its downloadable run has SHA-256 `c567416285837dab173c10374fa771664d08c3ea9a281d464732f650b745b8aa`. Use the [deployment guide](DEPLOYMENT.md) to reproduce the mined lifecycle in a fresh disposable node. Run these checks from the implementation root with the [pinned dependencies](../DEPENDENCIES.md).
 
 ```sh
+run=evidence/runs/vennor-flow-release
+if [ ! -d "$run" ]; then
+  git archive 3624341424e6be21f282b48049d54088f8617171 "$run" ":(exclude)$run/review.html" | tar -x
+fi
+python3 script/export_review.py --manifest "$run/run.json" --output "$run/review.html" &&
+  printf '%s  %s\n' 142f3891ae3177fff06765db472d629bc38b982a7745848a0a83886bbe056a9a "$run/review.html" | shasum -a 256 -c -
+
 forge build --offline
 bun sdk/scripts/verify-lifecycle.ts deployments/31337/solar/seeded-pair.json deployments/31337/solar/lifecycle.json
 forge test --offline --match-contract '^NativeSettlementTest$' --match-test 'test(LateFailureRollsBackBothPositionsAndTransfers|InKindExitWorksWithPausedManagementAndStaleOracle)' -vv
