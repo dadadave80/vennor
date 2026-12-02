@@ -21,7 +21,7 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     "contracts": ("forge-version", "forge-config", "forge-build", "sdk-abi", "forge-test", "deployment-sizes"),
-    "python": ("python-tests", "integrity-tests", "study-check"),
+    "python": ("python-tests", "integrity-tests"),
     "sdk": ("sdk-types", "sdk-check"),
     "agents": ("agents-types", "agents-check"),
     "web": ("web-types", "web-check", "web-build"),
@@ -29,7 +29,6 @@ SUITES = {
 FROZEN_EVIDENCE = {
     "evidence/sdk-parity-solar.json", "evidence/sdk-parity.json", "evidence/run.json",
     "evidence/index-rehearsal.json", "evidence/buyback-rehearsal.json",
-    "research/results/controls.json", "research/results/summary.json",
 }
 FORGE_INPUTS = {
     "foundry.toml",
@@ -87,7 +86,7 @@ def source_input(name):
     path = Path(name)
     if name in FROZEN_EVIDENCE:
         return True
-    if name.startswith(("evidence/", "reports/", "research/results/", "reproductions/")):
+    if name.startswith(("evidence/", "reports/")):
         return False
     if name == "web/public/evidence.json":
         return False
@@ -100,7 +99,6 @@ def source_input(name):
         "sdk",
         "agents",
         "web",
-        "research",
         "deployments",
     } or name in {
         ".gitmodules",
@@ -287,7 +285,6 @@ def run_verification(run, forge, solc, bun, profile="default", suite=None):
                 key + ".txt",
                 result_on_stderr=True,
             )
-        execute("study-check", [sys.executable, "-m", "model.study", "--check"], ROOT, "study-check.txt")
     for workspace in ("sdk", "agents", "web"):
         if suite and workspace != suite:
             continue

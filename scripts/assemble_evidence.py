@@ -61,7 +61,6 @@ REQUIRED = {
     "deployment-sizes": {"deployment-sizes.json"},
     "python-tests": {"python-tests.txt"},
     "integrity-tests": {"integrity-tests.txt"},
-    "study-check": {"study-check.txt"},
     **{
         k: {k + ".txt"}
         for k in (
@@ -216,7 +215,6 @@ def check_invocations(commands, meta, tree):
             jobs[name]["argv"][1:] == ["-m", "unittest", "discover", "-s", path, "-v"],
             f"unexpected suite: {name}",
         )
-    require(jobs["study-check"]["argv"][1:] == ["-m", "model.study", "--check"], "unexpected study check")
     require(jobs["deployment-sizes"]["argv"][1:] == ["scripts/deployment_sizes.py"], "unexpected size check")
     for pkg in ("sdk", "agents", "web"):
         for suffix, cmd in (("types", "typecheck"), ("check", "test")):
@@ -230,6 +228,27 @@ def check_invocations(commands, meta, tree):
         and Path(jobs["web-build"]["workingDirectory"]).name == "web",
         "unexpected web build",
     )
+
+
+def reference_model_gate(source_files, commands):
+    study = next((row for row in commands if row["id"] == "study-check"), None)
+    if "model/study.py" in source_files:
+        # Published study runs must still reproduce their original gate from a verified receipt.
+        require(
+            study and study["argv"][1:] == ["-m", "model.study", "--check"] and "study-check.txt" in study["outputs"],
+            "missing or unexpected archived study check",
+        )
+        return {
+            "label": "Study reproduction and run integrity",
+            "test": "study-check, integrity-tests",
+            "detail": "Frozen study reproduction and evidence-integrity regressions completed.",
+        }
+    require(study is None, "study command has no corresponding source")
+    return {
+        "label": "Reference model and run integrity",
+        "test": "python-tests, integrity-tests",
+        "detail": "Python reference-model and evidence-integrity tests passed.",
+    }
 
 
 def qualified_tests(forge):
@@ -915,10 +934,8 @@ def assemble(run_dir: Path):
             },
             {
                 "id": "B4",
-                "label": "Study reproduction and run integrity",
                 "status": "pass",
-                "test": "study-check, integrity-tests",
-                "detail": "Frozen study reproduction and evidence-integrity regressions completed.",
+                **reference_model_gate(before["files"], commands),
             },
             {
                 "id": "B5",

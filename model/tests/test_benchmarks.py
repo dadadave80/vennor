@@ -1,5 +1,6 @@
 import json
 from fractions import Fraction
+from pathlib import Path
 import unittest
 
 from model.benchmarks import build_benchmarks
@@ -10,6 +11,10 @@ def rational(value):
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_checked_in_benchmarks_match_the_generator(self):
+        path = Path(__file__).resolve().parents[1] / "benchmarks.json"
+        self.assertEqual(json.loads(path.read_text()), build_benchmarks())
+
     def cases(self):
         return {case["name"]: case for case in build_benchmarks()["scenarios"]}
 

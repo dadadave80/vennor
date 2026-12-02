@@ -20,7 +20,7 @@
     "costPaid": "1 minus value received over value given; samePool legs against their own pool mid, routed legs against the USDC/WETH 0.05% mid; inferred legs are not costed"
   },
   "source": {
-    "study": "research/flow-coverage",
+    "study": "https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/flow-coverage",
     "chain": "Ethereum mainnet",
     "chainId": 1,
     "venue": "Uniswap v3",

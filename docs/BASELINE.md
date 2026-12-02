@@ -1,6 +1,6 @@
 # Mandate reference reproduction
 
-On 28 November 2026 a separate clean checkout reproduced all four archived scenario records, including the per-vault amounts and call gas, and the historical source-tree digest. The [run manifest](../reproductions/mandate-478ece3/evidence/run.json) binds these results to the actual local import commit. The archive in the supplied handoff remains the complete historical source package.
+On 28 November 2026 a separate clean checkout reproduced all four archived scenario records, including the per-vault amounts and call gas, and the historical source-tree digest. The [run manifest](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/reproductions/mandate-478ece3/evidence/run.json) binds these results to the actual local import commit. The archive in the supplied handoff remains the complete historical source package.
 
 | Identity | Value |
 | --- | --- |
@@ -14,7 +14,7 @@ The new repository starts at the import commit and does not contain the original
 
 ## Reproduce the run
 
-Clone this repository into a separate directory and check out the import revision. Install the versions in [DEPENDENCIES.md](../DEPENDENCIES.md), with the pinned Forge and a Python 3 executable named `python` on `PATH`. From that checkout run the following commands.
+Clone this repository into a separate directory and check out the import revision. Install the versions in [the dependency list at that revision](https://github.com/dadadave80/vennor/blob/478ece34ee1507a0a7e11215a131f2b6dc68a83b/DEPENDENCIES.md), with the pinned Forge and a Python 3 executable named `python` on `PATH`. From that checkout run the following commands.
 
 ```sh
 bash scripts/bootstrap.sh
@@ -28,6 +28,6 @@ bun run build
 
 The reproduction used Darwin arm64, Forge 1.10.1 (`7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378`), solc 0.8.26, Cancun, Python 3.11.18 and Bun 1.4.5. The Darwin arm64 Foundry release archive had SHA-256 `c9b7a341c64bc707d61b020f22370060640a904c6e84324881b3f9fb434b9f88`. The host default Forge was 1.10.0. The reproduction placed 1.10.1 first on PATH and checked all recursive upstream revisions.
 
-The final run started with the scenario files, source hashes, Forge/Python results, size output and manifest removed from the isolated checkout. All were regenerated. It passed 64 Solidity tests and 43 Python tests, including 77 shared crossing vectors and two Solidity fuzz properties at 512 runs each. The UI passed typecheck, six Bun tests and a production build. [Raw verification records](../reproductions/mandate-478ece3/evidence/) and [command outputs](../reproductions/mandate-478ece3/logs/) are stored separately from the archive's historical records.
+The final run started with the scenario files, source hashes, Forge/Python results, size output and manifest removed from the isolated checkout. All were regenerated. It passed 64 Solidity tests and 43 Python tests, including 77 shared crossing vectors and two Solidity fuzz properties at 512 runs each. The UI passed typecheck, six Bun tests and a production build. [Raw verification records](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/reproductions/mandate-478ece3/evidence) and [command outputs](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/reproductions/mandate-478ece3/logs) are stored separately from the archive's historical records.
 
 The archived UI browser receipt was reused by the historical assembler, which verifies its source hashes. The reproduced UI checks cover typechecking, unit tests and the production build. The historical suite has no stateful invariant entry point, no standalone settlement and no public deployment. The four matched scenarios used controlled assets, a controlled oracle and synthetic solver quotes.

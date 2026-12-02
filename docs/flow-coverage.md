@@ -28,14 +28,6 @@ It does not show:
 - **Uniswap v4.** This is Uniswap v3 history on Ethereum mainnet, used as a proxy for v4 pools. Other chains and periods were not measured. In this one month 506 of 657 legs sold WETH.
 - **Savings.** The study measures coverage and the cost managers paid. It does not measure what a resting order would have saved them.
 
-## Reproduce
+## Reproduce the archived study
 
-From the repository root, offline:
-
-```sh
-python3 -B research/flow-coverage/verify.py
-python3 -B -m unittest discover -s research/flow-coverage -p 'test_*.py' -v
-python3 -B research/flow-coverage/export_web.py --check
-```
-
-`research/flow-coverage/run.sh` rebuilds everything from public RPC endpoints, with no API keys. Method, data, outputs and the full list of limitations: [research/flow-coverage/README.md](../research/flow-coverage/README.md).
+Use a checkout of `be20f7828282b8d44e39c2177782644e1b205ffa` for the offline checks or the full rebuild from public RPC endpoints. The archived guide includes both commands, the underlying data and the scope of each check. [Method and reproduction](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/flow-coverage/README.md#reproduce)

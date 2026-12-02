@@ -1,4 +1,0 @@
-1ef0938dad8d927ceac8a728d19ebeface68955c  derived/legs.csv
-2b2785e5d60e9693121d5c1ce6d9d2f8c96b2c8e  derived/rebalances.csv
-cc779e356ff3140a310c3d4a252edee9aeea8550  derived/summary.json
-d3f028e2f50d293e80ff56c1651c32fa61568443  derived/tables.txt

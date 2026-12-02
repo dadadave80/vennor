@@ -5,7 +5,6 @@ from datetime import datetime
 from fractions import Fraction
 import re
 
-from model.dataset import artifact_valid, uint_valid
 from model.reference import MAX_UINT256, WAD
 
 
@@ -25,6 +24,21 @@ def _require(ok, message):
 
 def _text(s):
     return isinstance(s, str) and bool(s.strip())
+
+
+def uint_valid(value):
+    return (
+        isinstance(value, str) and len(value) <= 78
+        and re.fullmatch(r"0|[1-9][0-9]*", value) is not None and int(value) <= MAX_UINT256
+    )
+
+
+def artifact_valid(value):
+    return (
+        isinstance(value, dict) and set(value) == {"pathOrUri", "sha256"}
+        and _text(value["pathOrUri"]) and isinstance(value["sha256"], str)
+        and re.fullmatch(r"[a-fA-F0-9]{64}", value["sha256"]) is not None
+    )
 
 
 def _enum(value, allowed):

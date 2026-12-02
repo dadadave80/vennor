@@ -15,5 +15,5 @@ if [ -x tooling/bun ]; then
 elif command -v bun >/dev/null 2>&1; then
   bun --version
 else
-  printf '%s\n' 'Install Bun 1.4.5 on PATH for the study SDK validators and web demo. See DEPENDENCIES.md.'
+  printf '%s\n' 'Install Bun 1.4.5 on PATH for the SDK, agents, and web app. See DEPENDENCIES.md.'
 fi

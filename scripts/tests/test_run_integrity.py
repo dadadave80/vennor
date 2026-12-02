@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from assemble_evidence import (
     FLOW, SCENARIOS, bench_groups, command_outputs, optimizer_settings, qualified_tests, read_json, source_pair,
-    scenario,
+    reference_model_gate, scenario,
 )
 
 # Written by `testBenchmarkFlowThenSettle()` with VENNOR_RUN_ID=cand-task10 on the final contracts.
@@ -17,6 +17,19 @@ FLOW_FIXTURE = Path(__file__).resolve().parent / "fixtures/flow-then-settle.json
 
 
 class RunIntegrityTests(unittest.TestCase):
+    def test_only_archived_source_with_its_study_receipt_reports_the_study_gate(self):
+        files = {"model/study.py": "ab" * 32}
+        study = {
+            "id": "study-check", "argv": ["python3", "-m", "model.study", "--check"],
+            "outputs": {"study-check.txt": "cd" * 32},
+        }
+        self.assertEqual(reference_model_gate({}, [])["test"], "python-tests, integrity-tests")
+        self.assertEqual(reference_model_gate(files, [study])["test"], "study-check, integrity-tests")
+        for source, commands in (({}, [study]), (files, []), (files, [{**study, "outputs": {}}]),
+                                 (files, [{**study, "argv": ["python3", "--version"]}])):
+            with self.subTest(source=source, commands=commands), self.assertRaises(ValueError):
+                reference_model_gate(source, commands)
+
     def test_duplicate_qualified_identity_is_rejected_but_different_suites_can_share_names(self):
         with tempfile.TemporaryDirectory() as folder:
             f = Path(folder) / "forge.json"

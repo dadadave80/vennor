@@ -22,22 +22,19 @@ class RunnerTests(unittest.TestCase):
             "evidence/runs/old/run.json",
             "web/public/evidence.json",
             "reports/Vennor_Review.html",
-            "research/results/study.json",
         ]:
             self.assertFalse(source_input(name), name)
         for name in [
             "test/Benchmark.t.sol",
             "sdk/src/receipt.ts",
             "scripts/verify.sh",
-            "research/data/decisions.json",
             "bun.lock",
             "foundry.lock",
             ".gitmodules",
             "model/fixtures.json",
-            "research/study-config.json",
             "evidence/sdk-parity.json",
-            "research/results/controls.json",
-            "research/results/summary.json",
+            "model/benchmarks.json",
+            "model/native_history.json",
         ]:
             self.assertTrue(source_input(name), name)
 

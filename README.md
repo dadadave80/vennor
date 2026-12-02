@@ -37,14 +37,14 @@ A liquidity operator can run one of two vaults in a shared v4 pool. When the cur
 
 [Follow a rebalance](https://usevennor.vercel.app/replay/flow) through four roles or use [presentation mode](https://usevennor.vercel.app/replay/flow/present) for the submission. [Connect a wallet](https://usevennor.vercel.app/workspace) to inspect the funded pair and use the controls for your role on Unichain Sepolia. [Compare peer crossing](https://usevennor.vercel.app/replay) to see each vault’s charge with crossing on or off. The [private quote review](https://usevennor.vercel.app/review) evaluates a full-size WETH/USDC quote against both parties’ stated alternatives. To check whether two vaults had overlapping requests in the first place, [compare their anonymized histories](https://usevennor.vercel.app/review#overlap). Both operator tools run locally in the browser.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-flow-release/release.md) · [Economic study](research/results/report.md)
+**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-flow-release/release.md) · [Economic study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
 | What can I see in 90 seconds or three minutes? | [Timed demo and replay commands](docs/demo-script.md) |
 | Can a treasury buy the inventory a vault needs to sell? | [Try the operator pilot](web/README.md#operator-pilot) · [Reconciled local fill](evidence/buyback-rehearsal.json) |
 | What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
-| Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](research/operator-reviews/) |
+| Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/operator-reviews) |
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
 | What future work could a grant pay for? | [Grant proposal](docs/grant-proposal.md) · [Unsent peer-review invitations](docs/outreach-drafts.md) |
 
@@ -75,7 +75,7 @@ The flow route and the hook-referenced price come with these limits. Each is sta
 
 **Let each vault find the best available peer in its pool.** Today a vault’s peer is fixed at deployment. A future version could let solvers compare quotes from several eligible vaults in the same Uniswap v4 pool and settle two compatible requests atomically. Each vault would accept a match only if it improves on its own executable standalone quote after fees, gas and the cost of waiting. At its deadline, either vault could take a fresh standalone quote within its signed limits.
 
-To judge whether a wider search is worthwhile, replay the same real operator requests with fixed peers, best-available peers and fills split across multiple peers. Use only quotes available at each decision time. Count every request, including standalone fills, cancellations and expiries, and measure net savings per vault. Pursue multi-vault settlement only if split fills consistently deliver additional savings over choosing the best single peer. [Existing replay and per-vault comparisons](research/results/report.md)
+To judge whether a wider search is worthwhile, replay the same real operator requests with fixed peers, best-available peers and fills split across multiple peers. Use only quotes available at each decision time. Count every request, including standalone fills, cancellations and expiries, and measure net savings per vault. Pursue multi-vault settlement only if split fills consistently deliver additional savings over choosing the best single peer. [Existing replay and per-vault comparisons](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
 
 ## Start with the evidence
 
@@ -135,9 +135,9 @@ Wire amounts are canonical decimal strings. `humanPriceToAtomicWad` takes a posi
 
 The versioned decision, RFQ, lifecycle, evaluation, study and operator-review validators return field paths for rejected records. They validate record structure and relationships. Artifact provenance and signing authority need independent verification by the consuming application.
 
-### Reproduce the causal execution study
+### Replay the archived synthetic study
 
-Run `python3 -m model.study --check` to replay the frozen synthetic request tape, validate the study envelopes against the SDK and verify the published artifacts byte for byte. The report follows all eligible economic requests through matching, standalone execution, cancellation or cutoff. It includes the original no-match hour and a separate fixed-price diagnostic. [Economic report](research/results/report.md) · [Inputs and reproduction](model/README.md#causal-execution-study)
+Seven requests were eligible in the original hour. Five settled standalone, one was cancelled and one remained open. A separate fixed-price diagnostic matched two. To check the reports byte for byte, use a checkout of `be20f7828282b8d44e39c2177782644e1b205ffa` and follow the commands in its model guide. [Economic report](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md) · [Archived model guide](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/model/README.md#causal-execution-study)
 
 ### Exercise stateful vault histories
 
