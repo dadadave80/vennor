@@ -1,10 +1,15 @@
 import json
+from pathlib import Path
 import unittest
 
 from model.fixtures import build_fixtures
 
 
 class FixtureTests(unittest.TestCase):
+    def test_checked_in_crossing_vectors_match_the_generator(self):
+        path = Path(__file__).resolve().parents[1] / "fixtures.json"
+        self.assertEqual(json.loads(path.read_text()), build_fixtures())
+
     def test_full_match_fixture_has_literal_cross_language_result(self):
         cases = {case["name"]: case for case in build_fixtures()["cases"]}
         self.assertIn("weth_usdc_full", cases)

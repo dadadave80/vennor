@@ -33,9 +33,3 @@
 /evidence/*
 !/evidence/index-rehearsal.json
 !/evidence/buyback-rehearsal.json
-!/research
-/research/*
-!/research/results
-/research/results/*
-!/research/results/controls.json
-!/research/results/summary.json

@@ -1,4 +1,0 @@
-Evidence: 64 Solidity tests, 43 Python tests; source e1ebdf71a100
-Review exported: /private/tmp/vennor-baseline.TUFbToba/source/reports/Mandate_Review.html (106,955 bytes; 4 scenarios; 64 Solidity outcomes)
-/private/tmp/vennor-baseline.TUFbToba/source/reports/Mandate_Execution_Report.md
-Verification completed; evidence/run.json is the generated manifest.

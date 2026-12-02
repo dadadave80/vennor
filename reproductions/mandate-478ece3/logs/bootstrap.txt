@@ -1,6 +1,0 @@
-HEAD is now at d153b048 Merge pull request #989 from Uniswap/dgilman/add-trusted-publishing
-forge Version: 1.10.1
-Commit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378
-Build Timestamp: 2026-11-26T19:03:37.081103000Z (1795719817)
-Build Profile: build
-1.4.5

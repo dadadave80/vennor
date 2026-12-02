@@ -3,8 +3,8 @@ import Link from "next/link";
 import { FlowCoverage } from "@/components/flow-coverage";
 import { buildReplay } from "@/lib/replay";
 import evidence from "../public/evidence.json";
-import controls from "../../research/results/controls.json";
-import study from "../../research/results/summary.json";
+import study from "./recordings/request-hour/recording.json";
+import controls from "./recordings/solver-charge/recording.json";
 import styles from "./cover.module.css";
 
 const title = "Vennor · Independent strategies. Coordinated liquidity.";
@@ -31,7 +31,7 @@ function signedUsdc({ numerator, denominator }: { numerator: string; denominator
 
 export default function Page() {
   const flow = buildReplay(evidence)?.flow;
-  const chargeCase = controls.synthetic.scenarios.find(({ name }) => name === "asymmetric_solver_charge");
+  const chargeCase = controls.scenarios.find(({ name }) => name === "asymmetric_solver_charge");
   const outcome = chargeCase?.runs.find(({ order }) => order[0] === 0 && order[1] === 1);
   return (
     <main>

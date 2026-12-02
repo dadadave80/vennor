@@ -63,6 +63,11 @@ def inputs(baseline="single-rfq"):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_entitlement_amounts_use_canonical_uint256_strings(self):
+        for value in (True, 1, "01", "-1", "1.0", str(2**256)):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                total_entitlement({"token0": value, "token1": "0"}, atoms(0, 0), atoms(0, 0))
+
     def test_positive_total_does_not_hide_a_losing_eligible_vault(self):
         gains = []
         for delta in [19, -15]:

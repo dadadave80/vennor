@@ -1,4 +1,4 @@
-import summary from "../../../../research/results/summary.json";
+import summary from "./recording.json";
 
 export const dynamic = "force-static";
 

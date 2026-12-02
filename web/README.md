@@ -2,6 +2,8 @@
 
 The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Evidence console** opens the underlying records at `/evidence`. **Quote review** compares private operator inputs in the browser. **Vault workspace** verifies the configured contracts through a connected Ethereum wallet for LP, curator, trader and solver operations. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
 
+The landing page and its JSON downloads use the same two bundled recordings in `app/recordings/request-hour/` and `app/recordings/solver-charge/`. Their figures come from the [archived study results](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/results). The public flow-coverage export links to the original study in its `source.study` field.
+
 ## Public deployment
 
 [Vennor](https://usevennor.vercel.app) serves the recorded evidence and operator scenarios without a wallet. The workspace defaults to the December flow pair on Unichain Sepolia (chain 1301). Anyone can inspect both vaults and the trading gate without connecting. The observer and wallet independently verify the [workspace manifest](../deployments/1301/flow-workspace.json), including its deployment anchor, runtime hashes, pool and signing domain. Public observer data comes from one canonical block. On RPC failure the page offers the recorded replay. The test currencies VDB and VDA carry no fiat valuation.

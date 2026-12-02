@@ -193,13 +193,5 @@ functional group was implemented, then the complete Python suite run green.
 The finite examples and random properties are evidence of tested behavior,
 not a formal proof or an independent security audit.
 
-## Causal execution study
-
-Run these commands at the repository root with Python 3 and the installed Bun workspace dependencies.
-
-```sh
-python3 -m model.study --check
-python3 -m unittest discover -s model/tests
-```
-
-The first command reruns the frozen study and its cost, spread and wait sensitivities, validates the output against the SDK, and compares every artifact byte for byte. Run it without `--check` to regenerate the published files. Read [the economic report](../research/results/report.md) for population coverage, individual vault outcomes and control measurements. [The configuration](../research/study-config.json) and [source manifest](../research/data/manifest.json) identify the assumptions and input bytes. The synthetic event clock doubles as the deterministic study timestamp.
+The model tests also regenerate the crossing vectors, native vault history and
+synthetic benchmarks in memory and compare them with the checked-in JSON.

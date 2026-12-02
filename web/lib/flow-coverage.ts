@@ -1,5 +1,3 @@
-// Reads web/public/flow-coverage.json, exported by research/flow-coverage/export_web.py.
-
 interface Cost {
   legs: number;
   legUsd: number;
