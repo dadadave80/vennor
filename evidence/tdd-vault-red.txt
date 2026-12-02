@@ -1,5 +1,0 @@
-Command: tooling/forge test --match-path test/StrategyVault.t.sol --match-test test_initialDeposit -vv
-Solc 0.8.26: compile successful.
-Observed before deposit behavior was implemented:
-[FAIL: assertion failed: 0 != 1000000000000000000] test_initialDepositMintsFixedSharesAndTransfersBothAssets()
-Suite result: FAILED. 0 passed; 1 failed.
