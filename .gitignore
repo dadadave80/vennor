@@ -25,6 +25,4 @@ __pycache__/
 /.forge-snapshots/
 .vercel
 
-/evidence/runs/*/review.html
-/reports/Vennor_Review.html
-/reports/Vennor_Execution_Report.md
+/evidence/runs/

@@ -21,6 +21,8 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
+ARCHIVED_EVIDENCE_REVISION = "3624341424e6be21f282b48049d54088f8617171"
+LEGACY_MANIFEST_SHA256 = "54cd3130af3c5a722064e9701632a6fd2fa62faf1cae421cfcf6fe47b1b6ad76"
 WAD = 10**18
 FLOW = "flow-then-settle"
 SINGLE = {"standalone", FLOW}
@@ -169,8 +171,12 @@ class Report:
         # JavaScript, an external URL, or a path traversing out of the source tree.
         if path.is_absolute() or ".." in path.parts or ":" in source or "\\" in source:
             return esc(label if label is not None else source)
-        relative = os.path.relpath(ROOT / str(path), self.output.parent).replace(os.sep, "/")
-        return f'<a href="{esc(quote(relative, safe="/."))}">{esc(label if label is not None else source)}</a>'
+        file = ROOT / path
+        if self.receipt_hash == LEGACY_MANIFEST_SHA256 and source.startswith("evidence/") and not file.is_file():
+            href = f"https://github.com/dadadave80/vennor/blob/{ARCHIVED_EVIDENCE_REVISION}/{quote(source)}"
+        else:
+            href = quote(os.path.relpath(file, self.output.parent).replace(os.sep, "/"), safe="/.")
+        return f'<a href="{esc(href)}">{esc(label if label is not None else source)}</a>'
 
     def local_link(self, file:Path, label:str)->str:
         path=os.path.relpath(file,self.output.parent).replace(os.sep,"/")
@@ -570,7 +576,7 @@ def main() -> None:
     parser.add_argument(
         "--input", "--manifest", dest="manifest", type=Path, default=ROOT / "evidence/run.json"
     )
-    parser.add_argument("--output", type=Path, default=ROOT / "reports/Vennor_Review.html")
+    parser.add_argument("--output", type=Path, default=ROOT / "out/reports/Vennor_Review.html")
     parser.add_argument("--app-output", type=Path)
     args = parser.parse_args()
     raw, data = load_manifest(args.manifest)

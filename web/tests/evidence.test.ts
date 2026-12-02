@@ -148,79 +148,60 @@ test("bound v2 cases retain the standalone leg and reject a scenario copied from
   expect(() => parseEvidence(raw)).toThrow("identity");
 });
 
-const runs = new URL("../../evidence/runs/", import.meta.url);
+const published = Bun.file(new URL("../public/evidence.json", import.meta.url));
 
-test("every published run still parses", async () => {
-  const files = [...new Bun.Glob("*/run.json").scanSync(runs.pathname)].sort();
-  expect(files.length).toBeGreaterThan(0);
-  for (const file of files) {
-    const bytes = await Bun.file(new URL(file, runs)).arrayBuffer();
-    const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
-    const e = parseEvidence(JSON.parse(new TextDecoder().decode(bytes)), hash);
-    expect(e.scenarios.map((s) => s.id)).toContain("standalone");
-  }
+test("the published recording parses, including the standalone scenario in the pre-flow format", async () => {
+  const bytes = await published.arrayBuffer();
+  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+  const raw = JSON.parse(new TextDecoder().decode(bytes));
+  expect(parseEvidence(raw, hash).scenarios.map(s => s.id)).toContain("flow-then-settle");
+  raw.scenarios = raw.scenarios.filter((s: { id: string }) => s.id !== "flow-then-settle");
+  expect(parseEvidence(raw).scenarios.map(s => s.id)).toContain("standalone");
 });
 
-// Unit-test input: a published five-scenario run plus a synthetic flow scenario built from its
-// standalone leg. It is not a recorded execution.
-const flowSell = 400000000000000000n;
-async function withFlowScenario() {
-  const raw = await Bun.file(new URL("vennor-solar-release/run.json", runs)).json();
-  const standalone = raw.scenarios.find((s: { id: string }) => s.id === "standalone");
-  const sold = BigInt(standalone.soldA) - flowSell;
-  raw.scenarios.push({
-    ...structuredClone(standalone),
-    id: "flow-then-settle",
-    label: "Unit-test flow scenario",
-    soldA: String(sold),
-    residualSellA: String(sold - BigInt(standalone.matchedSellA)),
-    flowSellA: String(flowSell),
-    flowBuyA: "800000000",
-    flowLossAQuote: "0",
-    flowId: "0x" + "1".repeat(64),
-    flowIntentDigest: "0x" + "2".repeat(64),
-  });
-  return raw;
-}
-
-test("a six-scenario run with a flow scenario parses", async () => {
-  const e = parseEvidence(await withFlowScenario());
+test("a six-scenario run preserves the recorded amounts and distinct flow identifiers", async () => {
+  const raw = await published.json();
+  raw.scenarios[5].flowIntentDigest = "0x" + "2".repeat(64);
+  const e = parseEvidence(raw);
   expect(e.scenarios).toHaveLength(6);
   const flow = e.scenarios.find((s) => s.id === "flow-then-settle")!;
   expect(flow.executionMode).toBe("single");
   expect(flow.fills).toHaveLength(1);
-  expect(flow.fills![0]).toMatchObject({ sold: "600000000000000000", flowSell: String(flowSell), flowBuy: "800000000" });
-  expect([flow.flowId, flow.flowIntentDigest]).toEqual(["0x" + "1".repeat(64), "0x" + "2".repeat(64)]);
+  expect(flow.fills![0]).toMatchObject({
+    sold: raw.scenarios[5].soldA,
+    flowSell: raw.scenarios[5].flowSellA,
+    flowBuy: raw.scenarios[5].flowBuyA,
+  });
+  expect([flow.flowId, flow.flowIntentDigest]).toEqual([raw.scenarios[5].flowId, raw.scenarios[5].flowIntentDigest]);
 });
 
 test("a flow scenario whose sold plus flowSell differs from the requested size is rejected", async () => {
-  const raw = await withFlowScenario();
-  raw.scenarios[5].flowSellA = String(flowSell + 1n);
+  const raw = await published.json();
+  raw.scenarios[5].flowSellA = String(BigInt(raw.scenarios[5].flowSellA) + 1n);
   expect(() => parseEvidence(raw)).toThrow("requested size");
-  const missing = await withFlowScenario();
+  const missing = await published.json();
   delete missing.scenarios[5].flowIntentDigest;
   expect(() => parseEvidence(missing)).toThrow("flowIntentDigest");
 });
 
 test("a repeated scenario id is rejected", async () => {
-  const repeated = await withFlowScenario();
+  const repeated = await published.json();
   repeated.scenarios.push(structuredClone(repeated.scenarios[5]));
   expect(() => parseEvidence(repeated)).toThrow("Duplicate");
-  const renamed = await withFlowScenario();
+  const renamed = await published.json();
   renamed.scenarios[5].id = "standalone";
   expect(() => parseEvidence(renamed)).toThrow("Duplicate");
 });
 
 test("a flow scenario with two vaults is rejected", async () => {
-  const raw = await withFlowScenario();
+  const raw = await published.json();
   raw.scenarios[5].vaults.push(structuredClone(raw.scenarios[0].vaults[1]));
   expect(() => parseEvidence(raw)).toThrow("participants");
 });
 
-// Unit-test input: the synthetic flow scenario turned into a token1 sale. The producer's own
-// token1 fixture does not exist yet; this pins the parser's token1 branch on its own.
+// The recorded order sells token0. Exercise the token1 conversion with a matching quote amount.
 test("a token1 flow scenario checks sold plus flowSell against grossRequestedBase0 at the recorded price", async () => {
-  const raw = await withFlowScenario(), s = raw.scenarios[5];
+  const raw = await published.json(), s = raw.scenarios[5];
   const price = BigInt(s.priceWad), flow1 = 800000000n, sold1 = 1200000000n;
   Object.assign(s, {
     sellToken0A: false,
@@ -238,7 +219,7 @@ test("a token1 flow scenario checks sold plus flowSell against grossRequestedBas
 });
 
 test("the flow scenario has its own execution label; other single scenarios stay standalone", async () => {
-  const e = parseEvidence(await withFlowScenario());
+  const e = parseEvidence(await published.json());
   const label = (id: string) => executionLabel(e.scenarios.find((s) => s.id === id)!);
   expect(label("flow-then-settle")).toEqual({ mode: "Flow, then settlement", stage: "Flow fill, then settlement" });
   expect(label("standalone")).toEqual({ mode: "Standalone execution", stage: "Standalone fill" });

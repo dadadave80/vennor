@@ -16,7 +16,7 @@ Vennor starts from the preserved Mandate reference. The original source archive,
 
 **What real data says.** In 30 days of Uniswap v3 history on Ethereum mainnet there were 975 rebalances by 115 managers; the 657 legs come from 109 of them. Within 60 minutes, at most 5.87% of leg USD in any of the three pools could net against another manager’s opposite leg. Public swaps in the same pool moved enough of the sold token to cover 32.2% to 99.9% of leg USD within 5 minutes. That coverage is an upper bound that ignores price limits. 330 of the 657 legs (42.7% of leg USD) are inferred from position changes. Placebo coverage is not merely similar: it is higher than measured coverage in 4 of the 12 pool and window cells. The study measures coverage and the cost managers paid. It does not measure savings. [Study, scope and limits](docs/flow-coverage.md)
 
-**Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The final [flow release](evidence/runs/vennor-flow-release/release.md) includes the public-fill and peer-crossing benchmarks.
+**Measured on the final contracts, with fixtures.** On a loopback Anvil fork of Unichain Sepolia, public swaps through the Universal Router filled a resting order in full at gas limits of 1,000,000, Forge’s default and the raw gas estimate of 176,156, each using 168,498 gas. Settling the remainder used 733,312 gas. The least gas at which the swap succeeds was 142,531 with one order resting and filled, against 129,317 for the same swap with no order. The largest contract, `VaultDeployer`, is 19,656 of the 24,576 permitted runtime bytes. [Figures and sources](docs/flow-route.md#measured-on-the-final-contracts) The final [flow release](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) includes the public-fill and peer-crossing benchmarks.
 
 **On Unichain Sepolia.** The hook-referenced flow pair is deployed. Each vault received 100 VDA and 100 VDB, and both were in Setup at the deployment snapshot. [Flow pair addresses and receipts](docs/TESTNET.md#flow-route-on-unichain-sepolia)
 
@@ -37,13 +37,13 @@ A liquidity operator can run one of two vaults in a shared v4 pool. When the cur
 
 [Follow a rebalance](https://usevennor.vercel.app/replay/flow) through four roles or use [presentation mode](https://usevennor.vercel.app/replay/flow/present) for the submission. [Connect a wallet](https://usevennor.vercel.app/workspace) to inspect the funded pair and use the controls for your role on Unichain Sepolia. [Compare peer crossing](https://usevennor.vercel.app/replay) to see each vault’s charge with crossing on or off. The [private quote review](https://usevennor.vercel.app/review) evaluates a full-size WETH/USDC quote against both parties’ stated alternatives. To check whether two vaults had overlapping requests in the first place, [compare their anonymized histories](https://usevennor.vercel.app/review#overlap). Both operator tools run locally in the browser.
 
-**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](evidence/runs/vennor-flow-release/release.md) · [Economic study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
+**Watch the trade-off.** In the controlled opposing-flow benchmark of run `vennor-flow-release` (source `cbed812`), crossing 0.8 WETH cut gross external inventory from 1.8 to 0.2 WETH-equivalent. It reduced the two vaults’ total charged cost by 9.60 fixture USDC and used 3,619 additional clearinghouse call-gas units. With same-direction flow, external inventory and both vault charges stayed the same, and matching added 68 call gas. In the separate synthetic request hour, none of seven eligible requests matched. [Benchmark](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Economic study](https://github.com/dadadave80/vennor/blob/be20f7828282b8d44e39c2177782644e1b205ffa/research/results/report.md)
 
 | Reviewer question | Open |
 | --- | --- |
 | What can I see in 90 seconds or three minutes? | [Timed demo and replay commands](docs/demo-script.md) |
 | Can a treasury buy the inventory a vault needs to sell? | [Try the operator pilot](web/README.md#operator-pilot) · [Reconciled local fill](evidence/buyback-rehearsal.json) |
-| What actually executed, where, and at which revision? | [Submission evidence and G1–G12](reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
+| What actually executed, where, and at which revision? | [Archived UHI11 submission evidence and G1–G12](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/reports/submission-evidence.md) · [Deployment receipts and replay](docs/DEPLOYMENT.md) |
 | Could a manager use this with their existing route and limits? | [Operator case and four questions](docs/operator-evaluation.md) · [Review status](https://github.com/dadadave80/vennor/tree/be20f7828282b8d44e39c2177782644e1b205ffa/research/operator-reviews) |
 | How does this differ from existing liquidity automation and matching? | [Competitive case](docs/competitive-case.md) |
 
@@ -78,13 +78,15 @@ To judge whether a wider search is worthwhile, replay the same real operator req
 
 ## Start with the evidence
 
+Foundry loads Solidity deployment and fork scripts from `script/`. The shell, Python and TypeScript tools under `scripts/` run the builds, rehearsals and evidence checks.
+
 Run `bash scripts/verify.sh`. Each invocation allocates a fresh directory under `evidence/runs/` and prints the path to its schema-2 manifest. Open the adjacent `review.html` offline or read `release.md`. The evidence console serves the same manifest bytes. The original schema-1 [local run](evidence/run.json) remains available as historical evidence.
 
 The Foundry project uses the official Uniswap v4 template at `1fbf955`. This repository keeps its Counter contract, position-manager utilities, deployment base script and dependency lock. Vennor’s factory tests use the template’s PoolManager fixture. To compare the two paths, run `forge test --match-contract '^(CounterTest|EasyPosmTest|FactoryTest)$'` after bootstrap. The operator script, `DeployVennor is BaseScript`, mines the hook address, broadcasts the atomic pair creation and checks the seeded vaults. [Scaffold and compiler pins](DEPENDENCIES.md) · [Deployment and replay](docs/DEPLOYMENT.md)
 
-The published flow release uses source revision `cbed812`. To review it offline, generate the portable report from its manifest. For a new CI run, download the `verification` artifact from GitHub Actions and open its `review.html`. [Execution report](evidence/runs/vennor-flow-release/release.md) · [Run manifest](evidence/runs/vennor-flow-release/run.json) · [Offline export command](docs/demo-script.md#replay-before-recording)
+The demo ships the published flow manifest from source revision `cbed812`. Its raw logs and original report are archived in Git. For a new CI run, download the `verification` artifact from GitHub Actions and open its `review.html`. [Execution report](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/evidence/runs/vennor-flow-release/release.md) · [Demo manifest](web/public/evidence.json) · [Offline export command](docs/demo-script.md#replay-before-recording)
 
-The run records four paired benchmarks and one standalone benchmark against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
+The run records four paired benchmarks, one standalone settlement and one public fill followed by settlement against canonical v4 core, controlled tokens, a controlled oracle and synthetic residual quotes. Each receipt identifies the producing test, fixture contracts, settlement events and reconciled token movements. Gas covers the clearinghouse call. Network fees and public transaction identities are unavailable for these in-process executions.
 
 ## Reproduce
 
@@ -164,7 +166,7 @@ Add `--reference hook --flow-check` and a scratch `--output` to deploy a hook-re
 
 The deployment script stages three helpers and their factory as four ordinary CREATE transactions. The factory address depends on the staging account’s nonce. Two separate ERC-20 approvals fund the later `createPair` call. Only that final call is atomic across both vaults. A reverted call leaves the earlier staging transactions and payer approvals on chain.
 
-The [size report](evidence/deployment-sizes.json) includes each contract’s constructor arguments. To regenerate it, run `python3 scripts/deployment_sizes.py` after building.
+After building, run `python3 scripts/deployment_sizes.py` to measure each contract’s runtime and initcode size, including its constructor arguments.
 
 To run only the independent model:
 

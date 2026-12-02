@@ -106,7 +106,7 @@ def release_note(data, raw, manifest, output):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", type=Path, default=ROOT / "evidence/run.json")
-    p.add_argument("--output", type=Path, default=ROOT / "reports/Vennor_Execution_Report.md")
+    p.add_argument("--output", type=Path, default=ROOT / "out/reports/Vennor_Execution_Report.md")
     args = p.parse_args()
     raw, data = load_manifest(args.manifest)
     write_atomic(args.output, release_note(data, raw, args.manifest, args.output).encode())

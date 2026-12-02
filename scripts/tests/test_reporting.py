@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from scripts.export_review import Report, validate, load_manifest
+from scripts.export_review import ARCHIVED_EVIDENCE_REVISION, Report, load_manifest
 from scripts.export_release_note import release_note
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,8 +18,23 @@ class ExportTests(unittest.TestCase):
         self.assertIn("Historical schema 1", Report(data, raw, path.with_suffix(".html"), path).render())
         self.assertIn("Historical schema 1", release_note(data, raw, path, path.with_suffix(".md")))
 
+    def test_legacy_report_links_to_archived_records_when_the_local_copy_is_absent(self):
+        manifest = ROOT / "evidence/run.json"
+        raw, data = load_manifest(manifest)
+        with TemporaryDirectory() as temp, patch("scripts.export_review.ROOT", Path(temp)):
+            record = data["artifacts"]["foundry"]
+            out = Path(temp) / "report.html"
+            report = Report(data, raw, out, manifest)
+            archive_url = f"https://github.com/dadadave80/vennor/blob/{ARCHIVED_EVIDENCE_REVISION}/{record}"
+            self.assertIn(f'href="{archive_url}"', report.render())
+            self.assertNotIn(archive_url, Report(data, raw + "\n", out, manifest).render())
+            local = Path(temp) / record
+            local.parent.mkdir(parents=True)
+            local.touch()
+            self.assertIn(f'href="{record}"', report.render())
+            self.assertNotIn(archive_url, report.render())
+
     def test_v2_public_projection_and_portable_download_preserve_verified_bytes(self):
-        from unittest.mock import patch
         from scripts.export_review import main as publish
         import re
         import sys
@@ -94,21 +111,23 @@ class ExportTests(unittest.TestCase):
                     load_manifest(manifest)
 
     def test_published_run_without_the_flow_scenario_is_recomputed_by_its_own_recorded_scripts(self):
-        import shutil
-
-        run = ROOT / "evidence/runs/vennor-solar-release"
-        raw, data = load_manifest(run / "run.json")
-        self.assertNotIn("flow-then-settle", {s["id"] for s in data["scenarios"]})
-        self.assertIn("Independent execution", Report(data, raw, run / "review.html", run / "run.json").render())
-        for edit, error in (
-            (lambda f: f.update({"scripts/assemble_evidence.py": "00" * 32}), "differs from the run's recorded source"),
-            (lambda f: f.update({"test/FlowBenchmark.t.sol": "00" * 32}), "must include the flow scenario"),
-        ):
-            with TemporaryDirectory() as temp:
-                copy = Path(temp) / run.name
-                shutil.copytree(run, copy)
-                before = json.loads((copy / "source-before.json").read_text())
+        fixture = "evidence/runs/vennor-solar-release"
+        archive = subprocess.check_output(["git", "archive", ARCHIVED_EVIDENCE_REVISION, fixture], cwd=ROOT)
+        with TemporaryDirectory() as temp:
+            subprocess.run(["tar", "-x", "-C", temp], input=archive, check=True)
+            run = Path(temp) / fixture
+            manifest = run / "run.json"
+            raw, data = load_manifest(manifest)
+            self.assertNotIn("flow-then-settle", {s["id"] for s in data["scenarios"]})
+            self.assertIn("Independent execution", Report(data, raw, run / "review.html", manifest).render())
+            source = run / "source-before.json"
+            original = source.read_text()
+            for edit, error in (
+                (lambda f: f.update({"scripts/assemble_evidence.py": "00" * 32}), "differs from the run's recorded source"),
+                (lambda f: f.update({"test/FlowBenchmark.t.sol": "00" * 32}), "must include the flow scenario"),
+            ):
+                before = json.loads(original)
                 edit(before["files"])
-                (copy / "source-before.json").write_text(json.dumps(before))
+                source.write_text(json.dumps(before))
                 with self.assertRaisesRegex(ValueError, error):
-                    load_manifest(copy / "run.json")
+                    load_manifest(manifest)

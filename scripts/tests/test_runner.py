@@ -21,7 +21,7 @@ class RunnerTests(unittest.TestCase):
         for name in [
             "evidence/runs/old/run.json",
             "web/public/evidence.json",
-            "reports/Vennor_Review.html",
+            "out/reports/Vennor_Review.html",
         ]:
             self.assertFalse(source_input(name), name)
         for name in [

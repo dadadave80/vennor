@@ -21,6 +21,8 @@ Current builds, deployments and CI use Solar 0.3.1 targeting Cancun. Install the
 
 The root Foundry project uses the official scaffold's three gitlinks, lockfile, remappings, Counter example, test utilities and deployment base script. Both v4-core import aliases resolve to the same checkout under Uniswap Hooks. The previous release's core pin (`d153b048`) and this scaffold pin have identical Solidity sources and nested dependency pins. Vennor uses the pinned Solar compiler, optimizer and existing filesystem permissions for evidence. The default profile also permits the template snapshot directory. Vennor’s scripts and tests run with Foundry FFI disabled. [Uniswap template revision](https://github.com/Uniswap/v4-template/tree/1fbf95547791f0821a170b88c750cb2e04e6818b)
 
+The release uses 1,500 optimizer runs. In the sampled Solar builds at `63afa74`, this saved 2,164 call gas on a crossed settlement and 993 on a standalone settlement compared with 200 runs. [Optimizer measurements](https://github.com/dadadave80/vennor/blob/3624341424e6be21f282b48049d54088f8617171/reports/optimizer-runs.md)
+
 The SDK pins viem for its bigint-aware ABI codec, EIP-712 hashing and typed RPC reads. Its output is checked against Foundry-generated Vennor vectors. The root Bun lockfile fixes the transitive dependency versions for both SDK and web.
 
 Foundry Linux amd64 archive SHA-256: `577ba5548f74748c7e75bd324a98084b8812b1a34001b5c9527c832975ad06bc`.
