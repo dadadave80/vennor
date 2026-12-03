@@ -1,214 +1,138 @@
 .cover {
-  --gutter: clamp(24px, 4.7vw, 82px);
-  --cover-ink: light-dark(#161d37, #edf2ff);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: max(650px, 100svh);
-  color: var(--cover-ink);
-  line-height: 1.45;
-  background:
-    radial-gradient(ellipse at 77% 52%, light-dark(transparent, #253550), transparent 56%),
-    linear-gradient(105deg, light-dark(#d0d9e9, #101728) 10%, light-dark(#cfd8e9, #131d31) 52%, light-dark(#c6cfe1, #1b273d));
+  --gutter: clamp(20px, 5vw, 84px);
+  padding: 0 var(--gutter);
+  color: var(--ink);
+  background: var(--brand-paper);
 }
 
 .mast {
-  position: absolute;
-  inset-inline: var(--gutter);
+  max-width: 1450px;
+  margin: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  top: 29px;
-  font-size: 15px;
-  font-weight: 470;
-  letter-spacing: -.02em;
+  gap: clamp(12px, 2vw, 32px);
+  padding-block: 20px;
+  border-bottom: 1px solid light-dark(#a7b3c9, var(--line));
 }
 
-.imprint {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.imprint { font-weight: 560; }
-.imprint::before, .wordmark {
+.imprint { margin-inline-end: auto; }
+.wordmark {
   display: block;
-  background-color: var(--cover-ink);
+  width: clamp(98px, 10vw, 150px);
+  font-size: 0;
+  aspect-ratio: 472 / 110;
+  background: currentColor;
+  mask: url('/brand/vennor-wordmark.svg') center / contain no-repeat;
 }
-.imprint::before { content: ""; width: 28px; height: 28px; mask: url('/brand/vennor-mark.svg') center / contain no-repeat; }
-.wordmark { width: 100%; aspect-ratio: 472 / 110; mask: url('/brand/vennor-wordmark.svg') center / contain no-repeat; }
-@media (forced-colors: active) {
-  .imprint::before, .wordmark { forced-color-adjust: none; background-color: CanvasText; }
-}
-.navigation { display: flex; gap: clamp(12px, 2.4vw, 40px); }
-.navigation a { display: inline-flex; align-items: center; min-height: 44px; }
-.navigation a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.navigation a:focus-visible { outline-color: var(--cover-ink); }
-.navigation { align-items: center; }
-.navigation .openApp { gap: 9px; border: 1px solid currentColor; padding-inline: 17px; border-radius: 24px; font-weight: 590; }
-.navigation .openApp:hover { color: light-dark(#f1f3fa, #101728); background: var(--cover-ink); border-color: var(--cover-ink); text-decoration: none; }
+.navigation { display: flex; align-items: center; gap: clamp(12px, 2vw, 32px); }
+.navigation a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.navigation a:hover, .receiptLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.navigation .openApp { gap: 9px; border: 1px solid var(--line); padding-inline: 17px; border-radius: 24px; font-weight: 590; }
 .navigation .compact { display: none; }
 
-.art { position: absolute; inset: 0; z-index: -1; }
-
-.sculpture, .art::before {
-  position: absolute;
-  height: auto;
-  right: 0;
-  top: 50%;
-  width: min(74vw, 117svh, 1380px);
-  transform: translateY(-50%);
+.hero {
+  display: grid;
+  grid-template: "pitch instrument" auto "receipt instrument" auto / minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 26px clamp(36px, 7vw, 112px);
+  max-width: 1360px;
+  margin: auto;
+  padding-block: clamp(52px, 8vw, 118px);
 }
-.art::before {
-  content: "";
-  aspect-ratio: 3 / 2;
-  background: radial-gradient(ellipse 27% 4% at 78% 95%, light-dark(transparent, #070d1a), transparent 90%);
+.pitch { grid-area: pitch; align-self: end; }
+.pitch h1 {
+  max-width: 10ch;
+  font-size: clamp(52px, 6.25vw, 100px);
+  font-weight: 480;
+  letter-spacing: -.075em;
+  line-height: .97;
+  text-wrap: balance;
 }
-.sculpture {
-  /* In light mode the paper backdrop is part of the photograph. In dark mode only the metal is lit. */
-  mask-image: linear-gradient(90deg, transparent, black 20%), linear-gradient(transparent, black 2%, black 96%, transparent),
-    url('/brand/sculpture-mask.svg'), linear-gradient(light-dark(black, transparent) 0 0);
-  mask-composite: intersect, intersect, add;
-  mask-size: 100% 100%;
-}
-
-.signature {
-  position: absolute;
-  left: var(--gutter);
-  top: 47.5%;
-  transform: translateY(-50%);
-  width: 44.5%;
-}
-
-.signature h1 {
-  max-width: 780px;
-  padding-bottom: clamp(20px, 3.4vh, 44px);
-}
-
-.tagline {
-  font-weight: 430;
-  font-size: clamp(30px, 3.2vw, 57px);
-  letter-spacing: -.055em;
-  line-height: 1.08;
-}
-
-.pitchLine {
-  max-width: 34ch;
-  margin-top: clamp(14px, 2vh, 22px);
-  font-size: clamp(16px, 1.2vw, 19px);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
+.pitch p { max-width: 38ch; margin-top: 24px; font-size: clamp(17px, 1.4vw, 22px); line-height: 1.5; text-wrap: pretty; }
 .cta {
+  grid-area: receipt;
+  align-self: start;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 22px;
-  margin-top: clamp(24px, 4.4vh, 44px);
-  min-height: 49px;
-  padding: 11px 20px 11px 23px;
-  border-radius: 30px;
-  background: var(--cover-ink);
-  color: light-dark(#f0f3fa, #101728);
+  min-height: 46px;
+  border-radius: 24px;
+  padding: 10px 20px;
+  background: var(--ink);
+  color: var(--background);
   font-size: 15px;
-  font-weight: 550;
-  letter-spacing: -.015em;
+  font-weight: 570;
 }
+.cta:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.cta span { font-size: 20px; line-height: 1; transition: transform .2s; }
-.cta:hover span { transform: translateX(3px); }
-.cta:focus-visible { outline: 3px solid var(--cover-ink); outline-offset: 4px; }
-
-.storyLink {
-  position: absolute;
-  inset-inline-end: var(--gutter);
-  bottom: 31px;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 510;
+.comparison {
+  grid-area: instrument;
+  --public-fill: #a8bbff;
+  --solver-fill: #f9a07e;
+  min-width: 0;
+  background: #17213a;
+  color: #edf2ff;
+  border-radius: 14px;
+  padding: clamp(20px, 2.6vw, 42px);
+  font-variant-numeric: tabular-nums;
 }
-
-.storyLink span { font-size: 19px; }
-.storyLink:hover, .receiptLink:hover { text-decoration: underline; text-underline-offset: 4px; }
-.storyLink:focus-visible { outline-color: currentColor; }
-
-@media (min-aspect-ratio: 2/1) and (min-width: 761px) {
-  .signature { width: 42%; }
-  .sculpture, .art::before { right: 4%; }
-}
+.orderHead { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 20px; flex-wrap: wrap; }
+.orderHead h2 { color: inherit; font-size: clamp(25px, 2.4vw, 40px); letter-spacing: -.055em; font-weight: 520; }
+.orderHead > span { color: #c3cde1; font-size: 13px; }
+.split { position: relative; height: clamp(38px, 4.5vw, 70px); margin-top: 22px; background: var(--solver-fill); overflow: hidden; }
+.split > div { height: 100%; background: var(--public-fill); }
+.split::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #17213a calc(5% - 2px) 5%); }
+.flowAmounts, .proceeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.flowAmounts { margin-top: 8px; }
+.flowAmounts p { color: #c3cde1; font-size: 13px; }
+.flowAmounts i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--public-fill); }
+.flowAmounts p + p i { background: var(--solver-fill); }
+.flowAmounts strong { display: block; color: #edf2ff; font-size: 17px; font-weight: 560; }
+.sliderLabel { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 22px; font-size: 15px; }
+.fillSlider { display: block; width: 100%; height: 40px; margin: 0; accent-color: var(--public-fill); cursor: pointer; }
+.fillSlider:focus-visible, .assumptions summary:focus-visible { outline: 2px solid #d7e3ff; outline-offset: 3px; }
+.proceeds { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid #65748f; }
+.proceeds dt { color: #c3cde1; font-size: 14px; }
+.proceeds dd { margin: 3px 0 0; line-height: 1.1; font-size: clamp(23px, 2.5vw, 42px); letter-spacing: -.05em; }
+.proceeds small { display: inline-block; font-size: 12px; letter-spacing: 0; }
+.difference { margin-top: 14px; color: #c3cde1; font-size: 15px; }
+.difference strong { color: var(--public-fill); }
+.difference[data-loss="true"] strong { color: var(--solver-fill); }
+.assumptions { margin-top: 6px; font-size: 13px; color: #c3cde1; }
+.assumptions summary { width: fit-content; padding-block: 10px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.assumptions p { max-width: 60ch; }
+.calculation { margin-top: 8px; color: #edf2ff; }
 
 @media (max-width: 980px) {
-  .context { display: none; }
   .navigation .full { display: none; }
   .navigation .compact { display: inline; }
 }
-
-/* Phones get the same compact four-item nav as the inner pages; Live pair already opens the app. */
 @media (max-width: 760px) {
-  .navigation { flex: 1; justify-content: space-between; gap: 8px; min-width: 0; }
-  .navigation a { white-space: nowrap; }
+  .mast { flex-wrap: wrap; gap: 0 12px; padding-block: 10px 0; }
+  .navigation { order: 1; width: 100%; justify-content: space-between; gap: 6px; }
+  .navigation a { font-size: 14px; }
   .navigation .openApp { display: none; }
+  .hero { grid-template: "pitch" auto "instrument" auto "receipt" auto / minmax(0, 1fr); gap: 20px; padding-block: 28px 40px; max-width: 560px; }
+  .pitch h1 { max-width: 15ch; font-size: clamp(41px, 8vw, 62px); }
+  .pitch p { max-width: 45ch; font-size: 16px; margin-top: 12px; }
+  .comparison { padding: 18px; }
+  .orderHead { gap: 4px 10px; }
+  .split { height: 34px; margin-top: 16px; }
+  .sliderLabel { margin-top: 14px; }
 }
-
-/* Keep the four destinations and appearance control on one row; the wordmark sits immediately below. */
-@media (max-width: 399px) {
-  .imprint { display: none; }
+@media (max-width: 359px) {
+  .hero { gap: 14px; padding-block-start: 20px; }
+  .pitch h1 { font-size: 36px; }
+  .pitch p { margin-top: 8px; font-size: 15px; }
+  .comparison { padding: 14px; }
+  .flowAmounts p, .orderHead > span { font-size: 12px; }
 }
-
-@media (max-width: 760px), (max-width: 950px) and (max-aspect-ratio: 1/1) {
-  .cover { --gutter: 24px; min-height: max(730px, 100svh); }
-  .mast { top: 8px; gap: 8px; font-size: 13px; }
-  .imprint { gap: 9px; }
-  .imprint::before { width: 22px; height: 22px; }
-  .signature { display: contents; }
-  .signature h1 {
-    position: absolute;
-    top: clamp(62px, 8.5svh, 94px);
-    left: var(--gutter);
-    width: calc(100% - 2 * var(--gutter));
-    max-width: 540px;
-    padding: 0;
-  }
-  .pitch { position: absolute; bottom: 77px; left: var(--gutter); right: var(--gutter); }
-  .tagline { font-size: clamp(25px, 5.6vw, 35px); letter-spacing: -.048em; line-height: 1.09; }
-  .pitchLine { max-width: 40ch; margin-top: 8px; font-size: 15px; }
-  .cta { margin-top: 15px; min-height: 44px; padding: 8px 17px; gap: 14px; font-size: 14px; }
-  .art { inset: clamp(142px, 91px + 21vw, 230px) 0 300px; container-type: size; }
-  .sculpture, .art::before { width: min(142cqw, 150cqh); left: 50%; right: auto; transform: translate(-65%, -50%); }
-  .storyLink { bottom: 10px; }
-}
-
-@media (max-width: 369px) {
-  .cover { --gutter: 18px; min-height: max(670px, 100svh); }
-  .mast { inset-inline: 12px; gap: 5px; }
-  .navigation { gap: 4px; }
-  .tagline { font-size: 24px; }
-}
-
-@media (min-width: 500px) and (max-width: 950px) and (max-aspect-ratio: 1/1) {
-  .cover { --gutter: 38px; }
-  .mast { top: 24px; }
-  .signature h1 { width: 65%; max-width: 550px; }
-  .art { inset: 22% 0 320px; }
-  .sculpture, .art::before { left: auto; right: 0; transform: translateY(-50%); }
-  .pitch { bottom: 82px; }
-  .storyLink { bottom: 20px; }
-  .tagline { font-size: 36px; }
-}
-
-@media (max-width: 760px) and (max-height: 740px) and (max-aspect-ratio: 1/1) {
-  .cover { min-height: max(540px, 100svh); }
-  .pitch { bottom: 62px; }
-  .art { bottom: 275px; }
-  .cta { margin-top: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cta span { transition: none; }
+@media (forced-colors: active) {
+  .wordmark { forced-color-adjust: none; background-color: CanvasText; }
+  .comparison { border: 1px solid CanvasText; }
+  .split { border: 1px solid CanvasText; }
+  .split > div { background: Highlight; forced-color-adjust: none; }
 }
 
 .story {

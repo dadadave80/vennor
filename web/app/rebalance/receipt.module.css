@@ -1,0 +1,17 @@
+.page { max-width: 1150px; margin: auto; padding: clamp(36px,6vw,88px) clamp(20px,4vw,58px); min-height: 65svh; }
+.network { font-size: .9rem; font-weight: 620; color: var(--muted); }
+.page h1 { font: 400 clamp(48px,7vw,96px)/1.02 Georgia,serif; letter-spacing: -.055em; margin: 16px 0 22px; }
+.intro { max-width: 55ch; font-size: clamp(17px,2vw,24px); line-height: 1.45; }
+.legs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(15px,3vw,42px); padding: 0; margin: 42px 0 24px; list-style: none; }
+.legs li { border-top: 4px solid var(--ink); padding-top: 12px; }
+.legs li:nth-child(2) { border-color: var(--cobalt); }
+.legs li:nth-child(3) { border-color: var(--orange); }
+.legs h2 { font-size: clamp(20px,2vw,28px); letter-spacing: -.04em; }
+.legs p { margin: 8px 0; }
+.page a { color: var(--cobalt); text-decoration: underline; text-underline-offset: .18em; }
+.legs a { display: block; width: fit-content; margin-block: 8px; }
+.detail { margin: 26px 0; overflow-wrap: anywhere; }
+.detail summary { width: fit-content; font-weight: 600; cursor: pointer; }
+.detail p { margin: 8px 0; }
+.links { display: flex; flex-wrap: wrap; gap: 14px 30px; border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
+@media(max-width:680px) { .legs { grid-template-columns: 1fr; } }

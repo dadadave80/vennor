@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const noStore = { "cache-control": "no-store" };
 const ttlMs = 30_000;
-type Activity = PairActivity & { decimals: readonly [number, number]; publicNetwork: boolean };
+type Activity = PairActivity & { hook: Address; decimals: readonly [number, number]; publicNetwork: boolean };
 let cached: { at: number; value: Activity } | undefined;
 let inflight: Promise<Activity> | undefined;
 
@@ -16,7 +16,7 @@ async function readActivity(): Promise<Activity> {
   const { hook, clearinghouse, vaults, decimals } = config.manifest;
   const contracts = { hook, clearinghouse, vaults: vaults.map((v) => v.vault) };
   const activity = await pairActivity(contracts, readClient(config), config.publicNetwork);
-  return { ...activity, decimals: [decimals[0], decimals[1]], publicNetwork: config.publicNetwork };
+  return { ...activity, hook, decimals: [decimals[0], decimals[1]], publicNetwork: config.publicNetwork };
 }
 
 /** Trading-pair activity, optionally narrowed to one of its vaults (?vault=). Any other address is refused. */

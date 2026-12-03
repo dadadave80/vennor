@@ -4,7 +4,7 @@
 
 Two liquidity managers can choose different ranges in the same Uniswap v4 pool. When one needs to sell an asset to rebalance, a trader using the pool or the other manager’s vault may already want to buy it. Vennor’s hook lets public swaps fill that order. The clearinghouse can then match inventory between the vaults, and a solver supplies what remains. Each curator signs for their own vault, which enforces its own limits.
 
-**[Follow one rebalance →](https://usevennor.vercel.app/replay/flow/present)** · [Watch two solvers bid](https://usevennor.vercel.app/replay/solver) · [Inspect the testnet vaults](https://usevennor.vercel.app/workspace)
+**[Try selling now or waiting for public swaps](https://usevennor.vercel.app/)** · [Follow a testnet rebalance](https://usevennor.vercel.app/rebalance) · [Watch two solvers bid](https://usevennor.vercel.app/replay/solver) · [Inspect the testnet vaults](https://usevennor.vercel.app/workspace)
 
 ## Inside one rebalance
 

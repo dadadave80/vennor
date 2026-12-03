@@ -208,6 +208,7 @@ export function Workspace({ configurations, initialRole = "lp", initialVault = 0
               <p>Source revision <code>{configuration.sourceRevision}</code></p>
               <p>Every contract address is in the Contracts list.</p>
             </details>
+            <Link href="/rebalance" prefetch={false} className={styles.asideLink}>Follow a testnet order <span aria-hidden="true">→</span></Link>
             <Link href="/replay/flow" prefetch={false} className={styles.asideLink}>Watch the recorded rebalance <span aria-hidden="true">→</span></Link>
           </aside>
           <div className="desk-content">

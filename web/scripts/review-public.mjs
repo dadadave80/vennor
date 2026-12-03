@@ -81,7 +81,17 @@ try {
     }
     await page.getByText("See each vault’s outcome", { exact: false }).click();
     await page.getByText("−43.52 USDC", { exact: true }).waitFor();
-    await link("Follow one rebalance").click();
+    const fill = page.getByRole("slider", { name: "Share bought by public swaps" });
+    await fill.focus();
+    await fill.press("Home");
+    await page.getByText("12.00 USDC less.", { exact: true }).waitFor();
+    await fill.press("End");
+    await page.getByText("8.00 USDC more.", { exact: true }).waitFor();
+    await link("Inspect a testnet rebalance").click();
+    await page.waitForURL(app + "/rebalance");
+    await fits();
+    await page.goto(app);
+    await link("Watch a swap fill it").click();
     await page.waitForURL(app + "/replay/flow");
     await heading("One vault has 1 WETH to sell.");
     await page.getByText("Recorded benchmark · Local test assets", { exact: true }).waitFor();

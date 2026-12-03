@@ -6,7 +6,7 @@ import { formatAmount } from "./format";
 import { tokenLabel } from "./labels";
 
 const hookEvents = ["OrderFilled", "TradingOpened"] as const;
-const clearinghouseEvents = ["VaultSettled", "SingleSettled"] as const;
+const clearinghouseEvents = ["VaultSettled", "SingleSettled", "FlowSettled"] as const;
 const vaultEvents = ["Subscribed", "Redeemed", "FlowOpened", "FlowClosed", "Activated", "OpenApproved", "ManagementPauseChanged"] as const;
 const abi = [
   ...hookEvents.map((name) => getAbiItem({ abi: vennorHookAbi, name })),
@@ -227,7 +227,7 @@ export function describeGroup(group: ActivityGroup, tokens: Tokens): { title: st
       : BigInt(String(a.residualSell ?? 0)) > 0n
       ? "Solver settled " + amount(a.residualSell, sold, tokens) + " for " + amount(a.residualBuy, bought, tokens)
       : "Solver settled the order";
-    const rest = group.rows.filter((r) => r !== settled && r !== single).map((r) => clause(r, tokens));
+    const rest = group.rows.filter((r) => r !== settled && r !== single && r.event !== "FlowSettled").map((r) => clause(r, tokens));
     return {
       title: [head, ...rest].join(" · "),
       detail: describeActivity(settled, tokens).detail,
@@ -254,6 +254,8 @@ export function describeActivity(row: ActivityRow, tokens: Tokens): { title: str
         title: "Rebalance settled",
         detail: `${tokenLabel(tokens.symbols, 0)} ${change(a.before0, a.after0, tokens.decimals[0])} · ${tokenLabel(tokens.symbols, 1)} ${change(a.before1, a.after1, tokens.decimals[1])}`,
       };
+    case "FlowSettled":
+      return { title: "Settlement credited the public fills" };
     case "SingleSettled":
       return { title: "A solver settled the remaining order" };
     case "Subscribed":

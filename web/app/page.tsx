@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WaitComparison } from "@/components/wait-comparison";
 import { ThemePicker } from "@/components/theme-picker";
 import { destinations } from "@/components/app-header";
 import { FlowCoverage } from "@/components/flow-coverage";
@@ -17,8 +18,8 @@ import study from "./recordings/request-hour/recording.json";
 import controls from "./recordings/solver-charge/recording.json";
 import styles from "./cover.module.css";
 
-const title = "Vennor · Independent strategies. Coordinated liquidity.";
-const description = "See how one Uniswap v4 swap helps a curator rebalance a vault. Follow a recorded rebalance, then watch the live pair on Unichain Sepolia.";
+const title = "Vennor · Sell now or wait for public swaps?";
+const description = "Compare selling vault inventory now with waiting for public swaps on Uniswap v4. Inspect a recorded rebalance on Unichain Sepolia.";
 const url = siteUrl;
 const shareImage = { url: `${url}/brand/vennor-share.jpg`, width: 1200, height: 630, alt: "Vennor’s cobalt Split V sculpture and wordmark on blue paper." };
 // The bundled flow pair's seed deposit.
@@ -69,11 +70,11 @@ export default async function Page() {
   return (
     <>
     <main>
-      <a className="skip-link" href="#how-it-works">Skip to how Vennor works</a>
+      <a className="skip-link" href="#vennor-name">Skip to the rebalance comparison</a>
       <section className={styles.cover} aria-labelledby="vennor-name">
         <header className={styles.mast}>
           <span className={styles.imprint}>
-            <span className={styles.context}>Liquidity coordination on Uniswap v4</span>
+            <span className={styles.wordmark}>Vennor</span>
           </span>
           <nav className={styles.navigation} aria-label="Application">
             {destinations.map(d => (
@@ -86,31 +87,16 @@ export default async function Page() {
           <ThemePicker />
         </header>
 
-        <div className={styles.art}>
-          <img
-            className={styles.sculpture}
-            src="/brand/sculpture.webp"
-            width="1536"
-            height="1024"
-            fetchPriority="high"
-            alt="Folded cobalt fins form a V, with a vermilion shoulder suspended across a narrow cut."
-          />
-        </div>
-
-        <div className={styles.signature}>
-          <h1 id="vennor-name"><span className="sr-only">Vennor</span><span className={styles.wordmark} aria-hidden="true" /></h1>
+        <div className={styles.hero}>
           <div className={styles.pitch}>
-            <p className={styles.tagline}>Independent strategies.<br />Coordinated liquidity.</p>
-            <p className={styles.pitchLine}>Two curated Uniswap v4 vaults rebalance through one hook: public swaps fill their orders first, and solvers bid for what remains.</p>
-            <Link className={styles.cta} href="/replay/flow" prefetch={false}>
-              Follow one rebalance <span aria-hidden="true">→</span>
-            </Link>
+            <h1 id="vennor-name">Sell now or wait for public swaps?</h1>
+            <p>Vennor lets public swaps buy WETH from a rebalancing vault on Uniswap v4. In this example, a solver buys the rest at a lower price.</p>
           </div>
+          <WaitComparison />
+          <Link className={styles.cta} href="/rebalance" prefetch={false}>
+            Inspect a testnet rebalance <span aria-hidden="true">→</span>
+          </Link>
         </div>
-
-        <a className={styles.storyLink} href="#live">
-          See it live on Unichain Sepolia <span aria-hidden="true">↓</span>
-        </a>
       </section>
 
       <section className={styles.story} id="how-it-works" aria-labelledby="story-title">
