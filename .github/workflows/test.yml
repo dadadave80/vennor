@@ -9,63 +9,97 @@ permissions:
   contents: read
 
 jobs:
-  suite:
-    name: ${{ matrix.name }}
+  changes:
+    name: Select affected suites
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { suite: contracts, name: Contracts }
-          - { suite: python, name: Python }
-          - { suite: sdk, name: SDK }
-          - { suite: agents, name: Agents }
-          - { suite: web, name: Web }
+    outputs:
+      contracts: ${{ steps.select.outputs.contracts }}
+      python: ${{ steps.select.outputs.python }}
+      sdk: ${{ steps.select.outputs.sdk }}
+      agents: ${{ steps.select.outputs.agents }}
+      web: ${{ steps.select.outputs.web }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
+      - id: select
+        run: python3 script/ci_suites.py >> "$GITHUB_OUTPUT"
 
-      - uses: foundry-rs/foundry-toolchain@v1
+  # Only an explicit false skips a suite. A selector failure leaves checks enabled.
+  contracts:
+    name: Contracts
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.contracts != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - &foundry
+        uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.10.1
+      - run: bash script/bootstrap.sh
+      - name: Build and test contracts
+        env:
+          FOUNDRY_PROFILE: ci
+        run: |
+          forge=$(bash script/resolve-forge.sh)
+          "$forge" build --offline --sizes
+          python3 script/export_sdk_abi.py --check
+          "$forge" test --offline
+          python3 script/deployment_sizes.py
 
+  python:
+    name: Python
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.python != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - *foundry
+      - name: Run model and script tests
+        run: |
+          python3 -m unittest discover -s model/tests -v
+          python3 -m unittest discover -s script/tests -v
+
+  sdk:
+    name: SDK
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.sdk != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      WORKSPACE: sdk
+    steps: &bun-checks
+      - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-
-      - name: Install pinned dependencies
+      - run: bun install --frozen-lockfile
+      - name: Typecheck and test
+        working-directory: ${{ env.WORKSPACE }}
         run: |
-          bash script/bootstrap.sh
-          bun install --frozen-lockfile
-
-      - name: Run ${{ matrix.name }} checks
+          bun run typecheck
+          bun run test
+      - name: Build the web app
+        if: env.WORKSPACE == 'web'
+        working-directory: web
         env:
-          SUITE: ${{ matrix.suite }}
-          FOUNDRY_PROFILE: ci
-          NEXT_TELEMETRY_DISABLED: "1"
-        run: |
-          case "$SUITE" in
-            contracts)
-              forge=$(bash script/resolve-forge.sh)
-              "$forge" build --offline --sizes
-              python3 script/export_sdk_abi.py --check
-              "$forge" test --offline
-              python3 script/deployment_sizes.py
-              ;;
-            python)
-              python3 -m unittest discover -s model/tests -v
-              python3 -m unittest discover -s script/tests -v
-              ;;
-            sdk|agents)
-              cd "$SUITE"
-              bun run typecheck
-              bun run test
-              ;;
-            web)
-              cd web
-              bun run typecheck
-              bun run test
-              bun run build
-              ;;
-          esac
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: bun run build
+
+  agents:
+    name: Agents
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.agents != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      WORKSPACE: agents
+    steps: *bun-checks
+
+  web:
+    name: Web
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.web != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      WORKSPACE: web
+    steps: *bun-checks
