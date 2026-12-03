@@ -87,6 +87,13 @@ try {
     await observer.getByText(/Trading has opened/).waitFor();
     assert.equal(await observer.getByRole("article").count(), 2);
     await fits();
+    const trader = page.getByRole("region", { name: "Trader" });
+    const amountToSell = trader.getByRole("textbox", { name: "Amount to sell" });
+    const tokenToSell = trader.getByRole("combobox", { name: "Token to sell" });
+    assert.equal(await amountToSell.inputValue(), "1");
+    await tokenToSell.selectOption("1");
+    await amountToSell.fill("0.75");
+    await trader.getByText(/This simulated swap returns/).waitFor();
     const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).first();
     await connect.click();
     await page.getByRole("alert").filter({ hasText: "Request cancelled in your wallet." }).first().waitFor();
@@ -97,12 +104,16 @@ try {
     await fits();
 
     // Trader: a first-time visitor draws test tokens, then swaps through Permit2 and the Universal Router.
-    const trader = page.getByRole("region", { name: "Trader" });
     await trader.getByRole("heading", { name: "Trade with the pool" }).waitFor();
+    assert.equal(await tokenToSell.inputValue(), "1");
+    assert.equal(await amountToSell.inputValue(), "0.75");
+    assert.equal(writes.length, 0, "Connecting and previewing never submits a transaction");
     await trader.getByRole("button", { name: "Get test tokens", exact: true }).click();
     await trader.getByText("Test tokens received.").waitFor();
+    await trader.getByRole("heading", { name: "Swap review" }).waitFor();
+    await tokenToSell.selectOption("0");
     await trader.getByText("Balance 5 VDB").waitFor();
-    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
+    await amountToSell.fill("1");
     await trader.getByRole("button", { name: "Get swap quote", exact: true }).click();
     await trader.getByRole("heading", { name: "Swap review" }).waitFor();
     await trader.getByRole("button", { name: /Approve VDB for Permit2$/ }).click();

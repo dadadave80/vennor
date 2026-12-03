@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { type Address, encodeErrorResult } from "viem";
 import { errorAbi } from "../lib/errors";
-import { quotePreview, tradingClosed } from "../lib/trader";
+import { quotePreview } from "../lib/trader";
 
 const d: Parameters<typeof quotePreview>[1] = {
   hook: "0x0000000000000000000000000000000000000a01",
@@ -11,7 +11,7 @@ const d: Parameters<typeof quotePreview>[1] = {
   tickSpacing: 60,
 };
 
-function client(options: { open?: boolean; quote?: () => unknown } = {}) {
+function client(options: { open?: boolean; openingReady?: boolean; quote?: () => unknown } = {}) {
   const calls = { simulate: 0, read: [] as string[] };
   const mock = {
     getBlock: async () => ({ number: 100n }),
@@ -22,6 +22,9 @@ function client(options: { open?: boolean; quote?: () => unknown } = {}) {
     },
     simulateContract: async () => {
       calls.simulate++;
+      if (options.open === false && !options.openingReady) {
+        throw Object.assign(Error("reverted"), { data: encodeErrorResult({ abi: errorAbi, errorName: "PoolNotOpen" }) });
+      }
       if (options.quote) return options.quote();
       return { result: [1_500_000n, 0n] };
     },
@@ -50,11 +53,16 @@ test("invalid input is a 400 with a reason and never reads the chain", async () 
   expect(calls.simulate).toBe(0);
 });
 
-test("a closed pair answers the operator message without calling the quoter", async () => {
-  const { mock, calls } = client({ open: false });
-  expect(await quotePreview(mock, d, "0", "1")).toEqual({ status: 200, body: { error: tradingClosed } });
-  expect(calls.simulate).toBe(0);
-  expect(calls.read).toEqual(["mark"]);
+test("a ready pair can quote the swap that opens trading", async () => {
+  const { mock } = client({ open: false, openingReady: true });
+  expect((await quotePreview(mock, d, "0", "1")).body).toHaveProperty("amountOut", "1.5");
+});
+
+test("the quote reports the hook's opening gate when the vaults are not ready", async () => {
+  const { mock } = client({ open: false });
+  expect(await quotePreview(mock, d, "0", "1")).toEqual({
+    status: 200, body: { error: "Trading has not opened on this pair yet." },
+  });
 });
 
 test("an open pair returns the quoted output in the output token's units", async () => {

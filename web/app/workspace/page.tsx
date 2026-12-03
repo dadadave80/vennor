@@ -22,15 +22,17 @@ export default async function WorkspacePage({ searchParams }: {
     cohortDeployment().catch(() => undefined),
   ]);
   const params = await searchParams;
-  // An unrecognised role (a typo or a stale link) lands where a bare /workspace does.
   const knownRole = typeof params.role === "string" && Object.hasOwn(workspaceRoles, params.role);
+  const pair = pairKey(params.pair);
+  const showComparison = !knownRole && !pair && params.vault !== "A" && params.vault !== "B";
   return <>
     <Workspace
+      key={[showComparison, params.role, pair, params.vault].join("/")}
       configurations={{ trading, cohort }}
-      initialRole={workspaceRole(params.role)}
+      showComparison={showComparison}
+      initialRole={showComparison ? "trader" : workspaceRole(params.role)}
       initialVault={params.vault === "B" ? 1 : 0}
-      // A bare /workspace is the live trading pair every link to it promises; only an explicit ?role=lp may move to the cohort.
-      initialPair={pairKey(params.pair) ?? (knownRole ? undefined : "trading")}
+      initialPair={pair ?? (knownRole ? undefined : "trading")}
       receiptService={!!process.env.VENNOR_RECEIPT_SERVICE}
     />
     <SiteFooter />

@@ -116,10 +116,8 @@ try {
     await tab("Trader").click();
     await heading("Trade with the pool");
     const trader = page.getByRole("region", { name: "Trader" });
-    // The pair loads from the public RPC, which can take several seconds.
-    await page.getByRole("link", { name: "Watch it happen" }).first().waitFor({ timeout: 45_000 });
-    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
-    await trader.getByText(/Preview, connect to execute|Trading not yet opened by the operator\./).first().waitFor({ timeout: 15_000 });
+    assert.equal(await trader.getByRole("textbox", { name: "Amount to sell" }).inputValue(), "1");
+    await trader.getByText(/This simulated swap returns|Trading not yet opened by the operator\./).first().waitFor({ timeout: 45_000 });
     assert.equal(await trader.getByRole("alert").count(), 0, "A valid amount must not raise an input error");
     for (const role of ["Curator", "Solver"]) {
       await tab(role).click();
@@ -161,8 +159,43 @@ try {
       await panel.getByText(/block 2469/).waitFor();
       await page.unroute("**/api/pair");
     }
-    // A bare /workspace (the header's Live pair and the home page's Open app) opens the trading pair, never the cohort.
-    await page.goto(app + "/workspace");
+    await page.goto(app);
+    await link(width > 760 ? "Open app" : "Live pair").click();
+    await page.waitForURL(app + "/workspace");
+    await heading("Sell now or wait for public swaps?");
+    const fill = page.getByRole("slider", { name: "Share filled by public swaps" });
+    assert((await fill.boundingBox()).y < page.viewportSize().height, "The comparison starts below the fold");
+    await fill.focus();
+    await fill.press("Home");
+    await page.getByRole("status").filter({ hasText: /Waiting returns .* less/ }).waitFor();
+    await fill.press("End");
+    await page.getByRole("status").filter({ hasText: /Waiting returns .* more/ }).waitFor();
+    await button("Use recorded fill").click();
+    await fits();
+    await link("Inspect the testnet receipt").click();
+    await page.waitForURL(app + "/workspace/rebalance");
+    await heading("Rebalance receipt");
+    const archive = await page.request.get(app + "/workspace/rebalance/evidence.json").then(r => r.json());
+    assert.deepEqual(await page.locator('main a[href*="/tx/"]').evaluateAll(links => links.map(a => a.href)),
+      archive.transactions.map(tx => tx.explorerUrl));
+    assert.equal(archive.transactions.length, 3);
+    await fits();
+    await page.getByRole("link", { name: /← Workspace/ }).click();
+    await link("Preview a live swap").click();
+    assert.equal(await tab("Trader").getAttribute("aria-selected"), "true");
+    const sellAmount = trader.getByRole("textbox", { name: "Amount to sell" });
+    assert.equal(await sellAmount.inputValue(), "1");
+    if (width === 1440 && served?.tradingOpen) {
+      const quoteApi = "**/api/quote-preview?*";
+      await trader.getByText(/This simulated swap returns/).waitFor();
+      await page.route(quoteApi, route => route.fulfill({ status: 503, json: { error: "Public RPC unavailable" } }));
+      await trader.getByRole("button", { name: "Refresh quote" }).click();
+      await trader.getByText("Public RPC unavailable").waitFor();
+      await page.unroute(quoteApi);
+      await trader.getByRole("button", { name: "Retry quote" }).click();
+      await trader.getByText(/This simulated swap returns/).waitFor();
+      assert.equal(await sellAmount.inputValue(), "1");
+    }
     await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     await page.goto(app + "/replay/flow");

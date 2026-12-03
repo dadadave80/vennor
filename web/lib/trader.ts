@@ -20,6 +20,7 @@ import { currentDeployment, sendWithMargin, type WorkspaceSession } from "./clie
 import { friendlyError } from "./errors";
 import { fullAmount } from "./format";
 import { amountAtoms } from "./lp";
+import { canOpenTrading } from "./workspace-roles";
 
 export { swapContracts } from "./chain";
 
@@ -37,7 +38,6 @@ const params = parseAbiParameters([
 ]);
 const managerAbi = parseAbi(["function extsload(bytes32 slot) view returns (bytes32)"]);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-export const tradingClosed = "Trading not yet opened by the operator.";
 /** The quote or approval no longer matches the chain, so the reviewed quote must be replaced. */
 export class StaleQuoteError extends Error {
   override name = "StaleQuoteError";
@@ -135,7 +135,7 @@ export async function traderState(
         client.readContract({ ...read, functionName: "phase" }),
         client.readContract({ ...read, functionName: "openable" }),
       ]);
-      return { phase, openable, expiry: BigInt(policy.expiry) };
+      return { phase: (["Setup", "Active", "Closed"] as const)[phase], openable, expiry: BigInt(policy.expiry) };
     })),
     client.readContract({
       ...pin,
@@ -181,8 +181,7 @@ export async function traderState(
     liquidity,
     token,
     trading: mark[3],
-    canOpen: gates.some((g) => g.openable) &&
-      gates.every((g) => g.phase === 2 || g.openable || (g.phase === 0 && head.timestamp > g.expiry)),
+    canOpen: canOpenTrading(gates.map(g => ({ ...g, expired: head.timestamp > g.expiry }))),
   };
 }
 type State = Awaited<ReturnType<typeof traderState>>;
@@ -358,13 +357,6 @@ export async function quotePreview(
     return { status: 400, body: { error: "Previews are limited to 1,000,000 tokens." } };
   }
   const { number: blockNumber } = await client.getBlock({ blockTag: "latest" });
-  const mark = await client.readContract({
-    address: d.hook,
-    abi: vennorHookAbi,
-    functionName: "mark",
-    blockNumber,
-  });
-  if (!mark[3]) return { status: 200, body: { error: tradingClosed } };
   const [symbolIn, symbolOut] = await Promise.all([inIndex, outIndex].map((i) =>
     client.readContract({ address: d.currencies[i], abi: erc20Abi, functionName: "symbol", blockNumber })
   ));

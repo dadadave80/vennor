@@ -5,7 +5,7 @@ import { type Address as AddressValue, formatUnits } from "viem";
 import { swapContracts } from "../lib/chain";
 import { type JourneyProps } from "../lib/client";
 import { friendlyError } from "../lib/errors";
-import { formatAmount, formatBps, fullAmount } from "../lib/format";
+import { formatAmount, formatBps, formatDecimal, fullAmount } from "../lib/format";
 import { tokenLabel } from "../lib/labels";
 import { confirmedLP } from "../lib/lp";
 import {
@@ -29,6 +29,8 @@ import { TxStatus } from "./tx-status";
 import { useVisibleInterval } from "./use-visible-interval";
 
 type State = Awaited<ReturnType<typeof traderState>>;
+type TradeDraft = { input: string; zeroForOne: boolean };
+type DraftProps = { draft: TradeDraft; onDraft: (draft: TradeDraft) => void };
 type Reviewed = SwapQuote & { at: number };
 type Tx = {
   phase: "wallet" | "confirming" | "refreshing" | "done" | "error";
@@ -41,12 +43,6 @@ const cancelled = friendlyError({ code: 4001 }).message;
 /** Above this price impact the review warns before the swap. */
 const impactWarnBps = 100n;
 const swapSteps = ["token", "permit", "swap"] as const;
-
-function useTradingCapability(hasFaucet: boolean) {
-  const { snapshot } = usePair("trading");
-  const trader = capabilities(snapshot, { pair: "trading", hasFaucet, hasCohort: false, hasKeeper: false }).trader;
-  return { snapshot, trader };
-}
 
 function SellFields({ symbols, index, value, problem, balance, disabled, onDirection, onValue, onMax, children }: {
   symbols: readonly (string | undefined)[];
@@ -94,13 +90,14 @@ function SellFields({ symbols, index, value, problem, balance, disabled, onDirec
   );
 }
 
-export function TraderPanel(props: JourneyProps & { faucet?: AddressValue }) {
+export function TraderPanel(props: JourneyProps & DraftProps & { faucet?: AddressValue }) {
   return (
     <Trader key={[props.account, props.deployment.chainId, props.deployment.hook].join("/")} {...props} />
   );
 }
-function Trader({ client, wallet, deployment, account, onTransaction, faucet }: JourneyProps & { faucet?: AddressValue }) {
-  const [zeroForOne, setDirection] = useState(true), [input, setInput] = useState("");
+function Trader({ client, wallet, deployment, account, onTransaction, faucet, draft, onDraft }: JourneyProps & DraftProps & { faucet?: AddressValue }) {
+  const { zeroForOne, input } = draft;
+  const [reviewDraft, setReviewDraft] = useState(true);
   const [state, setState] = useState<State>(), [quote, setQuote] = useState<Reviewed>();
   const [quoting, setQuoting] = useState(false), [tx, setTx] = useState<Tx>();
   const [readError, setReadError] = useState(""), [warning, setWarning] = useState("");
@@ -111,7 +108,7 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
   const ctx = { client, wallet, deployment, account };
   const supported = deployment.chainId === 1301;
   const inFlight = useRef(false), mounted = useRef(true);
-  const { snapshot, trader } = useTradingCapability(!!faucet);
+  const { snapshot } = usePair("trading");
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -153,10 +150,31 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
   const symbols = state?.symbols ?? snapshot?.symbols ?? [];
   const sym = (i: 0 | 1) => tokenLabel(symbols, i);
   const step = quote && state ? approvalStep(state, quote.amountIn, quote.deadline) : null;
-  const open = snapshot ? trader.actionable : !!state?.trading;
+  const canTrade = !!state && (state.trading || state.canOpen);
   const parsed = input.trim() ? parseSwapAmount(input, deployment.decimals[inputIndex]) : undefined;
   const atoms = parsed && "atoms" in parsed ? parsed.atoms : undefined;
   const insufficient = atoms !== undefined && state !== undefined && atoms > state.balance;
+  useEffect(() => {
+    if (!reviewDraft || !canTrade || insufficient || atoms === undefined) return;
+    let live = true;
+    setQuoting(true);
+    traderQuote({ client, wallet, deployment, account }, zeroForOne, atoms).then((next) => {
+      if (!live) return;
+      setState(next.state);
+      setQuote({ ...next, at: Date.now() });
+    }).catch((error) => {
+      if (live) setTx({ phase: "error", error });
+    }).finally(() => {
+      if (live) {
+        setQuoting(false);
+        setReviewDraft(false);
+      }
+    });
+    return () => {
+      live = false;
+      setQuoting(false);
+    };
+  }, [reviewDraft, canTrade, insufficient, atoms, client, wallet, deployment, account, zeroForOne]);
   const problem = parsed && "problem" in parsed
     ? parsed.problem
     : insufficient
@@ -180,6 +198,8 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
   }, [quote, remaining]);
 
   function reset() {
+    setReviewDraft(false);
+    setQuoting(false);
     setFill(undefined);
     setQuote(undefined);
     setTx(undefined);
@@ -218,7 +238,7 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
         setFill({ received: result.received, fromVaults, vaults: result.fills.length, out: outIndex });
         setFunded(false);
         setTx({ phase: "done", hash, success: "Swap confirmed." });
-        setInput("");
+        onDraft({ zeroForOne, input: "" });
         if (result.received < quote.minimum) {
           setWarning(
             "The confirmed swap paid out less than your reviewed minimum. Open the transaction and inspect its token transfers.",
@@ -255,7 +275,7 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
     : "Get swap quote";
   const blocked = quote && step
     ? !!state && state.balance < quote.amountIn
-    : !open || atoms === undefined || insufficient;
+    : !canTrade || atoms === undefined || insufficient;
   return (
     <section className="panel connected-panel" aria-label="Trader">
       <h2>Trade with the pool</h2>
@@ -273,7 +293,7 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
           <>
             {state && (
               <p>
-                {open ? "Trading open" : "Trading closed"} · Block {String(state.head.number)}
+                {state.trading ? "Trading open" : state.canOpen ? "The first swap opens trading." : "Trading closed"} · Block {String(state.head.number)}
               </p>
             )}
             <button
@@ -299,20 +319,19 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
               onMax={state && state.balance > 0n && !busy
                 ? () => {
                   reset();
-                  setInput(formatUnits(state.balance, deployment.decimals[inputIndex]));
+                  onDraft({ zeroForOne, input: formatUnits(state.balance, deployment.decimals[inputIndex]) });
                 }
                 : undefined}
               onDirection={(i) => {
                 if (busy) return;
                 reset();
                 setState(undefined);
-                setInput("");
-                setDirection(i === 0);
+                onDraft({ zeroForOne: i === 0, input: "" });
               }}
               onValue={(value) => {
                 if (busy) return;
                 reset();
-                setInput(value);
+                onDraft({ zeroForOne, input: value });
               }}
             >
               {state && (
@@ -348,7 +367,7 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
                 </dl>
                 {impact !== undefined && impact >= impactWarnBps && (
                   <p className="inline-warning" role="alert">
-                    Large price impact: this sale moves the pool price by about {formatBps(impact)}. A smaller amount gets a better rate.
+                    The quoted rate is {formatBps(impact)} below the rate for a sale one thousandth this size.
                   </p>
                 )}
                 <details>
@@ -419,10 +438,12 @@ function Trader({ client, wallet, deployment, account, onTransaction, faucet }: 
 type Preview = { amountOut: string; symbolOut: string; blockNumber: string } | { error: string };
 
 /** The wallet-free trader view: a server quote with the connect action as the way forward. */
-export function TraderPreview({ action, decimals }: { action: ReactNode; decimals: readonly [number, number] }) {
-  const [zeroForOne, setDirection] = useState(true), [input, setInput] = useState("");
+export function TraderPreview({ action, decimals, draft, onDraft }: DraftProps & { action: ReactNode; decimals: readonly [number, number] }) {
+  const { zeroForOne, input } = draft;
   const [preview, setPreview] = useState<Preview>(), [loading, setLoading] = useState(false);
-  const { snapshot, trader } = useTradingCapability(false);
+  const [refresh, setRefresh] = useState(0);
+  const { snapshot } = usePair("trading");
+  const { trader } = capabilities(snapshot, { pair: "trading", hasFaucet: false, hasCohort: false, hasKeeper: false });
   const index = zeroForOne ? 0 : 1;
   const parsed = input.trim() ? parseSwapAmount(input, decimals[zeroForOne ? 0 : 1]) : undefined;
   const problem = parsed && "problem" in parsed ? parsed.problem : "";
@@ -451,7 +472,7 @@ export function TraderPreview({ action, decimals }: { action: ReactNode; decimal
       controller.abort();
       setLoading(false);
     };
-  }, [text, index, gated]);
+  }, [text, index, gated, refresh]);
   const shown = problem || !text ? undefined : preview;
   return (
     <section className="panel connected-panel" aria-label="Trader">
@@ -466,12 +487,11 @@ export function TraderPreview({ action, decimals }: { action: ReactNode; decimal
         problem={problem}
         onDirection={(i) => {
           setPreview(undefined);
-          setInput("");
-          setDirection(i === 0);
+          onDraft({ zeroForOne: i === 0, input: "" });
         }}
         onValue={(value) => {
           setPreview(undefined);
-          setInput(value);
+          onDraft({ zeroForOne, input: value });
         }}
       >
         <p>Demo tokens have no fiat valuation.</p>
@@ -484,14 +504,12 @@ export function TraderPreview({ action, decimals }: { action: ReactNode; decimal
         )
         : loading
         ? <p role="status">Getting a preview…</p>
-        : shown && ("error" in shown
-          ? <p role="status">{shown.error}</p>
-          : (
-            <p role="status">
-              <span className="test-token-badge">Preview, connect to execute</span>{" "}
-              About {shown.amountOut} {shown.symbolOut} at block {shown.blockNumber}.
-            </p>
-          ))}
+        : shown && <>
+          <p role="status">{"error" in shown ? shown.error : <>
+            This simulated swap returns <span title={shown.amountOut + " " + shown.symbolOut}>{formatDecimal(shown.amountOut.replaceAll(",", ""), 6)} {shown.symbolOut}</span> at block {shown.blockNumber}. Connect to review a fresh quote.
+          </>}</p>
+          <button type="button" onClick={() => setRefresh(n => n + 1)}>{"error" in shown ? "Retry quote" : "Refresh quote"}</button>
+        </>}
       {action}
     </section>
   );

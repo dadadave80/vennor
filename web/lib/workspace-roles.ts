@@ -46,6 +46,12 @@ export type CapabilityContext = {
 const replay = { href: "/replay/flow", label: "Watch it happen" };
 const solvers = { href: "/replay/solver", label: "Watch two solvers compete" };
 
+/** A first swap needs active liquidity and both vaults to pass the hook's opening checks. */
+export function canOpenTrading(vaults: readonly Pick<PairSnapshot["vaults"][number], "phase" | "openable" | "expired">[]) {
+  return vaults.length === 2 && vaults.some(v => v.phase === "Active" && v.openable) &&
+    vaults.every(v => v.phase === "Closed" || (v.phase === "Setup" ? v.expired : v.phase === "Active" && v.openable));
+}
+
 function depositClose(snapshot: PairSnapshot) {
   return Math.min(...snapshot.vaults.map((v) => Number(v.depositClose)));
 }
@@ -118,6 +124,8 @@ export function capabilities(
       reason: ctx.hasFaucet ? "Trading is open. Get demo tokens from the faucet, then swap." : "Trading is open. Swap with the demo tokens you hold.",
       watch: replay,
     }
+    : canOpenTrading(snapshot.vaults)
+    ? { actionable: true, reason: "The first swap opens trading.", watch: replay }
     : { actionable: false, reason: "Trading not yet opened by the operator.", watch: replay };
   const keeperDown = ctx.keeperHealthy === false;
   const expired = snapshot.vaults.every((v) => v.expired);
@@ -162,7 +170,7 @@ export function pairStatus(snapshot: PairSnapshot) {
     lines.push(`The vault mandates expired ${utc(Math.min(...vaults.map((v) => Number(v.expiry))))}.`);
   }
   if (snapshot.pair !== "cohort") {
-    lines.push(snapshot.tradingOpen ? "Trading is open." : "Trading has not been opened by the operator.");
+    lines.push(snapshot.tradingOpen ? "Trading is open." : canOpenTrading(vaults) ? "The first swap opens trading." : "Trading has not been opened by the operator.");
   }
   if (vaults.some((v) => v.depositsOpen)) lines.push(`Subscriptions are open until ${utc(close)}.`);
   else if (snapshot.timestamp >= close) lines.push(`Subscriptions closed ${utc(close)}.`);

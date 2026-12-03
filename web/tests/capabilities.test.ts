@@ -66,6 +66,20 @@ test("a wallet holding shares can still withdraw after deposits close", () => {
   expect(capabilities(snapshot({}, { phase: "Closed" }), ctx({ holdsShares: true })).lp.actionable).toBe(false);
 });
 
+test("the first swap needs an openable active vault and a ready peer", () => {
+  const ready = vault({ phase: "Active", openable: true });
+  for (const peer of [ready, vault({ phase: "Closed" }), vault({ phase: "Setup", expired: true })]) {
+    const pair = snapshot({ vaults: [ready, peer] });
+    expect(capabilities(pair, ctx()).trader.actionable).toBe(true);
+    expect(pairStatus(pair)).toContain("The first swap opens trading.");
+    expect(capabilities(pair, ctx({ pair: "cohort" })).trader.actionable).toBe(false);
+  }
+  for (const peer of [vault(), vault({ phase: "Active", openable: false })]) {
+    expect(capabilities(snapshot({ vaults: [ready, peer] }), ctx()).trader.actionable).toBe(false);
+  }
+  expect(capabilities(snapshot({}, { phase: "Closed" }), ctx()).trader.actionable).toBe(false);
+});
+
 test("an active pair with trading open and a keeper lets traders and solvers act", () => {
   const c = capabilities(active, ctx({ keeperHealthy: true }));
   expect(actionable(c)).toEqual(["trader", "solver", "activity"]);
