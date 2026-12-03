@@ -1,0 +1,65 @@
+name: Keeper
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    name: Keeper tick
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: gate
+        name: Check the secret and the manifest
+        env:
+          HAS_KEY: ${{ secrets.KEEPER_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::notice title=Keeper::Skipped: the KEEPER_PRIVATE_KEY secret is not set."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif ! jq -e '.keeper | strings' deployments/1301/flow-workspace.json > /dev/null; then
+            echo "::notice title=Keeper::Skipped: deployments/1301/flow-workspace.json names no keeper yet."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - if: steps.gate.outputs.run == 'true'
+        run: bun install --frozen-lockfile
+      - if: steps.gate.outputs.run == 'true'
+        name: Restore quote sightings
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .keeper-state
+          key: keeper-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: keeper-state-
+      - if: steps.gate.outputs.run == 'true'
+        name: Run one keeper pass
+        # Inside the job's 8 minutes, so a stuck pass still leaves time to save the sightings.
+        timeout-minutes: 6
+        env:
+          KEEPER_PRIVATE_KEY: ${{ secrets.KEEPER_PRIVATE_KEY }}
+          UNICHAIN_SEPOLIA_RPC_URL: ${{ secrets.UNICHAIN_SEPOLIA_RPC_URL }}
+          KEEPER_STATE_FILE: ${{ github.workspace }}/.keeper-state/state.json
+        run: bun agents/scripts/keeper.ts
+      - if: always() && steps.gate.outputs.run == 'true'
+        name: Save quote sightings
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .keeper-state
+          key: keeper-state-${{ github.run_id }}-${{ github.run_attempt }}
