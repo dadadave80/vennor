@@ -12,10 +12,8 @@
 .figureHeader h2, .ticket h2, .receipt h2 { font-size: clamp(1.25rem, 1.75vw, 1.65rem); font-weight: 600; letter-spacing: -.045em; line-height: 1.15; }
 .phase { display: inline-flex; align-items: center; gap: .42rem; white-space: nowrap; font-size: .8rem; font-weight: 650; color: var(--cobalt); }
 .phase i { width: .55rem; height: .55rem; border: 1.5px solid currentColor; border-radius: 50%; }
-.figure[data-phase=settled] .phase { color: var(--vault-a); }
-.figure[data-phase=settled] .phase i { background: currentColor; }
-.figure[data-phase=pending] .phase i { border-style: dashed; }
-.figure[data-phase=unknown] .phase { color: var(--muted); }
+.figure[data-settled=true] .phase { color: var(--vault-a); }
+.figure[data-settled=true] .phase i { background: currentColor; }
 .field { padding: 0 clamp(1rem, 3.8vw, 3.4rem) 1.3rem; }
 .study {
   display: grid;
@@ -31,67 +29,30 @@
   background-size: 12px 12px; opacity: .63;
   mask-image: linear-gradient(0deg, transparent, black 25%, black 74%, transparent);
 }
-.vaultA, .vaultB {
-  display: grid; justify-items: center; align-content: start; padding: 0 0 .35rem;
-  appearance: none; border: 0; border-radius: 8px; background: transparent; font: inherit;
-}
-.vaultA:focus-visible, .vaultB:focus-visible { outline-offset: 1px; }
-.traceLabel {
-  display: inline-flex; align-items: center; border-radius: 2rem; padding: .15rem .6rem;
-  border: 1px solid var(--line); background: var(--surface);
-  font-size: clamp(.68rem, 1vw, .8rem); font-weight: 600; line-height: 1.35;
-}
-.study button:disabled .traceLabel { color: var(--muted); }
-.study button[data-traced=true] .traceLabel { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
-.study button[aria-pressed=true] .traceLabel { color: var(--surface); background: var(--route-color); border-color: var(--route-color); box-shadow: none; }
+.vaultA, .vaultB { display: grid; justify-items: center; }
 .vaultA {
-  --route-color: var(--vault-a); color: var(--route-color); --metal-glint: #ecf7de; --metal-light: #c9dfb7;
+  color: var(--vault-a); --metal-glint: #ecf7de; --metal-light: #c9dfb7;
   --metal-mid: #78a084; --metal-dark: #214c43;
 }
 .vaultB {
-  --route-color: var(--cobalt); color: var(--route-color); --metal-glint: #eff4ff; --metal-light: #c0d4ff;
+  color: var(--cobalt); --metal-glint: #eff4ff; --metal-light: #c0d4ff;
   --metal-mid: #698bce; --metal-dark: #263f75;
 }
 .vaultDrawing { display: block; width: min(100%, 200px); height: auto; }
-.routes { display: grid; gap: .45rem; margin: 0 -.3rem 1.6rem; align-self: center; font-size: clamp(.66rem, 1vw, .87rem); line-height: 1.3; font-variant-numeric: tabular-nums; font-weight: 650; text-align: center; }
+.routes { display: grid; gap: .45rem; margin-inline: -.3rem; align-self: center; font-size: clamp(.66rem, 1vw, .87rem); line-height: 1.3; font-variant-numeric: tabular-nums; font-weight: 650; text-align: center; }
 .outbound, .inbound { display: grid; gap: .38rem; }
 .outbound { color: var(--vault-a); }
 .inbound { color: var(--cobalt); }
 .routes i { display: block; position: relative; height: 9px; border-top: 1.5px dashed currentColor; }
 .routes i::after { content: ""; position: absolute; top: -4.6px; right: 0; width: 7px; height: 7px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
 .inbound i { height: 2px; transform: rotate(180deg); }
-.figure[data-phase=settled] .routes i { border-top-style: solid; }
-.routes i::before { content: ""; position: absolute; inset: -1.5px 0 auto; border-top: 2px solid; transform-origin: left; transform: scaleX(0); }
-.figure[data-trace=A] .outbound i::before, .figure[data-trace=B] .inbound i::before { transform: scaleX(1); }
-.figure[data-trace=A] .leg { --trace-color: var(--vault-a); }
-.figure[data-trace=B] .leg { --trace-color: var(--cobalt); }
-.leg [data-traced=true] { box-shadow: inset 3px 0 var(--trace-color); background: color-mix(in srgb, var(--trace-color) 9%, transparent); }
-.leg [data-traced=true] dt { color: var(--trace-color); }
-.leg dt { padding-left: .45rem; }
-.amount { display: inline-block; }
+.figure[data-settled=true] .routes i { border-top-style: solid; }
 @media (prefers-reduced-motion: no-preference) {
-  .plate { transition: transform 240ms cubic-bezier(.2,0,0,1); }
-  .study button[data-traced=true] .plate { transform: translateY(var(--lift)); }
-  .routes i::before { transition: transform 220ms cubic-bezier(.2,0,0,1); }
-  .leg dl div, .traceLabel { transition: background-color 130ms ease-out, box-shadow 130ms ease-out; }
-  .amount { animation: amountIn 160ms ease-out; }
-  .figure[data-fresh-fill=true] .routes b {
-    position: absolute; inset: -4px 0 auto; height: 7px; opacity: 0; pointer-events: none;
-    animation: transfer 620ms cubic-bezier(.22,.65,.22,1) both;
+  .figure[data-settled=true] .routes i::before {
+    content: ""; position: absolute; top: -3.5px; width: 6px; height: 6px;
+    border-radius: 50%; background: currentColor; opacity: 0; animation: transfer .65s ease-out;
   }
-  .figure[data-fresh-fill=true] .routes b::before { content: ""; display: block; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
-  .figure[data-fresh-fill=true] .phase i { animation: confirmSeal 320ms ease-out; }
-  .receipt[data-fresh-fill=true] { animation: receiptIn 270ms ease-out; }
-  .operation [data-busy=true]::before { animation: turn 850ms linear infinite; }
-  .ticket :global(.wallet-button), .operation :global(.primary-button), .next, .traceLabel { transition: transform 140ms cubic-bezier(.2,0,0,1), background-color 130ms ease-out; }
-  .ticket button:not(:disabled):active, .receiptLink:active { transform: translateY(1px); }
-  .study button:not(:disabled):active .traceLabel { transform: scale(.96); }
-  .ticket :global(.wallet-help), .ticket :global(.wallet-choices) { animation: receiptIn 160ms ease-out; }
-  @keyframes transfer { from { transform: translateX(0); opacity: 0; } 12%, 82% { opacity: 1; } to { transform: translateX(calc(100% - 7px)); opacity: 0; } }
-  @keyframes confirmSeal { from { box-shadow: 0 0 0 4px var(--sage); } to { box-shadow: 0 0 0 0 transparent; } }
-  @keyframes receiptIn { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-  @keyframes amountIn { from { opacity: .35; transform: translateY(2px); } to { opacity: 1; transform: none; } }
-  @keyframes turn { to { transform: rotate(1turn); } }
+  @keyframes transfer { 0% { left: 0; opacity: 0; } 15%, 80% { opacity: 1; } 100% { left: calc(100% - 6px); opacity: 0; } }
 }
 .ledger { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.15rem, 7vw, 6.5rem); }
 .leg { min-width: 0; }
@@ -119,12 +80,6 @@
 .ticket :global(button:disabled) { opacity: .58; }
 .ticket :global(.wallet-choices) { width: 100%; }
 .operation { margin-top: .85rem; }
-.operation [data-busy=true] { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; opacity: .85; }
-.operation [data-busy=true]::before { content: ""; width: .85em; height: .85em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
-.receiptLink { display: flex; justify-content: center; align-items: center; gap: .6rem; text-decoration: none; }
-.next { display: block; width: 100%; min-height: 44px; margin-top: .3rem; border: none; background: transparent; color: var(--cobalt); font-weight: 600; }
-.next:hover { text-decoration: underline; text-underline-offset: .2em; }
-.figure, .receipt h2 { scroll-margin-block: 1.5rem; }
 .operation [role=status]:not(:empty) { margin-top: .65rem; color: var(--muted); font-size: .9rem; }
 .receipt { margin-top: 2rem; padding: clamp(1rem, 2.3vw, 2rem); border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); }
 .receipt header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }

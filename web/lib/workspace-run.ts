@@ -73,7 +73,7 @@ export async function readRunPreview(client: PublicClient, d: RunDeployment): Pr
   } };
 }
 
-export async function submitRebalance(session: WorkspaceSession, d: RunDeployment, expectedEpoch: bigint, onWalletRequest?: () => void): Promise<Hash> {
+export async function submitRebalance(session: WorkspaceSession, d: RunDeployment, expectedEpoch: bigint): Promise<Hash> {
   const { client, wallet, account } = session;
   const verified = await currentDeployment(client, session.deployment);
   if (verified.chainId !== publicChain.id) throw Error("Select Unichain Sepolia to run a rebalance.");
@@ -97,7 +97,6 @@ export async function submitRebalance(session: WorkspaceSession, d: RunDeploymen
     throw Error("Your wallet account or network changed. Reconnect before signing.");
   }
   await checkEpoch();
-  onWalletRequest?.();
   return wallet.sendTransaction({ ...tx, gas });
 }
 

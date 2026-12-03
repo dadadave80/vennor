@@ -18,7 +18,7 @@ import { VaultExchange } from "./vault-exchange";
 import { WalletAction } from "./wallet-action";
 import styles from "./run-rebalance.module.css";
 
-type Stage = "ready" | "checking" | "signing" | "pending" | "unknown" | "failed" | "confirmed";
+type Stage = "ready" | "signing" | "pending" | "unknown" | "failed" | "confirmed";
 
 async function guestPreview(signal: AbortSignal): Promise<RunPreview> {
   const response = await fetch("/api/workspace-preview", { signal, cache: "no-store" });
@@ -42,7 +42,6 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
   const [revision, refresh] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [restored, setRestored] = useState(false);
-  const [sentHere, setSentHere] = useState(false);
   const sending = useRef(false);
   const showPreview = stage === "ready" || stage === "failed";
 
@@ -102,11 +101,11 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
   async function run() {
     if (sending.current || !session || !key || !preview || connection.inert) return;
     sending.current = true;
-    setStage("checking"); setMessage("");
+    setStage("signing"); setMessage("");
     try {
-      const submitted = await submitRebalance(session, deployment, preview.epoch, () => setStage("signing"));
+      const submitted = await submitRebalance(session, deployment, preview.epoch);
       try { localStorage.setItem(key, submitted); } catch { /* The hash remains visible on this page. */ }
-      setSentHere(true); setHash(submitted); setStage("pending");
+      setHash(submitted); setStage("pending");
     } catch (error) {
       setStage("ready");
       if (error instanceof StaleRunPreviewError) {
@@ -117,18 +116,15 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
   }
 
   const pending = stage === "pending" || stage === "unknown";
-  const busy = stage === "checking" || stage === "signing" || stage === "pending";
   const reversed = result && preview && result.flow.vaultA.sends.symbol !== preview.flow.vaultA.sends.symbol;
   const note = result ? (reversed ? "The direction changed after preview. " : "") + "Both fills verified in block " + result.block.toLocaleString("en-US") + "." :
-    stage === "unknown" ? "Confirmation is unavailable. Your transaction hash is shown below." :
-    pending ? (sentHere ? "Waiting for both onchain fills from your transaction." : "Checking your saved transaction for both vault fills.") :
+    pending ? "Waiting for both onchain fills from your transaction." :
     preview ? "From block " + preview.block.toLocaleString("en-US") + ". The direction can change if another rebalance settles first." :
     previewError ? "The live preview is unavailable." : "Reading the current exchange from the vaults…";
   return <section aria-label="Rebalance order">
     <div className={styles.order}>
       <div>
-        <VaultExchange flow={result?.flow ?? preview?.flow} freshFill={!!result && sentHere}
-          phase={result ? "settled" : stage === "unknown" ? "unknown" : pending ? "pending" : "preview"} note={note} />
+        <VaultExchange flow={result?.flow ?? preview?.flow} settled={!!result} pending={pending} note={note} />
         {showPreview && previewError && <button className={styles.retry} onClick={() => { setPreviewError(false); refresh(n => n + 1); }}>Retry preview</button>}
       </div>
       <aside className={styles.ticket} aria-label="Transaction details">
@@ -139,28 +135,19 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
         <WalletAction connection={connection} network="Unichain Sepolia" revision={result ? 1 : 0} />
         {session && <div className={styles.operation} inert={connection.inert} aria-busy={connection.inert}>
           <GasNotice client={session.client} account={session.account} />
-          {stage === "confirmed" ? <>
-            <a href="#rebalance-receipt" className={"primary-button " + styles.receiptLink}>View receipt <span aria-hidden="true">↓</span></a>
-            <button className={styles.next} onClick={() => {
-              setSentHere(false); setHash(undefined); setResult(undefined); setPreview(undefined); setPreviewError(false); setStage("ready");
-              document.getElementById("vault-exchange")?.focus();
-            }}>Preview next rebalance</button>
-          </> :
+          {stage === "confirmed" ? <button className="primary-button" onClick={() => {
+            setHash(undefined); setResult(undefined); setPreview(undefined); setPreviewError(false); setStage("ready");
+          }}>Preview next rebalance</button> :
           stage === "unknown" ? <button className="primary-button" onClick={() => { setStage("pending"); setMessage(""); setAttempt(n => n + 1); }}>Check confirmation</button> :
-          <button className="primary-button" onClick={run} data-busy={busy} disabled={!restored || !preview || busy}>
-            {stage === "checking" ? "Checking vaults…" : stage === "signing" ? "Confirm in your wallet…" :
-              pending ? (sentHere ? "Waiting for confirmation…" : "Checking saved receipt…") : "Run rebalance"}
+          <button className="primary-button" onClick={run} disabled={!restored || !preview || stage === "signing" || pending}>
+            {stage === "signing" ? "Confirm in your wallet…" : pending ? "Waiting for confirmation…" : "Run rebalance"}
           </button>}
-          <div role="status" aria-live="polite">{message || (stage === "pending" && sentHere && "Transaction submitted. Waiting for the clearinghouse receipt.")}
-            {(stage === "checking" || stage === "signing") && <span className="sr-only">
-              {stage === "checking" ? "Checking the vaults and estimating gas." : "Ready for your wallet signature."}
-            </span>}
-          </div>
+          <div role="status" aria-live="polite">{message || (stage === "pending" && "Transaction submitted. Waiting for the clearinghouse receipt.")}</div>
         </div>}
       </aside>
     </div>
-    {hash && <section className={styles.receipt} data-fresh-fill={!!result && sentHere} aria-label="Your transaction">
-      <header><h2 id="rebalance-receipt" tabIndex={-1}>{result ? "Your rebalance receipt" : "Your transaction"}</h2>
+    {hash && <section className={styles.receipt} aria-label="Your transaction">
+      <header><h2>{result ? "Your rebalance receipt" : "Your transaction"}</h2>
         {publicNetwork && <a href={txUrl(hash)} target="_blank" rel="noreferrer">View your transaction on Blockscout ↗</a>}</header>
       <dl><div><dt>Submitted by</dt><dd>{account}</dd></div><div><dt>Transaction</dt><dd>{hash}</dd></div>
         {result && <><div><dt>Batch</dt><dd>{result.batchId}</dd></div><div><dt>Execution gas fee</dt><dd>{formatFee(result.fee)}</dd></div></>}

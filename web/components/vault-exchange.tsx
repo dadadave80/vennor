@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from "react";
+import { useId } from "react";
 import { fullAmount } from "@/lib/format";
 import type { RunFlow, VaultLeg } from "@/lib/workspace-run";
 import styles from "./run-rebalance.module.css";
@@ -30,10 +30,7 @@ function VaultDrawing({ round }: { round?: boolean }) {
     </defs>
     <ellipse cx="91" cy="122" rx="68" ry="10" fill="currentColor" opacity=".09" />
     <g stroke="var(--metal-dark)" strokeWidth="1" strokeLinejoin="round">
-      {[37, 25, 13, 1].map((offset, index) => <g key={offset} transform={`translate(0 ${offset})`}>
-        <use href={`#${id}-plate`} className={styles.plate} style={{ "--lift": -index * 2 + "px" } as CSSProperties} />
-      </g>)}
-      <g className={styles.plate} style={{ "--lift": "-6px" } as CSSProperties}>
+      {[37, 25, 13, 1].map(offset => <use key={offset} href={`#${id}-plate`} transform={`translate(0 ${offset})`} />)}
       {round ? <>
         <ellipse cx="90" cy="48" rx="48" ry="17.5" fill="none" strokeOpacity=".5" />
         <ellipse cx="90" cy="48" rx="35" ry="13" fill={rim} />
@@ -47,73 +44,42 @@ function VaultDrawing({ round }: { round?: boolean }) {
         <path d="m53 49 37-16 37 14-39 18Z" stroke="var(--metal-glint)" fill="none" />
         <path d="m30 48 5 2m110-5 6-3m-65-19 5 2m-7 45 5 2" fill="none" strokeOpacity=".7" />
       </>}
-      </g>
     </g>
   </svg>;
 }
 
-type Vault = "A" | "B";
-type ExchangePhase = "preview" | "pending" | "unknown" | "settled";
-const phaseLabels = { preview: "Expected fills", pending: "Awaiting receipt", unknown: "Receipt unavailable", settled: "Confirmed fills" };
-
-function VaultAmounts({ vault, leg, settled, trace }: { vault: Vault; leg?: VaultLeg; settled: boolean; trace?: Vault }) {
-  const name = "Vault " + vault;
+function VaultAmounts({ name, leg, settled }: { name: string; leg?: VaultLeg; settled: boolean }) {
   return <section className={styles.leg} aria-label={name}>
     <h3><span aria-hidden="true" />{name}</h3>
     <dl>{([["sends", settled ? "Sent" : "Sends"], ["receives", settled ? "Received" : "Receives"]] as const).map(([key, label]) =>
-      <div key={key} data-traced={!!trace && (trace === vault) === (key === "sends")}>
-        <dt>{label}</dt><dd>{leg ? <span className={styles.amount} key={leg[key].symbol + leg[key].amount}>
-          {fullAmount(leg[key].amount, 18)} <small>{leg[key].symbol}</small>
-        </span> : "—"}</dd>
-      </div>
+      <div key={key}><dt>{label}</dt><dd>{leg ? <>{fullAmount(leg[key].amount, 18)} <small>{leg[key].symbol}</small></> : "—"}</dd></div>
     )}</dl>
   </section>;
 }
 
-export function VaultExchange({ flow, phase, freshFill, note }: {
-  flow?: RunFlow; phase: ExchangePhase; freshFill: boolean; note: string;
+export function VaultExchange({ flow, settled, pending, note }: {
+  flow?: RunFlow; settled: boolean; pending: boolean; note: string;
 }) {
   const caption = useId();
-  const [pinned, setPinned] = useState<Vault>();
-  const [hovered, setHovered] = useState<Vault>();
-  const trace = flow && (pinned ?? hovered);
-  const pinnedTransfer = pinned === "A" ? flow?.vaultA.sends : pinned === "B" ? flow?.vaultB.sends : undefined;
-  const settled = phase === "settled";
-  function vaultButton(vault: Vault) {
-    const other = vault === "A" ? "B" : "A";
-    return <button type="button" className={vault === "A" ? styles.vaultA : styles.vaultB}
-      aria-label={`Trace transfer from Vault ${vault} to Vault ${other}`} aria-pressed={!!flow && pinned === vault}
-      disabled={!flow} data-traced={trace === vault}
-      onPointerEnter={e => { if (e.pointerType === "mouse") setHovered(vault); }}
-      onPointerLeave={() => setHovered(undefined)}
-      onClick={() => { setPinned(pinned === vault ? undefined : vault); setHovered(undefined); }}>
-      <VaultDrawing round={vault === "B"} />
-      <span className={styles.traceLabel}>Trace {vault} → {other}</span>
-    </button>;
-  }
-  return <figure id="vault-exchange" tabIndex={-1} className={styles.figure} aria-labelledby={caption}
-    data-phase={phase} data-fresh-fill={freshFill} data-trace={trace}
-    onKeyDown={e => { if (e.key === "Escape") { setPinned(undefined); setHovered(undefined); } }}>
+  return <figure className={styles.figure} aria-labelledby={caption} data-settled={settled}>
     <figcaption className={styles.figureHeader}>
       <h2 id={caption}>Vault exchange</h2>
-      <span className={styles.phase} role="status"><i aria-hidden="true" />{phaseLabels[phase]}</span>
+      <span className={styles.phase} role="status"><i aria-hidden="true" />{settled ? "Confirmed fills" : pending ? "Awaiting receipt" : "Expected fills"}</span>
     </figcaption>
     <div className={styles.field}>
-      <div className={styles.study}>
-        {vaultButton("A")}
-        <div className={styles.routes} aria-hidden="true">
-          <span className={styles.outbound}>{flow ? fullAmount(flow.vaultA.sends.amount, 18) + " " + flow.vaultA.sends.symbol : "—"}<i><b /></i></span>
-          <span className={styles.inbound}><i><b /></i>{flow ? fullAmount(flow.vaultB.sends.amount, 18) + " " + flow.vaultB.sends.symbol : "—"}</span>
+      <div className={styles.study} aria-hidden="true">
+        <div className={styles.vaultA}><VaultDrawing /></div>
+        <div className={styles.routes}>
+          <span className={styles.outbound}>{flow ? fullAmount(flow.vaultA.sends.amount, 18) + " " + flow.vaultA.sends.symbol : "—"}<i /></span>
+          <span className={styles.inbound}><i />{flow ? fullAmount(flow.vaultB.sends.amount, 18) + " " + flow.vaultB.sends.symbol : "—"}</span>
         </div>
-        {vaultButton("B")}
+        <div className={styles.vaultB}><VaultDrawing round /></div>
       </div>
       <div className={styles.ledger}>
-        <VaultAmounts vault="A" leg={flow?.vaultA} settled={settled} trace={trace} />
-        <VaultAmounts vault="B" leg={flow?.vaultB} settled={settled} trace={trace} />
+        <VaultAmounts name="Vault A" leg={flow?.vaultA} settled={settled} />
+        <VaultAmounts name="Vault B" leg={flow?.vaultB} settled={settled} />
       </div>
     </div>
-    <span className="sr-only" role="status">{pinnedTransfer &&
-      `Tracing ${fullAmount(pinnedTransfer.amount, 18)} ${pinnedTransfer.symbol} from Vault ${pinned} to Vault ${pinned === "A" ? "B" : "A"}.`}</span>
     <p className={styles.figureNote}>{note}</p>
   </figure>;
 }
