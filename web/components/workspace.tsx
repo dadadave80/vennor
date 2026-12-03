@@ -131,13 +131,14 @@ export function Workspace({ configurations, showComparison = false, initialRole 
   const receipts = txs.filter(t => t.anchor === d?.blockHash && t.account === session?.account);
   const keeper = snapshot?.keeper;
   const capability = capabilities(snapshot, {
+    includeOpeningSwap: true,
     pair: activePair,
     hasFaucet: d?.faucet !== undefined,
     hasCohort,
     hasKeeper: d?.keeper !== undefined,
     keeperHealthy: keeper?.healthy,
   })[role];
-  const status = snapshot ? pairStatus(snapshot) : "";
+  const status = snapshot ? pairStatus(snapshot, { includeOpeningSwap: true }) : "";
   const banner = [
     status.startsWith(cohortExplainer) ? status.slice(cohortExplainer.length).trim() : status,
     keeper?.healthy === false ? "Solver requests aren't being awarded." : "",

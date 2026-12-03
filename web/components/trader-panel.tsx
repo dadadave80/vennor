@@ -443,7 +443,7 @@ export function TraderPreview({ action, decimals, draft, onDraft }: DraftProps &
   const [preview, setPreview] = useState<Preview>(), [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const { snapshot } = usePair("trading");
-  const { trader } = capabilities(snapshot, { pair: "trading", hasFaucet: false, hasCohort: false, hasKeeper: false });
+  const { trader } = capabilities(snapshot, { pair: "trading", hasFaucet: false, hasCohort: false, hasKeeper: false, includeOpeningSwap: true });
   const index = zeroForOne ? 0 : 1;
   const parsed = input.trim() ? parseSwapAmount(input, decimals[zeroForOne ? 0 : 1]) : undefined;
   const problem = parsed && "problem" in parsed ? parsed.problem : "";
