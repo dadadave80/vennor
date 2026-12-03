@@ -113,10 +113,15 @@ try {
     await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
     await heading("Vault position preview");
     await page.getByRole("region", { name: "Liquidity provider" }).getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
+    const quotesBeforeTrader = requests.filter(request => request.includes("/api/quote-preview?")).length;
     await tab("Trader").click();
     await heading("Trade with the pool");
     const trader = page.getByRole("region", { name: "Trader" });
-    assert.equal(await trader.getByRole("textbox", { name: "Amount to sell" }).inputValue(), "1");
+    assert.equal(await trader.getByRole("textbox", { name: "Amount to sell" }).inputValue(), "");
+    await page.waitForTimeout(550);
+    assert.equal(requests.filter(request => request.includes("/api/quote-preview?")).length, quotesBeforeTrader,
+      "A normal Trader visit must wait for an amount before requesting a quote");
+    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
     await trader.getByText(/This simulated swap returns|Trading not yet opened by the operator\./).first().waitFor({ timeout: 45_000 });
     assert.equal(await trader.getByRole("alert").count(), 0, "A valid amount must not raise an input error");
     for (const role of ["Curator", "Solver"]) {
@@ -162,10 +167,38 @@ try {
     await page.goto(app);
     await link(width > 760 ? "Open app" : "Live pair").click();
     await page.waitForURL(app + "/workspace");
-    await heading("Run a rebalance");
-    await page.getByRole("region", { name: "Rebalance order" }).waitFor();
+    await heading("Vault workspace");
+    assert.equal(await tab("Liquidity provider").getAttribute("aria-selected"), "true");
+    await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
+    assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     assert.equal(await page.getByRole("slider").count(), 0);
-    await link("Compare selling now and waiting").click();
+    if (width === 1440) {
+      await page.goto(app + "/workspace?role=unknown");
+      await heading("Vault workspace");
+      assert.equal(await tab("Liquidity provider").getAttribute("aria-selected"), "true");
+      assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0);
+    }
+    if (await link("Run a rebalance →").count()) {
+      assert.equal(await link("Run a rebalance →").getAttribute("href"), "/workspace/run");
+      await link("Run a rebalance →").click();
+      await page.waitForURL(app + "/workspace/run");
+      await heading("Run a rebalance");
+      await page.getByRole("region", { name: "Rebalance order" }).waitFor();
+      await heading("Demo vault A");
+      await heading("Demo vault B");
+      if (width === 390) {
+        const wallet = await button("Connect wallet").boundingBox();
+        assert(wallet && wallet.y >= 0 && wallet.y + wallet.height <= 844, "Connect wallet must fit in the initial mobile viewport");
+      }
+      await fits();
+      await link("Compare selling now and waiting").click();
+    } else {
+      await page.goto(app + "/workspace/run");
+      await heading("That page does not exist.");
+      assert.equal(await page.getByRole("heading", { name: "Run a rebalance", exact: true }).count(), 0);
+      assert(await page.locator('meta[name="robots"]').evaluateAll(tags => tags.some(tag => tag.content.includes("noindex"))));
+      await page.goto(app + "/workspace?view=compare");
+    }
     await heading("Sell now or wait for public swaps?");
     const fill = page.getByRole("slider", { name: "Share filled by public swaps" });
     assert((await fill.boundingBox()).y < page.viewportSize().height, "The comparison starts below the fold");
@@ -179,13 +212,15 @@ try {
     await link("Inspect the testnet receipt").click();
     await page.waitForURL(app + "/workspace/rebalance");
     await heading("Rebalance receipt");
-    const archive = await page.request.get(app + "/workspace/rebalance/evidence.json").then(r => r.json());
+    const archive = await page.request.get(app + "/workspace/rebalance/receipt.json").then(r => r.json());
     assert.deepEqual(await page.locator('main a[href*="/tx/"]').evaluateAll(links => links.map(a => a.href)),
       archive.transactions.map(tx => tx.explorerUrl));
     assert.equal(archive.transactions.length, 3);
     await fits();
     await page.getByRole("link", { name: /← Workspace/ }).click();
-    await link("Open vault tools").click();
+    await heading("Vault workspace");
+    await page.goto(app + "/workspace?view=compare");
+    await link("Preview a live swap").click();
     assert.equal(await tab("Trader").getAttribute("aria-selected"), "true");
     const sellAmount = trader.getByRole("textbox", { name: "Amount to sell" });
     assert.equal(await sellAmount.inputValue(), "1");
@@ -202,6 +237,15 @@ try {
     }
     await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
+    await page.goto(app + "/replay/flow");
+    const replayNavigation = page.getByRole("navigation", { name: "Application" })
+      .getByRole("link", { name: /^(Rebalance replay|Replay)$/ });
+    assert.equal(await replayNavigation.getAttribute("href"), "/replay");
+    await replayNavigation.click();
+    await page.waitForURL(app + "/replay");
+    await heading("Rebalance replay");
+    await page.getByText("Between the vaults", { exact: true }).waitFor();
+    await page.getByText("Through the solver", { exact: true }).waitFor();
     await page.goto(app + "/replay/flow");
     await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
     await heading("Rebalance replay");

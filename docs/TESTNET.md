@@ -1,5 +1,20 @@
 # Public Unichain Sepolia demo
 
+## Dedicated workspace rebalance demo
+
+The `/workspace/run` route uses a separate pair whose curator is `WorkspaceRebalancer`. Both vaults trade a fixed lot of 0.1 tokens at a 1:1 VDA/VDB test rate. Each successful rebalance reverses the direction for the next call. The trading pair shown under “Onchain pair” remains available through the five-role `/workspace` route.
+
+| Contract | Address |
+| --- | --- |
+| Demo runner | [`0xb3A4cd20f9457D7dB4309Ef1Fc1fff94C9E9ccB3`](https://unichain-sepolia.blockscout.com/address/0xb3A4cd20f9457D7dB4309Ef1Fc1fff94C9E9ccB3) |
+| Demo clearinghouse | [`0xA020CA9bd75b00dB22334deC47ec1E433c45E311`](https://unichain-sepolia.blockscout.com/address/0xA020CA9bd75b00dB22334deC47ec1E433c45E311) |
+
+Anyone can call `rebalance()` after the installer activates the pair. The caller pays only testnet gas. The funded demo vaults supply both tokens, and the runner authorizes the two intents only during that call. Public swaps stay closed on this demo pool. The web app checks the runner runtime hash `0x3c59caf34e0056348f9f68353987a374b1185161ad2439aa90a407d996de2834` before submitting. The compiled runtime includes the installer address as an immutable value. [Runner source](../src/demo/WorkspaceRebalancer.sol) · [Staging script](../script/StageWorkspace.s.sol)
+
+A custom local deployment enables this route by supplying `VENNOR_WORKSPACE_RUN` as described in the deployment environment table. Without a demo manifest, the workspace hides the run link and the run route renders the not-found page. [Deployment configuration](DEPLOYMENT.md#web-app-deployment)
+
+## Original deployment
+
 On 29 November 2026 the operator deployed source `acea1def9d3c03bb40928bdfd817c7a65b76c5a9` using Solar 0.3.1, Cancun and chain ID 1301. Ten successful transactions at blocks 69,084,160–69,084,189 deployed eleven instances and seeded the two vaults. The existing canonical PoolManager is `0x00b036b58a818b1bc34d502d3fe730db729e62ac`. [Atomic seed receipt](https://unichain-sepolia.blockscout.com/tx/0x14a99d859df239f1e1be874890d48cdfca92f6ef559e97d7626ca3bdb27bf6ee) · [All receipts, constructor arguments, runtime hashes and verification responses](../evidence/unichain-sepolia.json) · [Deployment script](../script/DeployUnichainDemo.s.sol)
 
 Each vault received 100 VDA and 100 VDB. These are fixed-supply demo tokens with 18 decimals. The oracle supplies a synthetic fixed 1:1 price. The payer `0xdadada4e8038641212262fd94e816d4a57cdc751` controls both curator roles and received one full share in each vault. Block-pinned reads confirmed both share supplies, receiver balances and the sealed hook. The seven-stage settlement and exit demonstration runs separately on Anvil. [Local lifecycle](../deployments/31337/solar/lifecycle.json) That local record has been regenerated on the current contracts from an uncommitted tree; the clean record follows the owner’s commit.

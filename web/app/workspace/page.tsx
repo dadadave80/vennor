@@ -1,6 +1,5 @@
 import { SiteFooter } from "@/components/site-footer";
 import { Workspace } from "@/components/workspace";
-import { RunRebalance } from "@/components/run-rebalance";
 import { workspaceRunDeployment } from "@/lib/workspace-run-deployment";
 import { cohortDeployment, workspaceDeployment } from "@/lib/deployment";
 import { pairKey, workspaceRole, workspaceRoles } from "@/lib/workspace-roles";
@@ -19,24 +18,21 @@ export const metadata = {
 export default async function WorkspacePage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [trading, cohort] = await Promise.all([
+  const [trading, cohort, runDeployment] = await Promise.all([
     workspaceDeployment().catch(() => null),
     cohortDeployment().catch(() => undefined),
+    workspaceRunDeployment().catch(() => null),
   ]);
   const params = await searchParams;
   const knownRole = typeof params.role === "string" && Object.hasOwn(workspaceRoles, params.role);
   const pair = pairKey(params.pair);
-  const openApp = !knownRole && !pair && params.vault !== "A" && params.vault !== "B";
-  const showComparison = openApp && params.view === "compare";
-  if (openApp && !showComparison) return <>
-    <RunRebalance configuration={trading} deployment={await workspaceRunDeployment().catch(() => null)} />
-    <SiteFooter />
-  </>;
+  const showComparison = !knownRole && !pair && params.vault !== "A" && params.vault !== "B" && params.view === "compare";
   return <>
     <Workspace
       key={[showComparison, params.role, pair, params.vault].join("/")}
       configurations={{ trading, cohort }}
       showComparison={showComparison}
+      runAvailable={!!runDeployment}
       initialRole={showComparison ? "trader" : workspaceRole(params.role)}
       initialVault={params.vault === "B" ? 1 : 0}
       initialPair={pair ?? (knownRole ? undefined : "trading")}

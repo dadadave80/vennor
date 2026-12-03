@@ -1,4 +1,4 @@
-import archive from "../public/workspace/rebalance/evidence.json";
+import archive from "../public/workspace/rebalance/receipt.json";
 import { amountAtoms } from "./lp";
 
 export const sellAsset = archive.assets[archive.signedOrder.sellToken0 ? 0 : 1]!;

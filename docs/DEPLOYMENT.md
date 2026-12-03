@@ -4,12 +4,13 @@ The reproducible local environment is an isolated Anvil chain, ID 31337, with Ca
 
 ## Web app deployment
 
-The web app deploys to Vercel with the Next.js root directory set to `web` and files outside that directory enabled. Run `vercel deploy --prod` from the repository root. [Routes and environment variables](../web/README.md#environment-variables)
+The web app deploys through the linked GitHub repository when a reviewed change reaches `main`. The Vercel Next.js root directory is `web`, with files outside that directory enabled. [Routes and environment variables](../web/README.md#environment-variables)
 
 Set these in the Vercel project. All are optional, and the defaults serve the bundled public pair.
 
 | Variable | Set it to |
 | --- | --- |
+| `VENNOR_WORKSPACE_RUN` | For a custom `VENNOR_WEB_DEPLOYMENT`, an absolute path to a JSON file containing the demo pair’s `runner`, `clearinghouse` and `runtimeHash`. Without it the demo link is hidden and `/workspace/run` renders the not-found page. With the bundled public deployment, the app uses the dedicated Sepolia demo pair |
 | `VENNOR_READ_RPC_URL` | A dedicated Unichain Sepolia RPC with canonical block-hash reads. Server only. The public RPC rate-limits concurrent `/api/pair` calls |
 | `NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC_URL` | A second key restricted to the site origin, or leave unset. It ships to every visitor, so never reuse the server key |
 | `NEXT_PUBLIC_MAINNET_RPC_URL` | An Ethereum mainnet RPC for ENS lookups, with the same exposure caveat |

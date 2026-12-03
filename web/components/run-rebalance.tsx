@@ -163,14 +163,14 @@ export function RunRebalance({ configuration, deployment }: { configuration: Wor
     <AppHeader current="/workspace" network="Unichain Sepolia" />
     <main className={"main-shell " + styles.page} id="workspace-run">
       <h1>Run a rebalance</h1>
-      <p className={styles.intro}>Follow the tokens from one vault to the other, then settle both sides in one transaction.</p>
+      <p className={styles.intro}>This separate two-vault demo uses a fixed 1:1 test rate. The trading pair appears under “Onchain pair” in the vault workspace.</p>
       {configuration && deployment ? <RebalanceOrder key={[connection.session?.account, deployment.runner, configuration.manifest.chainId].join("/")}
         connection={connection} deployment={deployment} publicNetwork={configuration.publicNetwork} /> :
         <p role="alert">The workspace deployment is unavailable.</p>}
       <nav aria-label="More workspace tools" className={styles.links}>
         <Link href="/workspace?role=trader">Open vault tools</Link>
         <Link href="/workspace?view=compare">Compare selling now and waiting</Link>
-        {configuration?.publicNetwork && deployment && <a href={addressUrl(deployment.clearinghouse)}>Workspace clearinghouse ↗</a>}
+        {configuration?.publicNetwork && deployment && <a href={addressUrl(deployment.clearinghouse)}>Demo clearinghouse ↗</a>}
       </nav>
     </main>
   </ExplorerContext.Provider>;

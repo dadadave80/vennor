@@ -92,7 +92,7 @@
 
 @media (max-width: 790px) {
   .order { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .ticket { padding-top: 1rem; }
+  .ticket { grid-row: 1; padding-top: 1rem; }
   .facts { margin-top: .7rem; }
   .ticket > p { max-width: none; }
 }

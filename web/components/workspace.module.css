@@ -2,6 +2,7 @@
 .workspace :global(.desk-grid) { border-top: 0; margin-top: 1.6rem; padding-top: 0; }
 .intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 1.1rem 0 clamp(24px, 4vw, 60px); }
 .intro h1 { font-size: clamp(43px, 5.4vw, 84px); font-weight: 470; line-height: 1.01; letter-spacing: -.064em; }
+.deck { font-size: clamp(16px, 1.4vw, 21px); margin-top: 12px; max-width: 43ch; }
 .network { color: var(--cobalt); font-size: .82rem; font-weight: 660; margin-bottom: .9rem; }
 .network span { color: var(--muted); font-weight: 440; }
 .connect { position: relative; display: flex; align-items: center; gap: 10px; margin: -0.6rem 0 1.4rem; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -10,7 +11,7 @@
 .vaultLine { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; }
 .vaultLine strong { font-weight: 500; font-size: 1.75rem; letter-spacing: -.04em; }
 .vaultLine details { font-size: .85rem; overflow-wrap: anywhere; }
-.roleDesk { container-type: inline-size; scroll-margin-block-start: 1rem; margin-bottom: 2rem; }
+.roleDesk { container-type: inline-size; scroll-margin-block-start: 1rem; margin-block: 1.6rem 2rem; }
 .roleTabs { border-block: 1px solid var(--line); padding: 4px 0; gap: 0; flex-wrap: nowrap !important; }
 .roleTabs button { flex: none; border: 0; border-radius: 0; margin: 0; background: transparent; white-space: nowrap; }
 /* Too narrow for one row: two rows, every role visible (2 + 3). */

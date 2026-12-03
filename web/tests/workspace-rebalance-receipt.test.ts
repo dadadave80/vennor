@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import archive from "../public/workspace/rebalance/evidence.json";
+import archive from "../public/workspace/rebalance/receipt.json";
 import { txUrl } from "../lib/chain";
 
 test("the workspace receipt reconciles one vault's three mined transactions and signed floor", () => {
