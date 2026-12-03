@@ -16,7 +16,8 @@ async function downloadJson(page, button) {
 
 try {
   for (const width of [1440, 390, 320]) {
-    const page = await browser.newPage({ viewport: { width, height: width === 1440 ? 900 : 844 }, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 900 : 844 }, reducedMotion: "reduce", colorScheme: "light" });
+    const page = await context.newPage();
     const errors = [], requests = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", r => requests.push(r.url() + (r.postData() ?? "")));
@@ -30,26 +31,55 @@ try {
     const heading = name => page.getByRole("heading", { name, exact: true }).waitFor();
     assert.equal((await page.goto(app)).status(), 200);
     await fits();
-    const picker = page.getByRole("combobox", { name: "Color theme" });
-    assert.equal(await picker.inputValue(), "system");
+    const picker = page.getByRole("button", { name: /^Switch to (light|dark) mode$/ });
+    await picker.waitFor();
+    assert.equal(await picker.innerText(), "", "The theme button is icon-only");
+    assert.equal(await page.getByRole("combobox", { name: "Color theme" }).count(), 0);
+    const waitForTheme = theme => page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme);
     if (width === 1440) {
       const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const waitForPaper = color => page.waitForFunction(expected => getComputedStyle(document.body).backgroundColor === expected, color);
-      await page.emulateMedia({ colorScheme: "light" });
       const light = await paper();
       await page.emulateMedia({ colorScheme: "dark" });
       await page.waitForFunction(previous => getComputedStyle(document.body).backgroundColor !== previous, light);
       const dark = await paper();
-      await picker.selectOption("light");
+      await button("Switch to light mode").click();
+      await waitForTheme("light");
       await waitForPaper(light);
       await page.reload();
-      await page.waitForFunction(() => document.querySelector('select[aria-label="Color theme"]').value === "light");
+      await button("Switch to dark mode").waitFor();
+      await waitForTheme("light");
       await waitForPaper(light);
-      await picker.selectOption("dark");
+      await picker.focus();
+      await page.keyboard.press("Space");
+      await waitForTheme("dark");
       await page.emulateMedia({ colorScheme: "light" });
       await waitForPaper(dark);
-      await picker.selectOption("system");
+      await page.keyboard.press("Enter");
+      await waitForTheme("light");
       await waitForPaper(light);
+      const sibling = await page.context().newPage();
+      await sibling.goto(app + "/replay");
+      await sibling.getByRole("button", { name: "Switch to dark mode", exact: true }).click();
+      await waitForTheme("dark");
+      await waitForPaper(dark);
+      await sibling.evaluate(() => localStorage.removeItem("vennor.theme"));
+      await waitForTheme(undefined);
+      await waitForPaper(light);
+      await sibling.close();
+      const [nav, toggle, open, mast] = await Promise.all([
+        page.getByRole("navigation", { name: "Application" }).boundingBox(), picker.boundingBox(),
+        link("Open app").boundingBox(), page.locator("header").boundingBox(),
+      ]);
+      assert(nav && toggle && open && mast);
+      assert(nav.x + nav.width <= toggle.x && toggle.x + toggle.width <= open.x,
+        "Theme button sits between navigation and Open app");
+      assert(Math.abs(open.x + open.width - mast.x - mast.width) < 1, "Open app is at the header's far right");
+    } else {
+      await button("Switch to dark mode").click();
+      await waitForTheme("dark");
+      await button("Switch to light mode").click();
+      await waitForTheme("light");
     }
     // Phones swap Open app for the compact four-item nav the inner pages show; Live pair opens the same workspace.
     if (width > 760) assert.equal(await link("Open app").getAttribute("href"), "/workspace");
@@ -349,7 +379,7 @@ try {
     assert(requests.every(request => !request.includes(marker)));
     assert.deepEqual(errors, []);
     await fits();
-    await page.close();
+    await context.close();
     console.log(engine.name(), width, "landing, four role scenes, presentation controls, disconnected workspace, four crossing modes, private quote review and overlap files passed");
   }
 } finally {

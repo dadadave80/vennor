@@ -210,20 +210,9 @@ body > main { flex: 1 0 auto; width: 100%; }
 .step-list li[data-done] > span:first-child { border-color: var(--sage-deep); background: var(--sage); color: var(--sage-deep); }
 @media (max-width: 620px) { .review-grid { grid-template-columns: 1fr; } .review-grid > dt { padding: .55rem 0 .1rem; color: var(--muted); font-size: .85rem; } .review-grid > dd { border-top: 0; padding: .05rem 0 .45rem; } }
 
-.theme-picker { position: relative; flex: none; display: inline-flex; align-items: center; color: inherit; }
-.theme-picker svg { position: absolute; left: 10px; pointer-events: none; }
-.theme-picker::after { content: ""; position: absolute; right: 12px; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); pointer-events: none; }
-.theme-picker select { appearance: none; padding: 0 24px 0 35px; height: 40px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 999px; background: transparent; color: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
-.theme-picker select:hover { border-color: currentColor; }
-.theme-picker:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 999px; }
-.theme-picker select:focus-visible { outline: none; }
-.theme-picker option { background: var(--surface); color: var(--ink); }
-@media (max-width: 1100px) {
-  .theme-picker select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; }
-  .theme-picker { width: 40px; height: 40px; justify-content: center; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 50%; }
-  .theme-picker svg { position: static; }
-  .theme-picker::after { display: none; }
-}
+.theme-picker { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 50%; background: transparent; color: inherit; }
+.theme-picker:hover { border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.theme-picker:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 @media (max-width: 960px) {
   .app-header .header-inner { flex-wrap: wrap; padding: 8px 18px 0; gap: 0 8px; }
   .app-header nav { order: 2; width: 100%; justify-content: space-between; gap: 6px; }

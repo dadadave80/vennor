@@ -10,41 +10,45 @@ function apply(theme: Theme) {
 }
 
 export function ThemePicker() {
-  const [theme, setTheme] = useState<Theme | null>(null);
+  const [dark, setDark] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setTheme(preference(document.documentElement.dataset.theme));
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    function syncAppearance() {
+      const theme = preference(document.documentElement.dataset.theme);
+      setDark(theme === "dark" || (theme === "system" && system.matches));
+    }
+    syncAppearance();
+    system.addEventListener("change", syncAppearance);
     function sync(event: StorageEvent) {
       if (event.key !== themeKey && event.key !== null) return;
       if (event.storageArea !== window.localStorage) return;
-      const next = preference(event.newValue);
-      apply(next);
-      setTheme(next);
+      apply(preference(event.newValue));
+      syncAppearance();
     }
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      system.removeEventListener("change", syncAppearance);
+    };
   }, []);
 
-  function choose(next: Theme) {
+  function toggle() {
+    const next = dark ? "light" : "dark";
     apply(next);
-    setTheme(next);
+    setDark(next === "dark");
     try {
-      if (next === "system") localStorage.removeItem(themeKey);
-      else localStorage.setItem(themeKey, next);
+      localStorage.setItem(themeKey, next);
     } catch { /* The choice still applies to this page when storage is unavailable. */ }
   }
 
+  const label = `Switch to ${dark ? "light" : "dark"} mode`;
   return (
-    <label className="theme-picker" title="Color theme">
+    <button type="button" className="theme-picker" aria-label={label} title={label} disabled={dark === null} onClick={toggle}>
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.5" />
         <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
       </svg>
-      <select aria-label="Color theme" disabled={theme === null} value={theme ?? "system"} onChange={e => choose(preference(e.target.value))}>
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+    </button>
   );
 }
