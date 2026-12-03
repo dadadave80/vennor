@@ -121,14 +121,22 @@ test("wrong emitters, missing, duplicate and inconsistent vault/batch/caller eve
 });
 test("stale epochs stop before the wallet prompt, including a change during estimation", async () => {
   const state = fixture(3n);
-  await expect(submitRebalance(state.session, deployment, 1n)).rejects.toBeInstanceOf(StaleRunPreviewError);
+  let prompts = 0;
+  const prompt = () => { prompts++; };
+  await expect(submitRebalance(state.session, deployment, 1n, prompt)).rejects.toBeInstanceOf(StaleRunPreviewError);
   state.advanceAtEstimate();
-  await expect(submitRebalance(state.session, deployment, 3n)).rejects.toBeInstanceOf(StaleRunPreviewError);
+  await expect(submitRebalance(state.session, deployment, 3n, prompt)).rejects.toBeInstanceOf(StaleRunPreviewError);
+  expect(prompts).toBe(0);
   expect(state.writes).toHaveLength(0);
 });
 test("a current epoch sends the original zero-value rebalance call", async () => {
   const state = fixture(3n);
-  expect(await submitRebalance(state.session, deployment, 3n)).toBe(hash("9"));
+  let prompts = 0;
+  expect(await submitRebalance(state.session, deployment, 3n, () => {
+    expect(state.writes).toHaveLength(0);
+    prompts++;
+  })).toBe(hash("9"));
+  expect(prompts).toBe(1);
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({ account, to: deployment.runner,
     data: encodeFunctionData({ abi: runAbi, functionName: "rebalance" }) });

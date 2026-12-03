@@ -36,10 +36,14 @@ try {
     // Anvil mines on demand. The vault's one-second cooldown has elapsed by the next live block.
     await call("evm_increaseTime", [2]); await call("evm_mine");
     const writes = [];
-    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: index === 1,
+      reducedMotion: index === 1 ? "reduce" : "no-preference" });
+    const estimate = Promise.withResolvers(), signature = Promise.withResolvers(), confirmation = Promise.withResolvers();
     try {
       await page.exposeFunction("forkRequest", async (method, params) => {
         assert.match(method, /^(eth_|net_version$|web3_clientVersion$)/);
+        if (method === "eth_estimateGas") await estimate.promise;
+        if (method === "eth_getTransactionReceipt" && writes.length === 1) await confirmation.promise;
         if (method === "eth_sendTransaction") {
           assert.equal(params[0].from.toLowerCase(), account.toLowerCase());
           if (index === 0) {
@@ -53,6 +57,7 @@ try {
         if (method === "eth_sendTransaction") writes.push(result);
         return result;
       });
+      await page.exposeFunction("allowRejection", () => signature.promise);
       await page.addInitScript(account => {
         let decline = true;
         const info = { uuid: "ece604d0-6960-42a1-8aa4-691bb7a4ce12", name: "Local visitor", rdns: "local.vennor.wallet",
@@ -60,6 +65,7 @@ try {
         const provider = { on() {}, removeListener() {}, async request({ method, params = [] }) {
           if (method === "eth_accounts" || method === "eth_requestAccounts") return [account];
           if (method === "eth_sendTransaction" && decline) {
+            await window.allowRejection();
             decline = false; throw Object.assign(Error("User rejected the request."), { code: 4001 });
           }
           return window.forkRequest(method, params);
@@ -78,14 +84,35 @@ try {
       }
       const guestA = await amounts(figure, "Vault A", "Sends", "Receives");
       assert.deepEqual(await amounts(figure, "Vault B", "Sends", "Receives"), guestA.toReversed());
+      const trace = figure.getByRole("button", { name: "Trace transfer from Vault B to Vault A" });
+      if (index === 0) {
+        await trace.hover();
+        assert.equal(await figure.getAttribute("data-trace"), "B");
+        await page.mouse.move(0, 0);
+        await trace.focus();
+        await trace.press("Space");
+      } else await trace.tap();
+      assert.equal(await trace.getAttribute("aria-pressed"), "true");
+      assert.deepEqual(await figure.locator("dl [data-traced=true] dt").allTextContents(), ["Receives", "Sends"]);
+      if (index === 1) assert.equal(await trace.locator("use").first().evaluate(n => getComputedStyle(n).transitionDuration), "0s");
+      if (index === 0) await trace.press("Escape"); else await trace.tap();
+      assert.equal(await trace.getAttribute("aria-pressed"), "false");
+      assert.equal(await figure.locator("dl [data-traced=true]").count(), 0);
       await capture(page, "workspace-preview-" + width);
       await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.click();
+      const checking = page.getByRole("button", { name: "Checking vaults…" });
+      await checking.waitFor(); assert(await checking.isDisabled()); estimate.resolve();
+      const signing = page.getByRole("button", { name: "Confirm in your wallet…" });
+      await signing.waitFor(); assert(await signing.isDisabled()); signature.resolve();
       await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor();
       assert.deepEqual(writes, []);
       const expectedA = await amounts(figure, "Vault A", "Sends", "Receives");
       await run.click();
+      await figure.getByText("Awaiting receipt").waitFor();
+      assert.equal(await figure.getAttribute("data-fresh-fill"), "false");
+      confirmation.resolve();
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor({ timeout: 90_000 });
       assert.equal(writes.length, 1);
       const receipt = await call("eth_getTransactionReceipt", [writes[0]]);
@@ -97,6 +124,11 @@ try {
       const actualA = events[0].args.vaultASoldToken0 ? ["0.1 VDB", "0.1 VDA"] : ["0.1 VDA", "0.1 VDB"];
       assert.deepEqual(actualA, index === 0 ? expectedA.toReversed() : expectedA);
       await figure.getByText("Confirmed fills").waitFor();
+      assert.equal(await figure.getAttribute("data-fresh-fill"), "true");
+      const movingTransfers = () => figure.locator("i > b").evaluateAll(nodes => nodes.filter(node => getComputedStyle(node).animationName !== "none").length);
+      assert.equal(await movingTransfers(), index === 0 ? 2 : 0);
+      await page.getByRole("link", { name: "View receipt", exact: true }).click();
+      assert(await page.getByRole("heading", { name: "Your rebalance receipt" }).evaluate(n => n === document.activeElement));
       if (index === 0) await figure.getByText(/direction changed after preview/).waitFor();
       assert.deepEqual(await amounts(figure, "Vault A", "Sent", "Received"), actualA);
       assert.deepEqual(await amounts(figure, "Vault B", "Sent", "Received"), actualA.toReversed());
@@ -104,8 +136,11 @@ try {
       await page.reload();
       await page.getByText(writes[0], { exact: true }).waitFor({ timeout: 60_000 });
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor();
+      assert.equal(await figure.getAttribute("data-fresh-fill"), "false");
+      assert.equal(await movingTransfers(), 0);
       assert.deepEqual(await amounts(figure, "Vault A", "Sent", "Received"), actualA);
       await page.getByRole("button", { name: "Preview next rebalance" }).click();
+      assert(await figure.evaluate(n => n === document.activeElement));
       assert.deepEqual(await amounts(figure, "Vault A", "Sends", "Receives"), actualA.toReversed());
       assert.equal(writes.length, 1);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
