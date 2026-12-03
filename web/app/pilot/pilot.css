@@ -7,11 +7,11 @@
 .pilot button,.pilot input { border:1px solid var(--line); border-radius:6px; padding:8px 12px; background:var(--surface); color:var(--ink); }
 .pilot button { border-radius:999px; padding:8px 16px; font-weight:600; }
 .pilot button:disabled { opacity:.5; }
-.pilot button[aria-pressed="true"],.pilot button:hover:enabled { background:var(--ink); color:white; }
+.pilot button[aria-pressed="true"],.pilot button:hover:enabled { background:var(--ink); color:light-dark(white, var(--background)); }
 .pilot label { display:grid; gap:5px; max-width:24rem; }
 .pilot .pilot-order,.pilot-result { padding:.8rem 1rem; background:var(--sage); border-radius:8px; }
 .pilot-result > * { display:block; }
-.pilot-result[data-tone="warn"] { background:#f7ebe4; border-left:3px solid var(--orange); }
+.pilot-result[data-tone="warn"] { background:light-dark(#f7ebe4, #342827); border-left:3px solid var(--orange); }
 .pilot-result[data-tone="neutral"] { background:var(--selection); }
 .pilot .table-scroll { overflow-x:auto; }
 .pilot .pilot-note,.pilot .clock { color:var(--muted); font-size:.9rem; }
@@ -24,4 +24,4 @@
 .pilot th,.pilot td { border-bottom:1px solid var(--line-light); padding:.5rem .25rem; text-align:right; }
 .pilot th:first-child { text-align:left; }
 .pilot .pilot-note a { text-decoration:underline; }
-@media (max-width:520px) { .pilot table { font-size:.8rem; } .pilot .pilot-nav { display:flex; gap:.5rem; padding:0; border:0; background:none; } .pilot .pilot-nav button { flex:1 1 auto; border:1px solid var(--line); background:var(--surface); font-size:.88rem; padding-inline:.8rem; } .pilot .pilot-nav button[aria-pressed="true"] { background:var(--ink); color:white; border-color:var(--ink); } }
+@media (max-width:520px) { .pilot table { font-size:.8rem; } .pilot .pilot-nav { display:flex; gap:.5rem; padding:0; border:0; background:none; } .pilot .pilot-nav button { flex:1 1 auto; border:1px solid var(--line); background:var(--surface); font-size:.88rem; padding-inline:.8rem; } .pilot .pilot-nav button[aria-pressed="true"] { background:var(--ink); color:light-dark(white, var(--background)); border-color:var(--ink); } }

@@ -1,9 +1,9 @@
 .paper {
-  --paper: #f7f5ef;
-  --line: #b6b4ab;
-  --muted: #4c5262;
-  --blue: #173c9b;
-  --red: #a83724;
+  --paper: light-dark(#f7f5ef, #131b28);
+  --line: light-dark(#b6b4ab, #455266);
+  --muted: light-dark(#4c5262, #b8c3d5);
+  --blue: light-dark(#173c9b, #9fbdff);
+  --red: light-dark(#a83724, #ffa48c);
   min-height: calc(100svh - 72px);
   background: var(--paper);
   color: var(--ink);
@@ -25,32 +25,37 @@
 .fact dd, .receipt dd { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 
 .plate { position: relative; isolation: isolate; min-width: 0; max-width: 100%; min-height: 400px; aspect-ratio: 1.48; max-height: 525px; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: var(--brand-paper); padding: clamp(22px, 2.4vw, 38px); }
-.sculpture { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; object-position: 65% center; z-index: -1; }
+.sculpture {
+  position: absolute; inset: 0; height: 100%; width: 100%; z-index: -1;
+  object-fit: cover; object-position: 65% center;
+  mask-image: url("/brand/sculpture-mask.svg"), linear-gradient(light-dark(black, transparent) 0 0);
+  mask-size: cover, 100% 100%; mask-position: 65% center; mask-repeat: no-repeat;
+}
 .plateLabels { display: flex; justify-content: space-between; align-items: start; gap: 12px; font-size: .85rem; font-weight: 620; }
 .plateLabels > span:first-child, .plate:not([data-plate]) .plateLabels > span:last-child { background: var(--paper); padding: 5px 10px; line-height: 1.25; border-radius: 2px; }
 .ticket { background: var(--paper); width: fit-content; padding: 10px 16px; border-left: 4px solid var(--blue); }
 .ticket span, .ticket strong { display: block; }
 .ticket span { font-size: .84rem; color: var(--muted); }
 .ticket strong { font-size: 1.55rem; line-height: 1.2; letter-spacing: -.05em; }
-.plate[data-plate="swap"] { background: #d4deee; }
-.plate[data-plate="solver"] { background: #e5d7ce; }
-.plate[data-plate="receipt"] { background: #e4e7e3; }
+.plate[data-plate="swap"] { background: light-dark(#d4deee, #203450); }
+.plate[data-plate="solver"] { background: light-dark(#e5d7ce, #382b2d); }
+.plate[data-plate="receipt"] { background: light-dark(#e4e7e3, #233331); }
 .diagram { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 13px; margin-top: 16px; }
-.diagram > span, .plate[data-plate] figcaption { font-size: .91rem; color: #343b50; }
+.diagram > span, .plate[data-plate] figcaption { font-size: .91rem; color: light-dark(#343b50, #d3deeb); }
 .diagram strong { font-size: clamp(40px, 4.4vw, 70px); line-height: 1; font-weight: 550; letter-spacing: -.075em; overflow-wrap: anywhere; }
 .diagram strong small { font-size: .4em; letter-spacing: -.045em; }
-.bar { display: flex; height: clamp(50px, 8.1vw, 108px); overflow: hidden; margin-top: 4px; border: 1px solid #25395780; }
-.bar i:first-child { background: repeating-linear-gradient(98deg, #2349ab 0, #2349ab 5px, #355db4 8px, #123986 10px); }
-.bar i:last-child { flex: 1; border-left: 3px solid var(--paper); background: repeating-linear-gradient(98deg, transparent 0, transparent 7px, #8294b266 8px, transparent 9px); }
-.plate[data-plate="solver"] .bar i:last-child { background: repeating-linear-gradient(98deg, #b34b37 0, #b34b37 5px, #d36b50 8px, #a73e2c 10px); }
+.bar { display: flex; height: clamp(50px, 8.1vw, 108px); overflow: hidden; margin-top: 4px; border: 1px solid light-dark(#25395780, #91a6c3); }
+.bar i:first-child { background: repeating-linear-gradient(98deg, light-dark(#2349ab, #799fec) 0, light-dark(#2349ab, #799fec) 5px, light-dark(#355db4, #a2beff) 8px, light-dark(#123986, #6485c2) 10px); }
+.bar i:last-child { flex: 1; border-left: 3px solid var(--paper); background: repeating-linear-gradient(98deg, transparent 0, transparent 7px, light-dark(#8294b266, #a4b7d066) 8px, transparent 9px); }
+.plate[data-plate="solver"] .bar i:last-child { background: repeating-linear-gradient(98deg, light-dark(#b34b37, #e48971) 0, light-dark(#b34b37, #e48971) 5px, light-dark(#d36b50, #f6a58b) 8px, light-dark(#a73e2c, #c56e5c) 10px); }
 .legend { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend span::before { content: ""; width: 8px; height: 8px; background: var(--blue); }
-.legend span:last-child::before { background: transparent; border: 1px solid #6b758a; }
+.legend span:last-child::before { background: transparent; border: 1px solid light-dark(#6b758a, #a6b4c9); }
 .plate[data-plate="solver"] .legend span:last-child::before { background: var(--red); border-color: var(--red); }
 .plate[data-plate] figcaption { margin-top: 20px; }
 .receipt { background: var(--paper); padding: 20px clamp(14px, 2.4vw, 31px); margin-top: 15px; border-top: 3px solid var(--blue); box-shadow: 0 5px 14px #1525400b; }
-.receipt dl > div { padding: 7px 0; border-bottom: 1px solid #ceccc3; font-size: .93rem; }
+.receipt dl > div { padding: 7px 0; border-bottom: 1px solid light-dark(#ceccc3, var(--line)); font-size: .93rem; }
 .receipt dl > div:last-child { margin-top: 4px; border: 0; }
 .receipt dl > div:last-child dt { font-weight: 600; color: var(--ink); }
 .receipt dl > div:last-child dd { font-size: clamp(1rem, 1.7vw, 1.45rem); letter-spacing: -.05em; }
@@ -75,7 +80,8 @@
 .unavailable { padding: 60px 0; }
 .presentation { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .presentation .frame { width: 100%; min-width: 0; }
-.presentation .scope img { width: clamp(90px, 8vw, 130px); height: auto; }
+.wordmark { width: clamp(90px, 8vw, 130px); aspect-ratio: 472 / 110; flex-shrink: 0; background: var(--ink); mask: url("/brand/vennor-wordmark.svg") center / contain no-repeat; }
+@media (forced-colors: active) { .wordmark { background: CanvasText; forced-color-adjust: none; } }
 .keyHint { padding: 10px 0; }
 .keyHint span { margin-inline: .4em; }
 @media (max-width: 620px) { .keyHint { display: none; } .presentation { align-items: start; } }

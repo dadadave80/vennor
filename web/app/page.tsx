@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemePicker } from "@/components/theme-picker";
 import { destinations } from "@/components/app-header";
 import { FlowCoverage } from "@/components/flow-coverage";
 import { LiveContracts, MandateLink, RoleCards } from "@/components/home-live";
@@ -72,7 +73,6 @@ export default async function Page() {
       <section className={styles.cover} aria-labelledby="vennor-name">
         <header className={styles.mast}>
           <span className={styles.imprint}>
-            <img src="/brand/vennor-mark.svg" width="28" height="28" alt="" />
             <span className={styles.context}>Liquidity coordination on Uniswap v4</span>
           </span>
           <nav className={styles.navigation} aria-label="Application">
@@ -83,6 +83,7 @@ export default async function Page() {
             ))}
             <Link prefetch={false} href="/workspace" className={styles.openApp}>Open app <span aria-hidden="true">→</span></Link>
           </nav>
+          <ThemePicker />
         </header>
 
         <div className={styles.art}>
@@ -97,7 +98,7 @@ export default async function Page() {
         </div>
 
         <div className={styles.signature}>
-          <h1 id="vennor-name"><img src="/brand/vennor-wordmark.svg" width="472" height="110" alt="Vennor" /></h1>
+          <h1 id="vennor-name"><span className="sr-only">Vennor</span><span className={styles.wordmark} aria-hidden="true" /></h1>
           <div className={styles.pitch}>
             <p className={styles.tagline}>Independent strategies.<br />Coordinated liquidity.</p>
             <p className={styles.pitchLine}>Two curated Uniswap v4 vaults rebalance through one hook: public swaps fill their orders first, and solvers bid for what remains.</p>
