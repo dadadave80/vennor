@@ -44,7 +44,7 @@ curl --fail-with-body -sS "$origin/api/solver-rfqs/$room_id" \
   -H 'Content-Type: application/json' --data-binary @quote.json
 ```
 
-Each room lives for the remaining chain-time validity of the intent, up to 24 hours. It holds up to 64 active quotes, up to eight per solver address. Reposting the same live quote digest is idempotent. POST bodies are limited to 12 KiB. Browser writes require a matching origin. Common responses include 404 for an unknown invite, 410 for expiration, 413 for oversized input, 422 for failed verification, 429 when busy or full and 503 for unavailable storage or RPC.
+Each room lives for the remaining chain-time validity of the intent, up to 24 hours. It holds up to 64 active quotes, up to eight per solver address. Reposting the same live quote digest is idempotent. POST bodies are limited to 12 KiB. Browser writes require a matching origin. An awarded room stays readable for 15 minutes after it expires, marked `"expired": true`, so its curator can match the settlement; it takes no further quotes. Common responses include 404 for an unknown invite, 410 for expiration, 413 for oversized input, 422 for failed verification, 429 when busy, full or when one request receives more than 30 submissions a minute and 503 for unavailable storage or RPC.
 
 For a portable handoff, a curator sends the signed request JSON or an inline `#rfq=` invitation containing unpadded base64url-encoded UTF-8 JSON. The solver sends its raw signed quote JSON directly back. The app supports up to 32 KiB of request JSON in an inline link and up to 320 KiB per imported file. Use files for large smart-wallet signatures and when the relay is unavailable.
 

@@ -26,7 +26,7 @@ test("adds only the known network on 4902; a rejected switch never adds a networ
   await switchWalletNetwork(provider, 1301, true);
   expect(calls).toEqual(["wallet_switchEthereumChain", "wallet_addEthereumChain", "eth_chainId"]);
   calls.length = 0;
-  await expect(switchWalletNetwork(provider, 1301, false)).rejects.toThrow("loopback RPC");
+  await expect(switchWalletNetwork(provider, 1301, false)).rejects.toThrow("local fork");
   expect(calls).toEqual([]);
   await expect(switchWalletNetwork(provider, 31337, false)).rejects.toEqual({ code: 4902 });
   expect(calls).toEqual(["wallet_switchEthereumChain"]);

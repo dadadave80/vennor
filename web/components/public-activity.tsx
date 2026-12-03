@@ -1,47 +1,121 @@
 "use client";
-import { useEffect, useState } from "react";
-import { getAbiItem, type Address, type Hash, type PublicClient } from "viem";
-import { pairClearinghouseAbi, vennorHookAbi, type VerifiedDeployment } from "@vennor/sdk";
-import { recentWindows } from "../lib/block-windows";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type Address as Hex20, isAddressEqual } from "viem";
+import { formatTimestamp } from "@/lib/format";
+import { describeGroup, groupActivity, type PairActivity } from "@/lib/pair-activity";
+import { pairStatus } from "@/lib/workspace-roles";
+import { Address, ExplorerContext, TxHash } from "./address";
+import { usePair } from "./pair-store";
+import { useVisibleInterval } from "./use-visible-interval";
+import styles from "./pair-observer.module.css";
 
-type Entry = { label: string; hash: Hash; block: bigint; index: number };
-export function PublicActivity({ client, vault, deployment }: {
-  client: PublicClient; vault: Address; deployment: VerifiedDeployment;
-}) {
-  const [feed, setFeed] = useState<{ block: bigint; rows: Entry[] } | null>(null);
+type Feed = PairActivity & { decimals: readonly [number, number]; publicNetwork: boolean };
+const unavailable = "Recent activity could not be read. Try again shortly.";
+
+function sourceLine(feed: Feed) {
+  if (feed.source === "rpc") {
+    return feed.publicNetwork
+      ? `Explorer unavailable: showing the last ~1.4 h only (from block ${feed.coveredFrom?.toLocaleString("en-US")}).`
+      : `Showing the last 5,000 blocks of this chain (from block ${feed.coveredFrom?.toLocaleString("en-US")}).`;
+  }
+  return feed.coveredFrom === null
+    ? "From the Blockscout explorer index, since the pair was deployed."
+    : `From the Blockscout explorer index, from block ${feed.coveredFrom.toLocaleString("en-US")}.`;
+}
+
+/** The trading pair's onchain history, read without a wallet. */
+export function PublicActivity({ vault, headingLevel = 2 }: { vault?: Hex20; headingLevel?: 2 | 3 }) {
+  const Title = headingLevel === 3 ? "h3" : "h2";
+  const { snapshot } = usePair("trading");
+  const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const seq = useRef(0);
+  const load = useCallback(async () => {
+    const id = ++seq.current;
+    setLoading(true);
+    try {
+      const response = await fetch("/api/pair-activity" + (vault ? "?vault=" + vault : ""));
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body || !Array.isArray(body.rows)) {
+        throw Error(typeof body?.error === "string" ? body.error : unavailable);
+      }
+      if (id !== seq.current) return;
+      setFeed(body as Feed);
+      setError("");
+    } catch (e) {
+      if (id === seq.current) setError(e instanceof Error && !(e instanceof TypeError) ? e.message : unavailable);
+    } finally {
+      if (id === seq.current) setLoading(false);
+    }
+  }, [vault]);
   useEffect(() => {
-    let active = true;
-    setError("");
     setFeed(null);
-    (async () => {
-      const head = await client.getBlock({ blockTag: "latest" });
-      const windows = recentWindows(head.number);
-      const pages = await Promise.all(windows.map(async range => {
-        const [fills, settlements] = await Promise.all([
-          client.getLogs({ ...range, address: deployment.hook, event: getAbiItem({ abi: vennorHookAbi, name: "OrderFilled" }), args: { vault }, strict: true }),
-          client.getLogs({ ...range, address: deployment.clearinghouse, event: getAbiItem({ abi: pairClearinghouseAbi, name: "VaultSettled" }), args: { vault }, strict: true }),
-        ]);
-        return [...fills.map(log => ({ label: "Public swap filled the vault order", log })),
-          ...settlements.map(log => ({ label: "Vault rebalance settled", log }))].map(({ label, log }) => ({
-          label, hash: log.transactionHash, block: log.blockNumber, index: log.logIndex,
-        }));
-      }));
-      if ((await client.getBlock({ blockNumber: head.number })).hash !== head.hash) throw Error("Chain head changed.");
-      const rows = pages.flat().sort((a, b) => a.block === b.block ? b.index - a.index : a.block > b.block ? -1 : 1);
-      if (active) setFeed({ block: head.number, rows });
-    })().catch(() => { if (active) setError("Could not verify recent activity. Refresh to try again."); });
-    return () => { active = false; };
-  }, [client, vault, deployment, refresh]);
-  return <section className="journey-card">
-    <div className="section-heading"><h2>Onchain activity</h2><button onClick={() => setRefresh(n => n + 1)}>Refresh activity</button></div>
-    {error ? <p role="status">{error}</p> : !feed ? <p role="status">Reading recent blocks…</p> : <>
-      <p>Last 2,000 blocks through {feed.block.toLocaleString("en-US")}</p>
-      {feed.rows.length ? <ul>{feed.rows.map(row => <li key={row.hash + row.index}>
-        <a href={"https://sepolia.uniscan.xyz/tx/" + row.hash}>{row.label} · block {row.block.toString()} ↗</a>
-      </li>)}</ul> : <p>No fills or settlements for this vault in that window.</p>}
-    </>}
-    <a className="source-link" href={"https://sepolia.uniscan.xyz/address/" + vault}>Vault on Uniscan ↗</a>
-  </section>;
+    void load();
+  }, [load]);
+  useVisibleInterval(() => {
+    if (!loading) void load();
+  }, 60_000);
+
+  const tokens = { decimals: feed?.decimals ?? [18, 18] as const, symbols: snapshot?.symbols ?? [] };
+  const vaultName = (address: Hex20) => {
+    const i = snapshot?.vaults.findIndex((v) => isAddressEqual(v.address, address)) ?? -1;
+    return i === 0 ? "Vault A" : i === 1 ? "Vault B" : address.slice(0, 6) + "…" + address.slice(-4);
+  };
+  const noFills = snapshot && !snapshot.tradingOpen && feed && !feed.rows.some((r) => r.event === "OrderFilled");
+  const groups = feed ? groupActivity(feed.rows) : [];
+
+  return (
+    <section className="journey-card" aria-labelledby="public-activity-title" aria-busy={loading}>
+      <div className={styles.header + " " + styles.activityHeader}>
+        <Title id="public-activity-title" className={styles.title}>Onchain activity</Title>
+        <button type="button" className="outline-button" onClick={() => void load()} disabled={loading}>
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      {error && <p role="alert">{feed ? "Refresh failed. Showing the last rows read. " : ""}{error}</p>}
+      {feed
+        ? (
+          <div className={error ? styles.dim : undefined}>
+            <p className={styles.source}>{sourceLine(feed)}</p>
+            {noFills && <p>No fills yet: trading on this pair has not opened.</p>}
+            {groups.length
+              ? (
+                <ol className={styles.feed}>
+                  {groups.map((row) => {
+                    const { title, detail, solver } = describeGroup(row, tokens);
+                    return (
+                      <li key={row.txHash + (row.vault ?? "")}>
+                        <strong>{title}{row.vault && !vault ? " · " + vaultName(row.vault) : ""}</strong>
+                        {solver && (
+                          <span>
+                            <ExplorerContext.Provider value={feed.publicNetwork}>
+                              <Address value={solver} label="Solver" />
+                            </ExplorerContext.Provider>
+                          </span>
+                        )}
+                        {detail && <span>{detail}</span>}
+                        <span className={styles.meta}>
+                          {row.timestamp ? formatTimestamp(row.timestamp) + " · " : ""}block {row.blockNumber.toLocaleString("en-US")} ·{" "}
+                          <ExplorerContext.Provider value={feed.publicNetwork}>
+                            <TxHash hash={row.txHash} />
+                          </ExplorerContext.Provider>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )
+              : (
+                <>
+                  {!noFills && <p>No vault events in this window yet.</p>}
+                  {snapshot && <p className={styles.source}>{pairStatus(snapshot)}</p>}
+                </>
+              )}
+          </div>
+        )
+        : !error && <p role="status">Reading the pair's history…</p>}
+      {vault && snapshot?.publicNetwork && <p><Address value={vault} label="Vault" /></p>}
+    </section>
+  );
 }

@@ -26,13 +26,38 @@ try {
     };
     const link = name => page.getByRole("link", { name, exact: true });
     const button = name => page.getByRole("button", { name, exact: true });
+    const tab = name => page.getByRole("tab", { name, exact: true });
     const heading = name => page.getByRole("heading", { name, exact: true }).waitFor();
     assert.equal((await page.goto(app)).status(), 200);
     await fits();
-    assert.equal(await link("Open app").getAttribute("href"), "/workspace");
+    // Phones swap Open app for the compact four-item nav the inner pages show; Live pair opens the same workspace.
+    if (width > 760) assert.equal(await link("Open app").getAttribute("href"), "/workspace");
+    else {
+      const nav = page.getByRole("navigation", { name: "Application" });
+      for (const [name, href] of [["How it works", "/replay/flow"], ["Live pair", "/workspace"], ["Quotes", "/review"], ["Simulations", "/pilot"]]) {
+        assert.equal(await nav.getByRole("link", { name, exact: true }).getAttribute("href"), href);
+      }
+    }
     assert.equal(await link("Compare the two-vault route").getAttribute("href"), "/replay");
-    assert.match(await link("Seed transaction").getAttribute("href"), /0x6c86da62d020d6507c9d36c3a0da25b5753cb5266c7fc45cc471d3e986de208b$/);
-    assert.match(await link("Verified hook source").getAttribute("href"), /1301\/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8$/);
+    // Explorer links appear only when the app serves the public deployment; a fork manifest (the rehearsal env) hides them.
+    const served = await page.request.get(app + "/api/pair").then(r => r.ok() ? r.json() : null, () => null);
+    const explorable = served ? served.publicNetwork === true : await link("Verified hook source").count() > 0;
+    if (explorable) {
+      assert.match(await link("Seed transaction").getAttribute("href"), /^https:\/\/unichain-sepolia\.blockscout\.com\/tx\/0x[0-9a-f]{64}$/);
+      const hookSource = await link("Verified hook source").getAttribute("href");
+      assert.match(hookSource, /^https:\/\/repo\.sourcify\.dev\/1301\/0x[0-9a-fA-F]{40}$/);
+      if (served) assert.equal(hookSource.slice(-42).toLowerCase(), served.hook.toLowerCase());
+    } else {
+      assert.equal(await link("Seed transaction").count(), 0);
+      assert.equal(await link("Verified hook source").count(), 0);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      assert.equal(await page.locator('a[href*="blockscout.com/address/"]').count(), 0, "A fork deployment has no explorer links");
+    }
+    if (served?.publicNetwork) {
+      const footerHook = page.getByRole("navigation", { name: "Project links" }).getByRole("link", { name: "Hook on Blockscout", exact: true });
+      await footerHook.waitFor();
+      assert.equal((await footerHook.getAttribute("href")).slice(-42).toLowerCase(), served.hook.toLowerCase());
+    }
     await page.getByText("See each vault’s outcome", { exact: false }).click();
     await page.getByText("−43.52 USDC", { exact: true }).waitFor();
     await link("Follow one rebalance").click();
@@ -65,12 +90,36 @@ try {
     await page.getByText("Inspect the recording", { exact: true }).click();
     assert.equal(await link("Download the benchmark JSON").getAttribute("href"), "/recordings/replay-benchmark");
     await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
-    await heading("Your share of the vault");
-    await button("Trader").click();
-    await heading("Trade against the pool");
-    await page.getByText("Connect a wallet to check its permissions for this vault.", { exact: true }).waitFor();
-    await button("Connect wallet").click();
-    await page.getByText(/enable a browser wallet extension/).waitFor();
+    await heading("Vault position preview");
+    await page.getByRole("region", { name: "Liquidity provider" }).getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
+    await tab("Trader").click();
+    await heading("Trade with the pool");
+    const trader = page.getByRole("region", { name: "Trader" });
+    // The pair loads from the public RPC, which can take several seconds.
+    await page.getByRole("link", { name: "Watch it happen" }).first().waitFor({ timeout: 45_000 });
+    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
+    await trader.getByText(/Preview, connect to execute|Trading not yet opened by the operator\./).first().waitFor({ timeout: 15_000 });
+    assert.equal(await trader.getByRole("alert").count(), 0, "A valid amount must not raise an input error");
+    for (const role of ["Curator", "Solver"]) {
+      await tab(role).click();
+      assert.equal(await tab(role).getAttribute("aria-selected"), "true");
+      assert.match(page.url(), new RegExp("[?&]role=" + role.toLowerCase() + "(&|$)"), "The role tab keeps ?role= in step");
+      await page.getByRole("region", { name: role === "Curator" ? "Set the terms of the rebalance" : "Settle the remaining inventory" })
+        .getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
+    }
+    // Activity needs no wallet, so it shows the public feed instead of a Connect button.
+    await tab("Activity").click();
+    await page.getByRole("heading", { name: "Onchain activity", exact: true }).waitFor();
+    await page.getByText(/No wallet needed\./).first().waitFor();
+    // Every role tab is visible without sideways scrolling.
+    const tabBoxes = await page.getByRole("navigation", { name: "Vault journeys" }).getByRole("tab").evaluateAll(tabs =>
+      tabs.map(tab => { const box = tab.getBoundingClientRect(); return [box.left, box.right]; }));
+    assert.equal(tabBoxes.length, 5);
+    assert(tabBoxes.every(([left, right]) => left >= 0 && right <= width), "A role tab sits outside the viewport at " + width + "px");
+    await tab("Trader").click();
+    await trader.getByRole("button", { name: "Connect wallet", exact: true }).click();
+    await trader.getByText(/No browser wallet found/).waitFor();
+    await fits();
     if (width === 1440) {
       // Exercise a failed refresh after a verified read without relying on an upstream outage.
       const panel = page.getByRole("region", { name: "Onchain pair" });
@@ -91,6 +140,10 @@ try {
       await panel.getByText(/block 2469/).waitFor();
       await page.unroute("**/api/pair");
     }
+    // A bare /workspace (the header's Live pair and the home page's Open app) opens the trading pair, never the cohort.
+    await page.goto(app + "/workspace");
+    await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
+    assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     await page.goto(app + "/replay/flow");
     await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
     await heading("Rebalance replay");

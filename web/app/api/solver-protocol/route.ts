@@ -6,6 +6,17 @@ export const dynamic = "force-dynamic";
 
 // Publish the deployed contract shapes alongside the versioned solver messages.
 export async function GET() {
+  try {
+    return await protocol();
+  } catch {
+    return Response.json(
+      { error: "The solver protocol could not be loaded. Try again shortly." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
+  }
+}
+
+async function protocol() {
   const { manifest, environment, publicNetwork } = await workspaceDeployment();
   const { chainId, clearinghouse, blockHash, currencies, decimals, poolId, manager, oracle, hook, vaults } = manifest;
   const intent = getAbiItem({ abi: pairClearinghouseAbi, name: "hashIntent" }).inputs[0].components;

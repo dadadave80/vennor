@@ -13,7 +13,7 @@ export function FlowCoverage() {
     <section className={styles.section} aria-labelledby="flow-coverage-title">
       <div className={cover.decisionInner}>
         <div className={styles.lead}>
-          <h2 id="flow-coverage-title">Can public swap flow fill a rebalance?</h2>
+          <h2 id="flow-coverage-title">Research: does public flow exist?</h2>
           <p>
             The study covers {study.days} days of {study.venue} history on {study.chain}, {day(study.fromUtc)} to {day(study.toUtc)},
             in {pools.length} pools: {whole(totals.rebalances)} rebalances by {whole(totals.managers)} managers.
@@ -36,7 +36,8 @@ export function FlowCoverage() {
         </div>
       </div>
 
-      <div className={styles.body}>
+      <details className={styles.body}>
+        <summary>Pool tables and caveats <span aria-hidden="true">↓</span></summary>
         <div className={styles.pools}>
           {pools.map(pool => (
             <section className={styles.pool} key={pool.key} aria-labelledby={`coverage-${pool.key}`}>
@@ -89,7 +90,7 @@ export function FlowCoverage() {
             Exported from the study summary with SHA-1 <code>{study.generatedFrom.slice(0, 12)}</code>.
           </p>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

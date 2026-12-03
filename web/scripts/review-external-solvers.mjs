@@ -130,7 +130,7 @@ async function rehearse() {
     });
     await page.goto(url ?? app + "/workspace?role=" + role + "&openingTx=" + posting.transactionHash);
     await page.getByRole("button", { name: "Refresh", exact: true }).first().waitFor();
-    await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
+    await page.getByRole("button", { name: "Connect wallet", exact: true }).first().click();
     await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
     return page;
   }
@@ -179,6 +179,10 @@ async function rehearse() {
     assert(await manager.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Quote desk overflow at " + width);
   }
   await button(manager, "Authorize selected quote").click();
+  if (mode === "relay") {
+    await manager.getByRole("heading", { name: "Award delivered" }).waitFor();
+    await manager.getByText("Send it out of band instead", { exact: true }).click();
+  }
   const packet = await download(manager, "Download private settlement packet");
   assert.equal(packet.request.intentDigest, hashIntent(terms, d.domain));
   assert.equal(packet.award.quoteDigest, externalQuoteDigest(quotes[1], d));
@@ -200,7 +204,8 @@ async function rehearse() {
   await manager.getByText("Settlement confirmed", { exact: true }).waitFor();
   assert.equal(signatures.filter(s => s.type === "VennorQuote").length, 2);
   assert.equal(signatures.length, 5);
-  assert(posts.every(body => !body.includes(packet.award.signature) && !body.includes(packet.award.awardSignature)));
+  // The relay holds the award for the winning wallet only; in portable mode nothing executable leaves the browser.
+  if (mode !== "relay") assert(posts.every(body => !body.includes(packet.award.signature) && !body.includes(packet.award.awardSignature)));
   if (mode === "relay") assert(posts.some(body => body.includes(quotes[0].signature)) && posts.some(body => body.includes(quotes[1].signature)));
   const report = { schema: "vennor-solver-rehearsal/1", environment: manifest.environment, transport: mode,
     chainId: d.chainId, forkBlock: publicPair.snapshot.blockNumber, forkBlockHash: publicPair.snapshot.blockHash,

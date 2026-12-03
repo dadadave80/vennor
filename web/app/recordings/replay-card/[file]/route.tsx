@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { origin, replay, routeFor, viewDescription, viewPath, views, viewTitle, type ReplayView } from "@/app/replay/views";
 import { ribbonInks, ribbonPaths } from "@/app/replay/ribbons";
-import type { ReplayRoute } from "@/lib/replay";
+import { chargeDisplay, type ReplayRoute } from "@/lib/replay";
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
@@ -45,9 +45,9 @@ ${[a, b].map((v, i) => {
 ${text(324, 400, "Between the vaults", 19, muted, "middle")}${text(876, 400, "Through the solver", 19, muted, "middle")}
 ${text(324, 435, match, 28, light, "middle")}${text(876, 435, route.externalWeth + " WETH equivalent", 28, light, "middle")}
 ${text(48, 499, a.name + " charge", 19, secondary)}${text(427, 499, b.name + " charge", 19, secondary)}${text(830, 499, "Clearinghouse call gas", 19, secondary)}
-${text(48, 537, a.chargedUsdc + " USDC", 29, ink)}${text(427, 537, b.chargedUsdc + " USDC", 29, ink)}${text(830, 537, route.callGas + " units", 29, ink)}
+${text(48, 537, chargeDisplay(a.chargedUsdc) + " USDC", 29, ink)}${text(427, 537, chargeDisplay(b.chargedUsdc) + " USDC", 29, ink)}${text(830, 537, route.callGas + " units", 29, ink)}
 <path d="M48 565h1104" fill="none" stroke="#9eacc4"/>
-${text(48, 594, "Local paired execution with fixture assets and synthetic prices. Call gas excludes transaction overhead.", 19, secondary)}
+${text(48, 594, "Local paired execution with test assets and synthetic prices. Call gas excludes transaction overhead.", 19, secondary)}
 ${text(48, 622, "Run " + run + "  /  Scenario " + route.id, 17, secondary)}
 <a href="${xml(href)}"><text x="48" y="651" fill="#233c95" font-size="19" text-decoration="underline">${xml(href)}</text></a>
 </g></svg>`;

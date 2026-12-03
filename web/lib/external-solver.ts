@@ -42,7 +42,7 @@ import {
   verifyExternalRfq,
 } from "@vennor/sdk";
 import { currentDeployment, sendWithMargin, type WorkspaceSession } from "./client";
-import { reviewInstruction } from "./curator";
+import { reviewInstruction, solverText } from "./curator";
 import { confirmedLP } from "./lp";
 
 type Session = WorkspaceSession;
@@ -55,6 +55,8 @@ async function orderState(s: Session, intent: Intent) {
   const d = { ...s.deployment, blockNumber: BigInt(block.number), verifiedBlockHash: block.hash };
   const total = BigInt(intent.sellAmount);
   const remainingSell = total - (flowSold ?? 0n);
+  // Public swaps sold all of a resting order, dust or not: nothing is left for a solver.
+  if (flowSold !== null && remainingSell === 0n) throw Error(solverText.filled);
   if (remainingSell <= 0n || remainingSell > total) throw Error("There is no open quantity to quote.");
   return {
     d,
@@ -272,6 +274,28 @@ export async function externalReceipt(
 }
 
 const vaultSettledTopic = toEventSelector(getAbiItem({ abi: pairClearinghouseAbi, name: "VaultSettled" }));
+const singleSettled = getAbiItem({ abi: pairClearinghouseAbi, name: "SingleSettled" });
+
+/**
+ * The transaction that settled this exact quote: the clearinghouse's SingleSettled event for the batch id the intent,
+ * plan and solver commit to, searched from fromBlock (at most the last 1,000 blocks). Null while there is none.
+ */
+export async function findExternalSettlement(
+  c: Pick<PublicClient, "getBlockNumber" | "getLogs">,
+  d: Pick<Deployment, "clearinghouse" | "domain">,
+  r: Pick<ExternalRfq, "intent">,
+  q: Pick<ExternalQuote, "offeredBuy" | "remainingSell" | "solver">,
+  fromBlock: bigint,
+) {
+  const { planBuy } = externalQuoteAmounts(BigInt(r.intent.sellAmount), BigInt(q.remainingSell), BigInt(q.offeredBuy));
+  const batchId = singleSettlementBatchId(
+    domainSeparator({ domain: d.domain }), toRuntimeIntent(r.intent), { residualBuy: planBuy, feeQuote: 0n }, q.solver,
+  );
+  const head = await c.getBlockNumber();
+  const from = head > fromBlock + 999n ? head - 999n : fromBlock;
+  const logs = await c.getLogs({ address: d.clearinghouse, event: singleSettled, args: { batchId }, fromBlock: from, toBlock: head });
+  return logs.at(-1)?.transactionHash ?? null;
+}
 
 /** Reconcile one mined Vennor settlement against already authenticated RFQ and quote terms. */
 export function reconcileExternalSettlement(

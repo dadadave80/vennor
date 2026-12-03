@@ -99,7 +99,7 @@ export function ActivityPanel(
                   <p>Missing verification · {r.reconciliation.missing.join(", ")}</p>
                 )}
                 <details>
-                  <summary>Transaction evidence</summary>
+                  <summary>Transaction details</summary>
                   <pre>{JSON.stringify(r,null,2)}</pre>
                 </details>
               </details>

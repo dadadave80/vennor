@@ -1,30 +1,46 @@
 .workspace { background: var(--background); padding-bottom: 5rem; }
+.workspace :global(.desk-grid) { border-top: 0; margin-top: 1.6rem; padding-top: 0; }
 .intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 1.1rem 0 clamp(24px, 4vw, 60px); }
 .intro h1 { font-size: clamp(43px, 5.4vw, 84px); font-weight: 470; line-height: 1.01; letter-spacing: -.064em; }
 .network { color: var(--cobalt); font-size: .82rem; font-weight: 660; margin-bottom: .9rem; }
 .network span { color: var(--muted); font-weight: 440; }
 .deck { font-size: clamp(16px, 1.4vw, 21px); margin-top: 12px; max-width: 43ch; }
-.connect { position: relative; display: flex; align-items: center; gap: 10px; align-self: flex-start; padding-top: .5rem; }
+.connect { position: relative; display: flex; align-items: center; gap: 10px; margin: -0.6rem 0 1.4rem; padding: .7rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .connect span { font-variant-numeric: tabular-nums; }
-.connect button { min-height: 44px; }
-.choices { position: absolute; top: 100%; right: 0; z-index: 2; padding: 7px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; min-width: 180px; box-shadow: 0 6px 18px #1421451a; }
-.choices button { width: 100%; text-align: left; }
+.connect :global(.wallet-button) { min-height: 44px; }
 .vaultLine { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; }
 .vaultLine strong { font-weight: 500; font-size: 1.75rem; letter-spacing: -.04em; }
 .vaultLine details { font-size: .85rem; overflow-wrap: anywhere; }
-.roleTabs { border-block: 1px solid var(--line); padding: 4px 0; gap: 0; }
-.roleTabs button { border: 0; border-radius: 0; margin: 0; background: transparent; }
-.roleTabs button[aria-pressed="true"] { background: var(--ink); color: white; }
-.rolePreview { padding: clamp(20px, 3.1vw, 46px); background: var(--surface); border-left: 4px solid var(--cobalt); }
+.workspace :global(.desk-content) { container-type: inline-size; }
+.roleTabs { border-block: 1px solid var(--line); padding: 4px 0; gap: 0; flex-wrap: nowrap !important; }
+.roleTabs button { flex: none; border: 0; border-radius: 0; margin: 0; background: transparent; white-space: nowrap; }
+/* Too narrow for one row: two rows, every role visible (2 + 3). */
+@container (max-width: 520px) {
+  .roleTabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+  .roleTabs button { grid-column: span 2; min-height: 44px; padding-inline: .3rem; }
+  .roleTabs button:nth-child(-n + 2) { grid-column: span 3; }
+}
+.roleTabs button[aria-selected="true"] { background: var(--ink); color: white; }
+.rolePreview { padding: clamp(20px, 3.1vw, 46px); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--cobalt); border-radius: var(--radius); }
+.spaced { margin-top: 1rem; }
 .rolePreview h2 { font-size: clamp(23px, 2.5vw, 35px) !important; font-weight: 490; line-height: 1.1; }
 .rolePreview p { max-width: 58ch; }
 .disconnected { color: var(--muted); font-size: .92rem; }
 .rolePreview a, .asideLink { display: inline-block; padding-block: 10px; color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; }
 .asideLink { margin-top: 1.4rem; font-size: .9rem; }
+.pairSelector { margin-bottom: 1.4rem; }
+.pairSelector p { font-size: .86rem; color: var(--muted); margin-top: .6rem; }
+.pairNote:empty { display: none; }
+.pairNote { color: var(--muted); font-size: .9rem; margin: 0 0 .8rem; }
+.capLine { color: var(--muted); font-size: .92rem; margin: 0 0 .9rem; }
+.capLine a { color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; }
+.txRow { padding-block: .5rem; border-top: 1px solid var(--line); }
+.txRow:first-of-type { border-top: 0; }
+.contracts { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: .55rem 1.2rem; }
+@media (max-width: 480px) { .contracts :global(.address-label) { flex-basis: 100%; } }
 @media (max-width: 700px) {
   .intro { flex-wrap: wrap; align-items: flex-start; gap: 14px; }
-  .connect { padding-top: 0; }
-  .choices { left: 0; right: auto; }
+  .connect :global(.wallet-choices) { left: 0; right: auto; }
   .roleTabs { gap: 1px; }
   .roleTabs button { font-size: .84rem; }
 }

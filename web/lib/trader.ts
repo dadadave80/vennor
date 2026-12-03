@@ -5,27 +5,24 @@ import {
   encodeFunctionData,
   erc20Abi,
   getAddress,
+  hexToBigInt,
   keccak256,
   maxUint128,
   parseAbi,
   parseAbiParameters,
   parseEventLogs,
+  type PublicClient,
   type TransactionReceipt,
+  toHex,
 } from "viem";
+import { poolManager, runtimeHashes, swapContracts } from "./chain";
 import { currentDeployment, sendWithMargin, type WorkspaceSession } from "./client";
+import { friendlyError } from "./errors";
+import { fullAmount } from "./format";
+import { amountAtoms } from "./lp";
 
-// Uniswap's Unichain Sepolia deployments. Runtime hashes are pinned at block 69,363,671.
-export const swapContracts = {
-  router: "0xDf38F24fE153761634Be942F9d859f3DBA857E95",
-  permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
-  quoter: "0x572B9cDBcd8c2b8F3Fe849B9d250F35284455d7f",
-} as const;
-const runtimeHashes = {
-  router: "0x720d9135098a0523fe949d8dcdedb90da7b1c46195b6fe2e888c943c789488b5",
-  permit2: "0x6df9d9804d74bce5ad57c8145936ec9cdb3d91a655da68b9b1b1c4ea8e001433",
-  quoter: "0xcfaba7039aae01a5dbbdd689ffbd7c3c0ab0447e57001811f098f5484c6efe2c",
-};
-const manager = "0x00B036B58a818B1BC34d502D3fE730Db729e62AC";
+export { swapContracts } from "./chain";
+
 const pool = "(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)" as const;
 const quoterAbi = parseAbi([
   `function quoteExactInputSingle((${pool} poolKey,bool zeroForOne,uint128 exactAmount,bytes hookData) params) returns (uint256 amountOut,uint256 gasEstimate)`,
@@ -38,8 +35,15 @@ const permitAbi = parseAbi([
 const params = parseAbiParameters([
   `(${pool} poolKey,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,uint256 minHopPriceX36,bytes hookData)`,
 ]);
+const managerAbi = parseAbi(["function extsload(bytes32 slot) view returns (bytes32)"]);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-function poolKey(d: VerifiedDeployment) {
+export const tradingClosed = "Trading not yet opened by the operator.";
+/** The quote or approval no longer matches the chain, so the reviewed quote must be replaced. */
+export class StaleQuoteError extends Error {
+  override name = "StaleQuoteError";
+}
+type PoolIdentity = Pick<VerifiedDeployment, "hook" | "currencies" | "fee" | "tickSpacing">;
+function poolKey(d: PoolIdentity) {
   return {
     currency0: d.currencies[0],
     currency1: d.currencies[1],
@@ -47,6 +51,34 @@ function poolKey(d: VerifiedDeployment) {
     tickSpacing: d.tickSpacing,
     hooks: d.hook,
   };
+}
+/** PoolManager storage slot of the pool's in-range liquidity (Pools mapping at slot 6, liquidity at offset 3). */
+export function poolLiquiditySlot(d: PoolIdentity) {
+  const id = keccak256(
+    encodeAbiParameters(parseAbiParameters("address,address,uint24,int24,address"), [
+      d.currencies[0],
+      d.currencies[1],
+      d.fee,
+      d.tickSpacing,
+      d.hook,
+    ]),
+  );
+  const base = hexToBigInt(keccak256(encodeAbiParameters(parseAbiParameters("bytes32,uint256"), [id, 6n])));
+  return toHex(base + 3n, { size: 32 });
+}
+/** Validates a typed sell amount; the problem is a sentence for the field. */
+export function parseSwapAmount(text: string, decimals: number): { atoms: bigint } | { problem: string } {
+  const value = text.trim();
+  if (/^0*(\.0*)?$/.test(value) && /\d/.test(value)) return { problem: "Enter an amount greater than zero." };
+  try {
+    return { atoms: amountAtoms(value, decimals) };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "";
+    if (/precision/.test(message)) {
+      return { problem: decimals === 0 ? "This token has no decimal places." : `Use at most ${decimals} decimal places.` };
+    }
+    return { problem: message || "Enter a positive decimal amount." };
+  }
 }
 export function swapMinimum(output: bigint) {
   if (output <= 0n || output > maxUint128) throw Error("The quoted output is outside the router’s range.");
@@ -88,13 +120,13 @@ export async function traderState(
   { client, deployment: d, account }: WorkspaceSession,
   zeroForOne: boolean,
 ) {
-  if (d.chainId !== 1301 || !same(d.manager, manager)) {
+  if (d.chainId !== 1301 || !same(d.manager, poolManager)) {
     throw Error("This router is available on Unichain Sepolia.");
   }
   const current = await currentDeployment(client, d);
   const pin = { blockHash: current.verifiedBlockHash, requireCanonical: true } as const;
   const token = d.currencies[zeroForOne ? 0 : 1];
-  const [head, mark, gates, balance, allowance, permit, symbols] = await Promise.all([
+  const [head, mark, gates, balance, allowance, permit, symbols, liquidity] = await Promise.all([
     client.getBlock({ blockHash: pin.blockHash }),
     client.readContract({ ...pin, address: d.hook, abi: vennorHookAbi, functionName: "mark" }),
     Promise.all(d.vaults.map(async ({ vault, policy }) => {
@@ -131,6 +163,13 @@ export async function traderState(
         client.readContract({ ...pin, address, abi: erc20Abi, functionName: "symbol" })
       ),
     ),
+    client.readContract({
+      ...pin,
+      address: poolManager,
+      abi: managerAbi,
+      functionName: "extsload",
+      args: [poolLiquiditySlot(d)],
+    }).then(hexToBigInt),
   ]);
   return {
     current,
@@ -139,6 +178,7 @@ export async function traderState(
     allowance,
     permit,
     symbols,
+    liquidity,
     token,
     trading: mark[3],
     canOpen: gates.some((g) => g.openable) &&
@@ -172,14 +212,27 @@ export async function traderQuote(ctx: WorkspaceSession, zeroForOne: boolean, am
     blockNumber: state.current.blockNumber,
     args: [{ poolKey: poolKey(state.current), zeroForOne, exactAmount: amountIn, hookData: "0x" }],
   });
+  // A sale a thousandth the size prices the pool's marginal rate, so the review can show price impact.
+  const referenceIn = amountIn / 1000n;
+  const reference = referenceIn > 0n
+    ? await ctx.client.simulateContract({
+      address: swapContracts.quoter,
+      abi: quoterAbi,
+      functionName: "quoteExactInputSingle",
+      account: ctx.account,
+      blockNumber: state.current.blockNumber,
+      args: [{ poolKey: poolKey(state.current), zeroForOne, exactAmount: referenceIn, hookData: "0x" }],
+    }).then(({ result: [out] }) => ({ amountIn: referenceIn, output: out }), () => undefined)
+    : undefined;
   if (
     (await ctx.client.getBlock({ blockNumber: state.current.blockNumber })).hash !==
       state.current.verifiedBlockHash
-  ) throw Error("The quote block changed. Quote again.");
+  ) throw new StaleQuoteError("The quote block changed. Quote again.");
   return {
     state,
     amountIn,
     output,
+    reference,
     minimum: swapMinimum(output),
     zeroForOne,
     account: ctx.account,
@@ -187,6 +240,19 @@ export async function traderQuote(ctx: WorkspaceSession, zeroForOne: boolean, am
   };
 }
 export type SwapQuote = Awaited<ReturnType<typeof traderQuote>>;
+
+/** Output per whole input token, in output atoms. */
+export function swapRate(amountIn: bigint, output: bigint, inDecimals: number) {
+  return amountIn === 0n ? 0n : output * 10n ** BigInt(inDecimals) / amountIn;
+}
+
+/** How far this quote's rate falls below the pool's marginal rate, in basis points; undefined without a reference. */
+export function priceImpactBps(quote: { amountIn: bigint; output: bigint; reference?: { amountIn: bigint; output: bigint } }) {
+  const ref = quote.reference;
+  if (!ref || ref.output === 0n || quote.amountIn === 0n) return undefined;
+  const marginal = ref.output * quote.amountIn, actual = quote.output * ref.amountIn;
+  return actual >= marginal ? 0n : (marginal - actual) * 10_000n / marginal;
+}
 export function approvalStep(state: Pick<State, "allowance" | "permit">, amount: bigint, deadline: bigint) {
   if (state.allowance < amount) return "token";
   if (state.permit[0] < amount || BigInt(state.permit[1]) < deadline) return "permit";
@@ -199,19 +265,19 @@ export async function submitSwapStep(
   active = () => true,
 ) {
   if (!same(ctx.account, quote.account) || !same(ctx.deployment.hook, quote.state.current.hook)) {
-    throw Error("Wallet or pool changed. Quote again.");
+    throw new StaleQuoteError("Wallet or pool changed. Quote again.");
   }
   const fresh = await traderQuote(ctx, quote.zeroForOne, quote.amountIn);
   if (
     (await ctx.client.getBlock({ blockNumber: quote.state.current.blockNumber })).hash !==
       quote.state.current.verifiedBlockHash
-  ) throw Error("The reviewed quote block changed. Quote again.");
+  ) throw new StaleQuoteError("The reviewed quote block changed. Quote again.");
   if (fresh.state.head.timestamp >= quote.deadline || fresh.output < quote.minimum) {
-    throw Error("The reviewed quote expired or moved past your minimum. Quote again.");
+    throw new StaleQuoteError("The reviewed quote expired or moved past your minimum. Quote again.");
   }
   if (fresh.state.balance < quote.amountIn) throw Error("Your input token balance is too low.");
   if (approvalStep(fresh.state, quote.amountIn, quote.deadline) !== step) {
-    throw Error("The allowance changed. Refresh your quote.");
+    throw new StaleQuoteError("The allowance changed. Refresh your quote.");
   }
   const { wallet, account, client } = ctx;
   const token = fresh.state.token;
@@ -243,7 +309,7 @@ export async function submitSwapStep(
   if (
     !active() || await wallet.getChainId() !== ctx.deployment.chainId ||
     !(await wallet.getAddresses()).some((a) => same(a, account))
-  ) throw Error("Wallet changed. Quote again.");
+  ) throw new StaleQuoteError("Wallet changed. Quote again.");
   return sendWithMargin(client, wallet, { account, chain: wallet.chain ?? null, to, data });
 }
 export function tradeOutcome(
@@ -271,4 +337,57 @@ export function tradeOutcome(
       bought: f.args.bought,
     })),
   };
+}
+
+export type QuotePreview = { amountOut: string; symbolIn: string; symbolOut: string; blockNumber: string };
+const previewLimit = 1_000_000n;
+/** A wallet-free quote for the public pair. Domain failures answer 200 with an error; invalid input answers 400. */
+export async function quotePreview(
+  client: Pick<PublicClient, "getBlock" | "readContract" | "simulateContract">,
+  d: Pick<VerifiedDeployment, "hook" | "currencies" | "decimals" | "fee" | "tickSpacing">,
+  sell: string | null,
+  amount: string | null,
+): Promise<{ status: number; body: QuotePreview | { error: string } }> {
+  if (sell !== "0" && sell !== "1") return { status: 400, body: { error: "Choose which token to sell." } };
+  const zeroForOne = sell === "0";
+  const [inIndex, outIndex] = zeroForOne ? [0, 1] : [1, 0];
+  const parsed = parseSwapAmount(amount ?? "", d.decimals[inIndex]);
+  if ("problem" in parsed) return { status: 400, body: { error: parsed.problem } };
+  const { atoms } = parsed;
+  if (atoms > previewLimit * 10n ** BigInt(d.decimals[inIndex]) || atoms > maxUint128) {
+    return { status: 400, body: { error: "Previews are limited to 1,000,000 tokens." } };
+  }
+  const { number: blockNumber } = await client.getBlock({ blockTag: "latest" });
+  const mark = await client.readContract({
+    address: d.hook,
+    abi: vennorHookAbi,
+    functionName: "mark",
+    blockNumber,
+  });
+  if (!mark[3]) return { status: 200, body: { error: tradingClosed } };
+  const [symbolIn, symbolOut] = await Promise.all([inIndex, outIndex].map((i) =>
+    client.readContract({ address: d.currencies[i], abi: erc20Abi, functionName: "symbol", blockNumber })
+  ));
+  try {
+    const { result: [output] } = await client.simulateContract({
+      address: swapContracts.quoter,
+      abi: quoterAbi,
+      functionName: "quoteExactInputSingle",
+      blockNumber,
+      args: [{ poolKey: poolKey(d), zeroForOne, exactAmount: atoms, hookData: "0x" }],
+    });
+    return {
+      status: 200,
+      body: {
+        amountOut: fullAmount(output, d.decimals[outIndex]),
+        symbolIn,
+        symbolOut,
+        blockNumber: String(blockNumber),
+      },
+    };
+  } catch (e) {
+    const f = friendlyError(e);
+    if (f.detail) return { status: 200, body: { error: f.message } };
+    throw e;
+  }
 }

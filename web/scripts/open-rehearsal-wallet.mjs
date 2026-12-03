@@ -205,6 +205,13 @@ function signingReview(account, params) {
     details: labelVault(intent.vault) + " · EIP-712 " + typed.primaryType + "\n" + stringify(intent),
   };
 }
+function claimReview(account, params) {
+  assert(params.length === 2 && typeof params[0] === "string" && same(params[1], account) &&
+    [accounts[2], accounts[3]].some(a => same(a, account)), "Choose a funded solver account to claim an award.");
+  const text = Buffer.from(params[0].replace(/^0x/, ""), "hex").toString("utf8");
+  assert(/^Vennor award claim\nRoom: [\da-f]{48}$/i.test(text), "Only a Vennor award claim can be signed as a message.");
+  return { title: "Claim a solver award", details: "Gas-free signature · " + account + "\n" + text };
+}
 function sendingReview(account, params) {
   assert(params.length === 1 && params[0] && typeof params[0] === "object", "Expected one transaction.");
   const tx = params[0];
@@ -414,11 +421,13 @@ try {
         return { value: [account] };
       }
       assert(
-        connected && ["eth_signTypedData_v4", "eth_sendTransaction"].includes(method),
+        connected && ["eth_signTypedData_v4", "personal_sign", "eth_sendTransaction"].includes(method),
         "This wallet accepts only approved Vennor actions.",
       );
       const info = method === "eth_signTypedData_v4"
         ? signingReview(account, params)
+        : method === "personal_sign"
+        ? claimReview(account, params)
         : sendingReview(account, params);
       await confirm(info);
       await assertFork();
@@ -497,7 +506,7 @@ try {
         return p.request({ method, params }).catch((e) => ({ code: e.code }));
       }, { method, params });
     assert.deepEqual(await probe("eth_accounts"), []);
-    const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).click();
+    const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).first().click();
     await controls.getByRole("button", { name: "Approve", exact: true }).click();
     await connect;
     await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
@@ -520,6 +529,11 @@ try {
     const signing = probe("eth_signTypedData_v4", [accounts[2], stringify(externalQuoteTypedData(bid, d))]);
     await controls.getByRole("button", { name: "Reject", exact: true }).click();
     assert.equal((await signing).code, 4001);
+    const claim = "0x" + Buffer.from("Vennor award claim\nRoom: " + "ab".repeat(24)).toString("hex");
+    const claiming = probe("personal_sign", [claim, accounts[2]]);
+    await controls.getByRole("button", { name: "Reject", exact: true }).click();
+    assert.equal((await claiming).code, 4001);
+    assert((await probe("personal_sign", ["0x" + Buffer.from("anything else").toString("hex"), accounts[2]])).code);
     await controls.getByLabel("Presentation role").selectOption("1");
     await controls.locator("#address").getByText(accounts[1]).waitFor();
     assert.deepEqual(await probe("eth_accounts"), [accounts[1]]);
@@ -535,7 +549,7 @@ try {
     assert.equal((await send).code, 4001);
     assert.equal(await rpc("eth_getTransactionCount", [accounts[1], "latest"]), before);
     console.log(
-      "Passed wallet connection, role switching, restricted RPC and rejection of all five signing types and the approval transaction.",
+      "Passed wallet connection, role switching, restricted RPC and rejection of all five signing types, an award claim and the approval transaction.",
     );
   } else {
     console.log(

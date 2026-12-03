@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { formatUnits } from "viem";
+import { formatUnits, parseUnits } from "viem";
 import {
   assessQuoteReview, blankQuoteReview, exampleQuoteReview, exportQuoteReview, importQuoteReview,
   reviewFileLimit, reviewRoutes, routeNames, type QuoteReview, type ReviewQuote, type ReviewRoute,
@@ -32,6 +32,14 @@ function Field({ label, value, onChange, kind = "text", placeholder }: FieldProp
   </label>;
 }
 
+/** The entered outside amount, grouped like the paired amounts when it parses. */
+function outsideMoney(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return "—";
+  if (!/^\d+(\.\d{1,6})?$/.test(trimmed)) return trimmed;
+  return money(parseUnits(trimmed, 6));
+}
+
 function money(value: bigint, signed = false) {
   const magnitude = formatUnits(value < 0n ? -value : value, 6);
   const [whole, fraction] = magnitude.split(".");
@@ -57,7 +65,7 @@ function Outcome({ role, gain, proposed, outside }: {
     <p className={styles.outcomeLegend}>Change vs. outside route</p>
     <dl className={styles.ledger}>
       <div><dt>{role === "seller" ? "Paired proceeds" : "Paired spend"}</dt><dd>{proposed === undefined ? "—" : money(proposed)}</dd></div>
-      <div><dt>{role === "seller" ? "Outside proceeds" : "Outside spend"}</dt><dd>{outside || "—"}</dd></div>
+      <div><dt>{role === "seller" ? "Outside proceeds" : "Outside spend"}</dt><dd>{outsideMoney(outside)}</dd></div>
     </dl>
   </div>;
 }

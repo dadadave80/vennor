@@ -3,7 +3,7 @@ import { FlowReplay } from "@/components/flow-replay";
 import { replay } from "../../views";
 import styles from "../stage.module.css";
 
-export const metadata = { title: "Present the rebalance · Vennor", robots: { index: false } };
+export const metadata = { title: "Present the rebalance", robots: { index: false, follow: true } };
 export default function PresentFlowPage() {
   if (!replay?.flow) notFound();
   return <main className={styles.paper + " " + styles.presentation}>

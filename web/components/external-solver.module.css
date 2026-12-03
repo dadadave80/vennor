@@ -1,4 +1,6 @@
-.desk { margin-block: 1.75rem; border-block: 1px solid var(--line); padding: 1rem 0; scroll-margin-block-start: 1rem; }
+.desk { margin-block: 1.75rem 0; border-top: 1px solid var(--line); padding: 1rem 0 0; scroll-margin-block-start: 1rem; }
+.desk .footer { margin-bottom: 0; color: var(--muted); font-size: .86rem; }
+.nowrap { white-space: nowrap; }
 .heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .6rem; }
 .desk .eyebrow { font-size: .83rem; color: var(--cobalt); font-weight: 650; }
 .desk .heading h3 { font-size: clamp(1.65rem,3vw,2.6rem); font-weight: 500; letter-spacing: -.055em; margin: 0; line-height: 1.09; }
@@ -22,9 +24,14 @@
 .block input:not([type=file]) { width: min(100%, 26rem); }
 .block .url { font: .83rem ui-monospace, monospace; }
 .desk .offer { display: flex; gap: .6rem; align-items: flex-start; padding: .8rem; border: 1px solid var(--line); border-radius: 7px; }
+.requests { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .5rem; }
+.requests .offer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .8rem; border: 1px solid var(--line); border-radius: 7px; }
+.desk .requests .offer { justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .offer[data-selected=true] { border-color: var(--cobalt); background: var(--selection); }
 .offer > span { min-width: 0; }
 .offer input { margin-top: .3rem; }
+.desk .offer > label { display: flex; gap: .6rem; align-items: flex-start; min-width: 0; }
+.offers .offer { flex-wrap: wrap; justify-content: space-between; }
 .offer strong, .offer small, .offer code { display: block; overflow-wrap: anywhere; }
 .offer small { color: var(--muted); margin-top: .15rem; }
 .comparison { border-inline-start: 3px solid var(--cobalt); padding-inline-start: .8rem; font-weight: 600; }
@@ -32,5 +39,8 @@
 .receipt strong { font-size: 1.45rem; font-weight: 560; }
 .identity code, .block code, .err { overflow-wrap: anywhere; }
 .err { color: var(--danger); }
+.check { display: inline-flex; align-items: center; gap: .45rem; margin: .5rem 0; font-weight: 600; }
+.check input { width: auto !important; margin: 0 !important; }
+.receipt a { color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; }
 .notice { color: var(--vault-a); }
 @media (max-width: 560px) { .ticket dl { grid-template-columns: 1fr; gap: .2rem; } }

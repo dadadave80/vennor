@@ -7,7 +7,7 @@ import {
   pairClearinghouseAbi, toRuntimeIntent, validateDeploymentManifest, type VerifiedDeployment,
 } from "@vennor/sdk";
 import manifest from "../../deployments/1301/flow-workspace.json";
-import { reconcileExternalSettlement } from "../lib/external-solver";
+import { findExternalSettlement, reconcileExternalSettlement } from "../lib/external-solver";
 
 const manifestResult = validateDeploymentManifest(manifest);
 if (!manifestResult.ok) throw Error("Invalid deployment fixture.");
@@ -78,4 +78,20 @@ test("forwarded confirmation requires one trusted settlement and both vault tran
     [transfers[1], leg, completion, { ...transfers[0], logIndex: 13 }],
     [{ ...transfers[0], transactionHash: m.blockHash }, transfers[1], leg, completion],
   ]) expect(() => check(logs)).toThrow();
+});
+
+test("the curator finds the solver's settlement by the batch id its quote commits to, within the last 1,000 blocks", async () => {
+  const asked: { args?: { batchId?: string }; fromBlock?: bigint; toBlock?: bigint; address?: string }[] = [];
+  const client = {
+    getBlockNumber: async () => 5_000n,
+    getLogs: async (query: (typeof asked)[number]) => {
+      asked.push(query);
+      return query.args?.batchId === batchId ? [{ transactionHash: m.buildId }] : [];
+    },
+  };
+  expect(await findExternalSettlement(client as never, d, rfq, quote, 4_900n)).toBe(m.buildId as Hash);
+  expect(asked[0]).toMatchObject({ address: d.clearinghouse, fromBlock: 4_900n, toBlock: 5_000n });
+  await findExternalSettlement(client as never, d, rfq, quote, 10n);
+  expect(asked[1]!.fromBlock).toBe(4_001n);
+  expect(await findExternalSettlement(client as never, d, rfq, { ...quote, offeredBuy: "106" }, 4_900n)).toBeNull();
 });

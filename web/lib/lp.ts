@@ -11,6 +11,7 @@ import {
   type Hash,
   keccak256,
   parseAbi,
+  parseUnits,
   type PublicClient,
   toEventSelector,
   toHex,
@@ -49,6 +50,57 @@ export function subscriptionBasket(amount0: bigint, assets: Amounts, supply: big
   const max0 = pay(assets[0]), max1 = pay(assets[1]);
   if (max0 > maxUint || max1 > maxUint) throw Error("Required payment exceeds the token limit.");
   return { max0, max1, minShares };
+}
+/** The largest token0 amount whose basket fits both balances, or 0n when none does. */
+export function maxSubscription(balances: Amounts, assets: Amounts, supply: bigint) {
+  if (supply <= 0n || assets[0] <= 0n || assets[1] <= 0n) return 0n;
+  const fits = (amount: bigint) => {
+    try {
+      const { max0, max1 } = subscriptionBasket(amount, assets, supply);
+      return max0 <= balances[0] && max1 <= balances[1];
+    } catch {
+      return false;
+    }
+  };
+  let lo = (assets[0] + supply - 1n) / supply;
+  if (lo <= 0n || !fits(lo)) return 0n;
+  let hi = balances[0] + lo + 1n;
+  while (lo < hi) {
+    const mid = (lo + hi + 1n) / 2n;
+    if (fits(mid)) lo = mid;
+    else hi = mid - 1n;
+  }
+  // The entered amount never reads as more than the wallet holds.
+  return lo > balances[0] && fits(balances[0]) ? balances[0] : lo;
+}
+
+/** Rounds a token amount down to `places` decimals, keeping it non-zero when it was. */
+export function floorAmount(atoms: bigint, decimals: number, places = 6) {
+  const unit = 10n ** BigInt(Math.max(decimals - places, 0));
+  const floored = atoms - atoms % unit;
+  return floored === 0n ? atoms : floored;
+}
+const scale = 18;
+/** A basket estimate from the public pair snapshot, whose amounts are decimal strings. All values are in 18-decimal units. */
+export function previewSubscription(amount: string, assets: readonly [string, string], supply: string) {
+  const basket = subscriptionBasket(
+    amountAtoms(amount, scale),
+    [parseUnits(assets[0], scale), parseUnits(assets[1], scale)],
+    parseUnits(supply, scale),
+  );
+  const total = parseUnits(supply, scale) + basket.minShares;
+  return { ...basket, shareBps: Number(basket.minShares * 10_000n / total) };
+}
+export async function readTokenState(ctx: LPContext) {
+  const { client, account, vault, deployment: d } = ctx;
+  return Promise.all(d.currencies.map(async (address) => {
+    const token = { address, abi: erc20Abi } as const;
+    const [balance, allowance] = await Promise.all([
+      client.readContract({ ...token, functionName: "balanceOf", args: [account] }),
+      client.readContract({ ...token, functionName: "allowance", args: [account, vault] }),
+    ]);
+    return { balance, allowance };
+  }));
 }
 export function assertFreshExit(minima: Amounts, outputs: Amounts) {
   if (outputs[0] < minima[0] || outputs[1] < minima[1]) {
