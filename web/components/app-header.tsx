@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemePicker } from "./theme-picker";
 import { NetworkBadge } from "./network-badge";
 
 export const destinations = [
@@ -29,6 +30,7 @@ export function AppHeader({ current, action, network }: {
           ))}
         </nav>
         <div className="header-actions">
+          <ThemePicker />
           <NetworkBadge network={network} />
           {action}
         </div>

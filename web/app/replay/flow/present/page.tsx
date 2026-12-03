@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ThemePicker } from "@/components/theme-picker";
 import { FlowReplay } from "@/components/flow-replay";
 import { replay } from "../../views";
 import styles from "../stage.module.css";
@@ -9,8 +10,9 @@ export default function PresentFlowPage() {
   return <main className={styles.paper + " " + styles.presentation}>
     <div className={styles.frame}>
       <header className={styles.scope}>
-        <img src="/brand/vennor-wordmark.svg" alt="Vennor" width="120" height="28" />
+        <span className={styles.wordmark} role="img" aria-label="Vennor" />
         <span>Recorded benchmark · Local test assets</span>
+        <ThemePicker />
       </header>
       <FlowReplay flow={replay.flow} runId={replay.runId} presenting />
     </div>

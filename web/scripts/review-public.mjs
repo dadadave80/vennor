@@ -30,6 +30,27 @@ try {
     const heading = name => page.getByRole("heading", { name, exact: true }).waitFor();
     assert.equal((await page.goto(app)).status(), 200);
     await fits();
+    const picker = page.getByRole("combobox", { name: "Color theme" });
+    assert.equal(await picker.inputValue(), "system");
+    if (width === 1440) {
+      const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+      const waitForPaper = color => page.waitForFunction(expected => getComputedStyle(document.body).backgroundColor === expected, color);
+      await page.emulateMedia({ colorScheme: "light" });
+      const light = await paper();
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.waitForFunction(previous => getComputedStyle(document.body).backgroundColor !== previous, light);
+      const dark = await paper();
+      await picker.selectOption("light");
+      await waitForPaper(light);
+      await page.reload();
+      await page.waitForFunction(() => document.querySelector('select[aria-label="Color theme"]').value === "light");
+      await waitForPaper(light);
+      await picker.selectOption("dark");
+      await page.emulateMedia({ colorScheme: "light" });
+      await waitForPaper(dark);
+      await picker.selectOption("system");
+      await waitForPaper(light);
+    }
     // Phones swap Open app for the compact four-item nav the inner pages show; Live pair opens the same workspace.
     if (width > 760) assert.equal(await link("Open app").getAttribute("href"), "/workspace");
     else {
