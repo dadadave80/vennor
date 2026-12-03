@@ -15,6 +15,10 @@ assert.equal(BigInt(await call("eth_chainId")), 1301n);
 const accounts = await call("eth_accounts");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
+  const beforeHydration = await browser.newPage({ javaScriptEnabled: false });
+  await beforeHydration.goto(app + "/workspace");
+  assert(await beforeHydration.getByRole("button", { name: "Connect wallet", exact: true }).isDisabled());
+  await beforeHydration.close();
   for (const [index, width] of [1440, 390].entries()) {
     const account = accounts[6 + index];
     // Anvil mines on demand. The vault's one-second cooldown has elapsed by the next live block.

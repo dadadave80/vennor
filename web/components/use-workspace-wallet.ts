@@ -12,6 +12,7 @@ const browserStorage = {
 };
 
 export function useWorkspaceWallet(config: WorkspaceDeployment | null) {
+  const [discovered, setDiscovered] = useState(false);
   const [controller] = useState(() => createSessionController({
     config,
     storage: browserStorage,
@@ -21,12 +22,13 @@ export function useWorkspaceWallet(config: WorkspaceDeployment | null) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   useEffect(() => {
     const stop = discoverWallets(window, controller.setWallets);
+    setDiscovered(true);
     return () => { stop(); controller.pause(); };
   }, [controller]);
   useEffect(() => controller.setConfig(config), [controller, config]);
   return {
     ...state,
-    available: config !== null,
+    available: discovered && config !== null,
     connect: controller.connect,
     retry: controller.retry,
     switchNetwork: controller.switchNetwork,
