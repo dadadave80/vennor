@@ -15,6 +15,8 @@ import {VennorTypes} from "src/VennorTypes.sol";
 import {VennorHook} from "src/VennorHook.sol";
 import {StrategyVault} from "src/StrategyVault.sol";
 import {PairClearinghouse} from "src/PairClearinghouse.sol";
+import {DemoFaucet} from "src/demo/DemoFaucet.sol";
+import {VennorDemoToken} from "src/demo/UnichainFixtures.sol";
 
 interface IUniversalRouter {
     function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline) external payable;
@@ -37,14 +39,21 @@ contract DemoLifecycle is Script {
     uint8 constant SETTLE_ALL = 0x0c;
     uint8 constant TAKE_ALL = 0x0f;
 
-    /// @dev Vault A sells this much token0 through the flow.
-    uint256 constant FLOW_SELL = 10 ether;
+    /// @dev Vault A sells this much of one token through the flow.
+    uint256 constant FLOW_SELL = 2 ether;
     /// @dev The flow's intent is live, and its order rests, for this long after it opens.
     uint64 constant FLOW_TTL = 1 hours;
-    /// @dev The curator's signed price band around the demo pair's synthetic 1:1 price.
-    uint256 constant BAND_LOW = 0.99 ether;
-    uint256 constant BAND_HIGH = 1.01 ether;
-    uint256 constant MAX_ACTION_COST = 0.1 ether;
+    /// @dev The keeper recipe (sdk/src/keeper-recipe.ts): the band's centre is the hook's reference price
+    /// rounded down to CENTRE_STEP, the band is the centre ± 1/BAND_DIVISOR, and the minimum output is
+    /// FLOOR_BPS of the sale's value at the centre.
+    uint256 constant CENTRE_STEP = 1e14;
+    uint256 constant BAND_DIVISOR = 200;
+    uint256 constant FLOOR_BPS = 9950;
+    uint256 constant MAX_ACTION_COST = 0.025 ether;
+    /// @dev A token whose idle balance is worth more than this share of the vault is sold first.
+    uint256 constant IDLE_SWITCH_BPS = 2000;
+    uint256 constant DRIP = 5 ether;
+    uint256 constant FAUCET_FUNDS = 100_000 ether;
 
     /// @dev The router's 2.1.x layout, with `minHopPriceX36`. The vendored `IV4Router` struct has
     /// the five-field 2.0 layout, which this router would decode misaligned.
@@ -83,10 +92,12 @@ contract DemoLifecycle is Script {
         require(tradingOpen, "trading did not open");
     }
 
-    /// @notice Vault A's curator signs a FlowIntent to sell `FLOW_SELL` token0, and the sender
-    /// opens it: the leg rests with the hook as vault A's own claims. On this hook-referenced pair
-    /// the FlowIntent must start after the second trading opened, so this stage runs in a later
-    /// second than the first swap.
+    /// @notice Vault A's curator signs a FlowIntent to sell `FLOW_SELL` of one token inside a band
+    /// centred on the hook's reference, and the sender opens it: the leg rests with the hook as vault
+    /// A's own claims. Like the keeper (keeperSellsToken0 in sdk/src/keeper-recipe.ts), it sells a
+    /// token whose idle balance is heavy, else token0 while the reference tick is above 0 and token1 at
+    /// or below it. On this hook-referenced pair the FlowIntent must start after the second trading
+    /// opened, so this stage runs in a later second than the first swap.
     function openFlow() external {
         (VennorHook hook, StrategyVault[2] memory v) = _pair();
         StrategyVault vault = v[0];
@@ -95,7 +106,10 @@ contract DemoLifecycle is Script {
         uint48 openedAt = hook.openedAt();
         require(openedAt != 0 && validAfter > openedAt, "open the flow in a second after the opening swap");
         require(validAfter + FLOW_TTL <= vault.mandate().expiry, "flow would outlive the mandate");
-        VennorTypes.Intent memory intent = _intent(vault, true, FLOW_SELL, validAfter);
+        (uint256 price, int24 referenceTick,) = hook.read();
+        uint256 centre = price - price % CENTRE_STEP;
+        VennorTypes.Intent memory intent =
+            _intent(vault, _sellsToken0(vault, price, referenceTick), FLOW_SELL, validAfter, centre);
         bytes32 flowId = clearing.hashFlowIntent(intent);
         bytes memory signature = _sign(vault.curator(), flowId, _typedData("FlowIntent", intent, address(clearing)));
         vm.startBroadcast(_sender());
@@ -126,10 +140,9 @@ contract DemoLifecycle is Script {
     function settle() external {
         (VennorHook hook, StrategyVault[2] memory v) = _pair();
         StrategyVault vault = _flowVault(v);
-        (, bool sellToken0, uint64 deadline, uint256 sellStart,, bytes32 flowId) = vault.flow();
+        (, bool sellToken0,, uint256 sellStart,,) = vault.flow();
         PairClearinghouse clearing = PairClearinghouse(vault.clearinghouse());
-        VennorTypes.Intent memory intent = _intent(vault, sellToken0, sellStart, deadline - FLOW_TTL);
-        require(clearing.hashFlowIntent(intent) == flowId, "open flow is not this script's");
+        VennorTypes.Intent memory intent = _restingIntent(vault, clearing);
         PoolKey memory key = vault.poolKey();
         uint256 unsold = IPoolManager(vault.poolManager()).allowance(
             address(vault), address(hook), (sellToken0 ? key.currency0 : key.currency1).toId()
@@ -149,6 +162,38 @@ contract DemoLifecycle is Script {
         vm.stopBroadcast();
         (bool open,,,,,) = vault.flow();
         require(!open && vault.positionEpoch() == intent.positionEpoch + 1, "flow not settled");
+    }
+
+    /// @notice Deploys a DemoFaucet for the pair's two tokens, owned by the sender, with the ETH
+    /// forward off. Fund it with `fundFaucet`.
+    function deployFaucet() external returns (address faucet) {
+        (, StrategyVault[2] memory v) = _pair();
+        PoolKey memory key = v[0].poolKey();
+        address owner = _sender();
+        vm.startBroadcast(owner);
+        faucet = address(
+            new DemoFaucet(
+                IERC20(Currency.unwrap(key.currency0)), IERC20(Currency.unwrap(key.currency1)), DRIP, DRIP, 0, owner
+            )
+        );
+        vm.stopBroadcast();
+    }
+
+    /// @notice Mints both tokens into the faucet named by `VENNOR_FAUCET`. The sender must be the
+    /// tokens' minter.
+    function fundFaucet() external {
+        (, StrategyVault[2] memory v) = _pair();
+        PoolKey memory key = v[0].poolKey();
+        DemoFaucet faucet = DemoFaucet(payable(vm.envAddress("VENNOR_FAUCET")));
+        require(
+            address(faucet.token0()) == Currency.unwrap(key.currency0)
+                && address(faucet.token1()) == Currency.unwrap(key.currency1),
+            "faucet serves another pair"
+        );
+        vm.startBroadcast(_sender());
+        VennorDemoToken(Currency.unwrap(key.currency0)).mint(address(faucet), FAUCET_FUNDS);
+        VennorDemoToken(Currency.unwrap(key.currency1)).mint(address(faucet), FAUCET_FUNDS);
+        vm.stopBroadcast();
     }
 
     /// @notice The sender exits all its shares of both vaults in kind.
@@ -182,9 +227,43 @@ contract DemoLifecycle is Script {
         revert("no open flow");
     }
 
-    /// @dev Every field is fixed by the vault's state while the flow is open, the leg and the
-    /// time it opened, so the settle stage rebuilds the exact struct the curator signed.
-    function _intent(StrategyVault vault, bool sellToken0, uint256 sellAmount, uint64 validAfter)
+    /// @dev The keeper's side rule: sell a token whose idle ERC-20 balance is worth more than
+    /// IDLE_SWITCH_BPS of the vault, else token0 while it is rich (reference tick above 0).
+    function _sellsToken0(StrategyVault vault, uint256 price, int24 referenceTick) private view returns (bool) {
+        PoolKey memory key = vault.poolKey();
+        (uint256 a0, uint256 a1) = vault.totalAssets();
+        uint256 total = a0 * price / 1 ether + a1;
+        uint256 idle0 = IERC20(Currency.unwrap(key.currency0)).balanceOf(address(vault)) * price / 1 ether;
+        uint256 idle1 = IERC20(Currency.unwrap(key.currency1)).balanceOf(address(vault));
+        uint256 heavy = total * IDLE_SWITCH_BPS / 10_000;
+        if (idle0 > heavy || idle1 > heavy) return idle0 >= idle1;
+        return referenceTick > 0;
+    }
+
+    /// @dev The open flow's signed intent. Every field but the band's centre is fixed by the
+    /// vault's flow record; the centre is within the band of the reference the vault loaded at the
+    /// open (Flow.priceWad), so each candidate is tried nearest first, as the keeper's restingIntent does.
+    function _restingIntent(StrategyVault vault, PairClearinghouse clearing)
+        private
+        view
+        returns (VennorTypes.Intent memory intent)
+    {
+        (, bool sellToken0, uint64 deadline, uint256 sellStart, uint256 price, bytes32 flowId) = vault.flow();
+        uint256 base = price - price % CENTRE_STEP;
+        for (uint256 k; k * CENTRE_STEP <= price / 100; ++k) {
+            for (uint256 side; side < 2; ++side) {
+                if (side == 1 && (k == 0 || base <= k * CENTRE_STEP)) continue;
+                uint256 centre = side == 0 ? base + k * CENTRE_STEP : base - k * CENTRE_STEP;
+                intent = _intent(vault, sellToken0, sellStart, deadline - FLOW_TTL, centre);
+                if (clearing.hashFlowIntent(intent) == flowId) return intent;
+            }
+        }
+        revert("open flow is not this script's");
+    }
+
+    /// @dev Every field but the band's centre is fixed by the vault's state while the flow is open,
+    /// the leg and the time it opened.
+    function _intent(StrategyVault vault, bool sellToken0, uint256 sellAmount, uint64 validAfter, uint256 centre)
         private
         view
         returns (VennorTypes.Intent memory)
@@ -203,13 +282,13 @@ contract DemoLifecycle is Script {
             sellToken0: sellToken0,
             sellAmount: sellAmount,
             minBuyAmount: sellToken0
-                ? FullMath.mulDiv(sellAmount, BAND_LOW, 1 ether)
-                : FullMath.mulDiv(sellAmount, 1 ether, BAND_HIGH),
+                ? sellAmount * centre * FLOOR_BPS / (10_000 * 1 ether)
+                : sellAmount * 1 ether * FLOOR_BPS / (10_000 * centre),
             minLiquidity: 1,
             maxActionCostQuote: MAX_ACTION_COST,
             maxExplicitFeeQuote: 0,
-            minPriceWad: BAND_LOW,
-            maxPriceWad: BAND_HIGH
+            minPriceWad: centre - centre / BAND_DIVISOR,
+            maxPriceWad: centre + centre / BAND_DIVISOR
         });
     }
 
