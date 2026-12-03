@@ -10,6 +10,10 @@ export const destinations = [
   { current: "/pilot", href: "/pilot", label: "Simulations", compact: "Simulations" },
 ] as const;
 
+const appDestinations = destinations.map(destination => destination.current === "/replay"
+  ? { ...destination, href: "/replay", label: "Rebalance replay", compact: "Replay" }
+  : destination);
+
 /** network: the served deployment's environment name, when the page knows it; otherwise the badge reads it. */
 export function AppHeader({ current, action, network }: {
   current?: (typeof destinations)[number]["current"];
@@ -23,7 +27,7 @@ export function AppHeader({ current, action, network }: {
           <img src="/brand/vennor-wordmark.svg" alt="" width="136" height="32" />
         </Link>
         <nav aria-label="Application">
-          {destinations.map((d) => (
+          {appDestinations.map((d) => (
             <Link key={d.href} href={d.href} prefetch={false} aria-current={d.current === current ? "page" : undefined}>
               <span className="nav-full">{d.label}</span><span className="nav-compact">{d.compact}</span>
             </Link>

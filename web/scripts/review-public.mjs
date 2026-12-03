@@ -238,6 +238,15 @@ try {
     await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     await page.goto(app + "/replay/flow");
+    const replayNavigation = page.getByRole("navigation", { name: "Application" })
+      .getByRole("link", { name: /^(Rebalance replay|Replay)$/ });
+    assert.equal(await replayNavigation.getAttribute("href"), "/replay");
+    await replayNavigation.click();
+    await page.waitForURL(app + "/replay");
+    await heading("Rebalance replay");
+    await page.getByText("Between the vaults", { exact: true }).waitFor();
+    await page.getByText("Through the solver", { exact: true }).waitFor();
+    await page.goto(app + "/replay/flow");
     await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
     await heading("Rebalance replay");
     const production = "https://usevennor.vercel.app";
