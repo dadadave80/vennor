@@ -2,10 +2,10 @@
 pragma solidity 0.8.26;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import {DeployVennor} from "../../script/DeployVennor.s.sol";
-import {VennorFactory} from "../../src/VennorFactory.sol";
-import {VennorTypes} from "../../src/VennorTypes.sol";
-import {WorkspaceRebalancer} from "./WorkspaceRebalancer.sol";
+import {DeployVennor} from "./DeployVennor.s.sol";
+import {VennorFactory} from "../src/VennorFactory.sol";
+import {VennorTypes} from "../src/VennorTypes.sol";
+import {WorkspaceRebalancer} from "../src/demo/WorkspaceRebalancer.sol";
 
 /// @notice Stage only the workspace pair. Call the runner's activate(clearinghouse) after depositClose.
 contract StageWorkspace is DeployVennor {

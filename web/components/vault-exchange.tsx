@@ -76,8 +76,8 @@ export function VaultExchange({ flow, settled, pending, note }: {
         <div className={styles.vaultB}><VaultDrawing round /></div>
       </div>
       <div className={styles.ledger}>
-        <VaultAmounts name="Vault A" leg={flow?.vaultA} settled={settled} />
-        <VaultAmounts name="Vault B" leg={flow?.vaultB} settled={settled} />
+        <VaultAmounts name="Demo vault A" leg={flow?.vaultA} settled={settled} />
+        <VaultAmounts name="Demo vault B" leg={flow?.vaultB} settled={settled} />
       </div>
     </div>
     <p className={styles.figureNote}>{note}</p>

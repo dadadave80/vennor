@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
-import {PairClearinghouse} from "../../src/PairClearinghouse.sol";
-import {VennorTypes} from "../../src/VennorTypes.sol";
-import {IStrategyVault} from "../../src/interfaces/IStrategyVault.sol";
+import {PairClearinghouse} from "../PairClearinghouse.sol";
+import {VennorTypes} from "../VennorTypes.sol";
+import {IStrategyVault} from "../interfaces/IStrategyVault.sol";
 
 /// @notice Gas-only visitor entry point for two dedicated Unichain Sepolia demo vaults at a fixed 1:1 reference.
 contract WorkspaceRebalancer {

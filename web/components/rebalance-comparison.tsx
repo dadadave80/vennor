@@ -19,8 +19,8 @@ export function RebalanceComparison({ onTrade }: { onTrade?: () => void }) {
   return <section className={styles.comparison} aria-labelledby="comparison-title">
     <header className={styles.intro}>
       <h1 id="comparison-title">Sell now or wait for public swaps?</h1>
-      <p>Vault A sold {sold(orderAmount)} {sellAsset.symbol} on Unichain Sepolia. A public swap filled
-        part of its order. A solver bought the rest. Change the split to compare the proceeds.</p>
+      <p>These figures come from one recorded Unichain Sepolia order placed, filled and settled by the operator’s own wallet.
+        Vault A sold {sold(orderAmount)} {sellAsset.symbol}. Change the split to compare the proceeds.</p>
     </header>
     <div className={styles.order}>
       <div className={styles.ticket}><h2>{sold(orderAmount)} {sellAsset.symbol} to sell</h2><span>{recorded ? "Recorded split" : "Modeled split"}</span></div>

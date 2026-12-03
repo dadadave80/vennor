@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { addressUrl, txUrl } from "@/lib/chain";
 import { formatAmount, formatTimestamp, fullAmount } from "@/lib/format";
-import archive from "../../../public/workspace/rebalance/evidence.json";
+import archive from "../../../public/workspace/rebalance/receipt.json";
 import styles from "./receipt.module.css";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default function WorkspaceReceiptPage() {
   const quantity = (atoms: string | bigint, asset: typeof sold, exact = false) =>
     `${(exact ? fullAmount : formatAmount)(BigInt(atoms), asset.decimals)} ${asset.symbol}`;
   const stages = [
-    { title: "Order opened", description: `The curator offered ${quantity(order.sellAmount, sold)} for at least ${quantity(order.minBuyAmount, bought, true)}.`, tx: open! },
+    { title: "Order opened", description: `The curator offered ${quantity(order.sellAmount, sold)} for at least ${quantity(order.minBuyAmount, bought)}.`, tx: open! },
     { title: "Public swap", description: `The hook filled ${quantity(publicFill.sold!, sold)} of the order for ${quantity(publicFill.bought!, bought)}.`, tx: fill! },
     { title: "Solver settlement", description: `The solver bought the remaining ${quantity(residual.residualSell!, sold)} for ${quantity(residual.residualBuy!, bought)}.`, tx: settle! },
   ];
@@ -43,6 +43,7 @@ export default function WorkspaceReceiptPage() {
       </ol>
       <p className={styles.intro}>Gross proceeds exceeded the signed minimum by <strong>{quantity(gross - BigInt(order.minBuyAmount), bought)}</strong>. The solver fee was {quantity(residual.explicitFeeQuote!, archive.assets[1]!)}.</p>
       <details className={styles.detail}><summary>Exact amounts and contracts</summary>
+        <p>Signed minimum · {quantity(order.minBuyAmount, bought, true)}</p>
         <p>Public fill · {quantity(publicFill.sold!, sold, true)} for {quantity(publicFill.bought!, bought, true)}</p>
         <p>Solver settlement · {quantity(residual.residualSell!, sold, true)} for {quantity(residual.residualBuy!, bought, true)}</p>
         <p>Gross proceeds · {quantity(gross, bought, true)}</p>
@@ -51,7 +52,7 @@ export default function WorkspaceReceiptPage() {
         <p>Hook · <a href={addressUrl(archive.hook)}>{archive.hook} ↗</a></p>
       </details>
       <p>One operator wallet opened this testnet order, submitted the public swap and settled the remainder.</p>
-      <nav className={styles.links} aria-label="Receipt evidence"><a href="/workspace/rebalance/evidence.json" download>Download receipt JSON</a><Link href="/workspace?role=activity">View current pair activity →</Link></nav>
+      <nav className={styles.links} aria-label="Receipt evidence"><a href="/workspace/rebalance/receipt.json" download>Download receipt JSON</a><Link href="/workspace?role=activity">View current pair activity →</Link></nav>
     </main>
   </>;
 }

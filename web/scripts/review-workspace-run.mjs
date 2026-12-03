@@ -28,7 +28,7 @@ async function capture(page, label) {
 }
 try {
   const beforeHydration = await browser.newPage({ javaScriptEnabled: false });
-  await beforeHydration.goto(app + "/workspace");
+  await beforeHydration.goto(app + "/workspace/run");
   assert(await beforeHydration.getByRole("button", { name: "Connect wallet", exact: true }).isDisabled());
   await beforeHydration.close();
   for (const [index, width] of [1440, 390].entries()) {
@@ -68,7 +68,7 @@ try {
         window.addEventListener("eip6963:requestProvider", announce); announce();
       }, account);
       if (index === 0) await page.route("**/api/workspace-preview", route => route.fulfill({ status: 503 }), { times: 1 });
-      await page.goto(app + "/workspace");
+      await page.goto(app + "/workspace/run");
       const figure = page.getByRole("figure", { name: "Vault exchange" });
       await figure.getByText("Expected fills").waitFor();
       if (index === 0) {
@@ -76,15 +76,15 @@ try {
         assert.equal(await figure.getByText(/0\.1 VD[AB]/).count(), 0);
         await page.getByRole("button", { name: "Retry preview" }).click();
       }
-      const guestA = await amounts(figure, "Vault A", "Sends", "Receives");
-      assert.deepEqual(await amounts(figure, "Vault B", "Sends", "Receives"), guestA.toReversed());
+      const guestA = await amounts(figure, "Demo vault A", "Sends", "Receives");
+      assert.deepEqual(await amounts(figure, "Demo vault B", "Sends", "Receives"), guestA.toReversed());
       await capture(page, "workspace-preview-" + width);
       await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.click();
       await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor();
       assert.deepEqual(writes, []);
-      const expectedA = await amounts(figure, "Vault A", "Sends", "Receives");
+      const expectedA = await amounts(figure, "Demo vault A", "Sends", "Receives");
       await run.click();
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor({ timeout: 90_000 });
       assert.equal(writes.length, 1);
@@ -98,15 +98,15 @@ try {
       assert.deepEqual(actualA, index === 0 ? expectedA.toReversed() : expectedA);
       await figure.getByText("Confirmed fills").waitFor();
       if (index === 0) await figure.getByText(/direction changed after preview/).waitFor();
-      assert.deepEqual(await amounts(figure, "Vault A", "Sent", "Received"), actualA);
-      assert.deepEqual(await amounts(figure, "Vault B", "Sent", "Received"), actualA.toReversed());
+      assert.deepEqual(await amounts(figure, "Demo vault A", "Sent", "Received"), actualA);
+      assert.deepEqual(await amounts(figure, "Demo vault B", "Sent", "Received"), actualA.toReversed());
       await capture(page, "workspace-settled-" + width);
       await page.reload();
       await page.getByText(writes[0], { exact: true }).waitFor({ timeout: 60_000 });
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor();
-      assert.deepEqual(await amounts(figure, "Vault A", "Sent", "Received"), actualA);
+      assert.deepEqual(await amounts(figure, "Demo vault A", "Sent", "Received"), actualA);
       await page.getByRole("button", { name: "Preview next rebalance" }).click();
-      assert.deepEqual(await amounts(figure, "Vault A", "Sends", "Receives"), actualA.toReversed());
+      assert.deepEqual(await amounts(figure, "Demo vault A", "Sends", "Receives"), actualA.toReversed());
       assert.equal(writes.length, 1);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       console.log(width, account, writes[0], "settled and restored after reload");

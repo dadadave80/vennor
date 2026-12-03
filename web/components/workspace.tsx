@@ -29,9 +29,10 @@ type Tx = { hash: Hash; label: string; state: string; fee?: string; block?: stri
 const roleKeys = Object.keys(workspaceRoles) as WorkspaceRole[];
 const unavailable = "Confirmation unavailable. Check the transaction hash.";
 
-export function Workspace({ configurations, showComparison = false, initialRole = "lp", initialVault = 0, initialPair, receiptService = false }: {
+export function Workspace({ configurations, showComparison = false, runAvailable = false, initialRole = "lp", initialVault = 0, initialPair, receiptService = false }: {
   configurations: { trading: WorkspaceDeployment | null; cohort?: WorkspaceDeployment };
   showComparison?: boolean;
+  runAvailable?: boolean;
   initialRole?: WorkspaceRole; initialVault?: 0 | 1; initialPair?: PairKey;
   /** The local receipt index is configured, so the execution activity panel can load. */
   receiptService?: boolean;
@@ -43,7 +44,7 @@ export function Workspace({ configurations, showComparison = false, initialRole 
   const [pairNote, setPairNote] = useState("");
   const [txs, setTxs] = useState<Tx[]>([]);
   const [balanceRevision, setBalanceRevision] = useState(0);
-  const [tradeDraft, setTradeDraft] = useState({ input: "1", zeroForOne: true });
+  const [tradeDraft, setTradeDraft] = useState({ input: "", zeroForOne: true });
   const trading = usePair("trading").snapshot;
   const activePair = pairForRole(role, requested, {
     hasCohort,
@@ -178,16 +179,21 @@ export function Workspace({ configurations, showComparison = false, initialRole 
       ? <WalletAction compact connection={connection} network={network} revision={balanceRevision} />
       : undefined} />
     <main id="workspace" className={"main-shell desk " + styles.workspace}>
-      {showComparison ? <RebalanceComparison onTrade={() => chooseRole("trader")} /> : <header className={styles.intro}>
+      {showComparison ? <RebalanceComparison onTrade={() => {
+        setTradeDraft({ input: "1", zeroForOne: true });
+        chooseRole("trader");
+      }} /> : <header className={styles.intro}>
         <div><p className={styles.network}>{network} {d && <span> / {d.chainId}</span>}</p>
           <h1>Vault workspace</h1>
-          <Link className={styles.asideLink} href="/workspace">Run a rebalance →</Link>
+          <p className={styles.deck}>Two vaults share a pool. Choose a role to see what your wallet can do.</p>
+          {runAvailable && <Link className={styles.asideLink} href="/workspace/run">Run a rebalance →</Link>}
         </div>
       </header>}
       {(session || !d || !configuration || !vault) && <div className={styles.connect}>
         <WalletAction connection={connection} network={network} revision={balanceRevision} />
       </div>}
       {!d || !configuration || !vault ? <p role="alert">Deployment unavailable. Check the configured manifest and reload.</p> : <>
+        <PairObserver pair={activePair} />
         <nav className={styles.roleDesk} id="trade" aria-label="Vault journeys">
           <div className={"role-tabs " + styles.roleTabs} role="tablist" aria-label="Roles" onKeyDown={moveTab}>
             {roleKeys.map(key => <button key={key} type="button" role="tab" id={"role-tab-" + key} aria-selected={role === key}
@@ -221,15 +227,16 @@ export function Workspace({ configurations, showComparison = false, initialRole 
           <div className="desk-content">
             {role !== "trader" && <div className={styles.vaultLine}><strong>{activePair === "cohort" ? "Open cohort · " : ""}Vault {selected === 0 ? "A" : "B"}</strong></div>}
             <p className={styles.pairNote} role="status" aria-live="polite">{pairNote}</p>
-            {role !== "trader" && banner && <p className="capability-banner" data-tone={open ? "open" : "blocked"}>{banner}</p>}
+            {banner && <p className="capability-banner" data-tone={open ? "open" : "blocked"}>{banner}</p>}
             {!session ? <div data-role-panel role="tabpanel" id="role-panel" aria-labelledby={"role-tab-" + role}>
               {role === "lp" && <>
                 <p className={styles.capLine}>{capability.reason}{" "}<Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
                 <LPPanel vault={vault.vault} pair={activePair} connection={connection} network={network} />
               </>}
-              {role === "trader" &&
+              {role === "trader" && <>
+                <p className={styles.capLine}>{capability.reason}{" "}<Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
                 <TraderPreview draft={tradeDraft} onDraft={setTradeDraft} decimals={d.decimals} action={<WalletAction connection={connection} network={network} revision={balanceRevision} />} />
-              }
+              </>}
               {(role === "solver" || role === "curator") && <section id="external-solvers"
                 className={styles.rolePreview} aria-labelledby="role-preview-title">
                 <h2 id="role-preview-title">{info.title}</h2><p>{info.detail}</p>
@@ -247,7 +254,7 @@ export function Workspace({ configurations, showComparison = false, initialRole 
               </>}
             </div> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}
               data-role-panel role="tabpanel" id="role-panel" aria-labelledby={"role-tab-" + role} inert={connection.inert} aria-busy={connection.inert}>
-              {!capability.actionable && role !== "curator" && <p className={styles.capLine}>{capability.reason}{" "}
+              {(role === "trader" || !capability.actionable && role !== "curator") && <p className={styles.capLine}>{capability.reason}{" "}
                 <Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>}
               {session.deployment.hook.toLowerCase() !== d.hook.toLowerCase() ? <p role="status">Verifying the selected pair with your wallet…</p> : <>
                 {role === "lp" && <LPPanel {...session} vault={vault.vault} faucet={d.faucet} onTransaction={track} />}
@@ -271,7 +278,6 @@ export function Workspace({ configurations, showComparison = false, initialRole 
             </section>}
           </div>
         </div>
-        <PairObserver pair={activePair} />
         <details className={"journey-card " + styles.spaced}>
           <summary>Contract addresses</summary>
           <ul className={styles.contracts}>{contracts.map(c => <li key={c.label}>
