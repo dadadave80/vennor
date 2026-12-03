@@ -229,4 +229,36 @@ describe("readFlowState", () => {
       sold: 4n,
     });
   });
+
+  function stateClient(over: { paused: boolean; allowance: bigint; sellClaims: bigint }) {
+    const sellId = BigInt(d.currencies[0]);
+    return {
+      readContract: async (r: { functionName: string; args?: readonly unknown[] }) => {
+        switch (r.functionName) {
+          case "mark": return [12, 1000, 7, true];
+          case "vaults": return r.args?.[0] === 0n ? peer : vault;
+          case "orders": return [false, false, 0n, 0n];
+          case "flow": return [true, true, 99n, 10n, 2n * 10n ** 18n, flowId];
+          case "sessionFlow": return ["0x" + "00".repeat(32), 0n, 0n];
+          case "managementPaused": return over.paused;
+          case "balanceOf": return r.args?.[1] === sellId ? over.sellClaims : 9n;
+          case "allowance": return r.args?.[2] === sellId ? over.allowance : 0n;
+        }
+        throw Error(r.functionName);
+      },
+    } as unknown as PublicClient;
+  }
+
+  test("a full fill that leaves sell-token dust in the vault reads as sold out, not paused", async () => {
+    const state = await readFlowState(stateClient({ paused: false, allowance: 0n, sellClaims: 1n }), d, vault, { blockHash: hashOf(7n) });
+    expect(state.managementPaused).toBe(false);
+    expect(state.sold).toBe(10n);
+  });
+
+  test("a pause that withdrew the allowance leaves the amount sold unreadable", async () => {
+    const state = await readFlowState(stateClient({ paused: true, allowance: 0n, sellClaims: 6n }), d, vault, { blockHash: hashOf(7n) });
+    expect(state.sold).toBeNull();
+    const fresh = await readFlowState(stateClient({ paused: true, allowance: 4n, sellClaims: 6n }), d, vault, { blockHash: hashOf(7n) });
+    expect(fresh.sold).toBe(6n);
+  });
 });

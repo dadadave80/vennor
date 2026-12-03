@@ -5,6 +5,7 @@ export * from "./external-solver";
 export * from "./gas";
 export { hasVennorPermissions, hookMask, legacyHookMask } from "./hookPermissions";
 export * from "./intent";
+export * from "./keeper-recipe";
 export * from "./policy";
 export * from "./preview";
 export * from "./records";
