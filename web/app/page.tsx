@@ -81,9 +81,11 @@ export default async function Page() {
                 <span className={styles.full}>{d.label}</span><span className={styles.compact}>{d.compact}</span>
               </Link>
             ))}
-            <Link prefetch={false} href="/workspace" className={styles.openApp}>Open app <span aria-hidden="true">→</span></Link>
           </nav>
-          <ThemePicker />
+          <div className={styles.actions}>
+            <ThemePicker />
+            <Link prefetch={false} href="/workspace" className={styles.openApp}>Open app <span aria-hidden="true">→</span></Link>
+          </div>
         </header>
 
         <div className={styles.art}>

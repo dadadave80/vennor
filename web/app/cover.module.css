@@ -46,8 +46,10 @@
 .navigation a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .navigation a:focus-visible { outline-color: var(--cover-ink); }
 .navigation { align-items: center; }
-.navigation .openApp { gap: 9px; border: 1px solid currentColor; padding-inline: 17px; border-radius: 24px; font-weight: 590; }
-.navigation .openApp:hover { color: light-dark(#f1f3fa, #101728); background: var(--cover-ink); border-color: var(--cover-ink); text-decoration: none; }
+.actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.openApp { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; gap: 9px; border: 1px solid currentColor; padding-inline: 17px; border-radius: 24px; font-weight: 590; }
+.openApp:hover { color: light-dark(#f1f3fa, #101728); background: var(--cover-ink); border-color: var(--cover-ink); text-decoration: none; }
+.openApp:focus-visible { outline-color: var(--cover-ink); }
 .navigation .compact { display: none; }
 
 .art { position: absolute; inset: 0; z-index: -1; }
@@ -151,7 +153,7 @@
 @media (max-width: 760px) {
   .navigation { flex: 1; justify-content: space-between; gap: 8px; min-width: 0; }
   .navigation a { white-space: nowrap; }
-  .navigation .openApp { display: none; }
+  .openApp { display: none; }
 }
 
 /* Keep the four destinations and appearance control on one row; the wordmark sits immediately below. */
