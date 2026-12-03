@@ -9,6 +9,10 @@ class SuiteSelectionTest(unittest.TestCase):
         all_suites = {"contracts", "python"} | typescript
         cases = [
             (["README.md", "docs/demo-script.md", ".vscode/settings.json", ".gitignore"], set()),
+            (["src/StrategyVault.sol"], {"contracts"}),
+            (["src/PairClearinghouse.sol"], {"contracts", "sdk"}),
+            (["model/reference.py"], {"python"}),
+            (["bun.lock"], typescript),
             (["web/app/page.tsx"], {"web"}),
             (["web/public/solver-integration.md"], {"web"}),
             (["sdk/src/intent.ts"], typescript),

@@ -64,7 +64,7 @@ python3 -m unittest discover -s script/tests
 (cd web && bun run typecheck && bun run test && bun run build)
 ```
 
-The [PR workflow](.github/workflows/test.yml) runs the suites affected by the change. A UI change runs Web, shared SDK source runs SDK, Agents and Web, and documentation or editor settings skip all five suites. Start the workflow manually to run the full suite.
+The [PR workflow](.github/workflows/test.yml) runs the suites affected by the change. A UI change runs Web, shared SDK source runs SDK, Agents and Web, and a README, `docs/` or editor-settings change skips all five suites. Files published under `web/public/` run Web. Start the workflow manually to run the full suite.
 
 ## Developer reference
 
