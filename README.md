@@ -27,7 +27,7 @@ When two vaults *do* want opposite trades, matching them can reduce how much inv
 
 ## Public deployment
 
-The Unichain Sepolia flow pair uses the canonical v4 PoolManager. Twelve mined transactions deployed eleven contracts and seeded **each vault with 100 VDA and 100 VDB**. Both vaults were in Setup at the deployment snapshot. The workspace reads the current trading gate and vault balances without a wallet. Sourcify matched the creation and runtime bytecode of all eleven contracts.
+The Unichain Sepolia flow pair uses the canonical v4 PoolManager. Twelve mined transactions deployed eleven contracts and seeded **each vault with 100 VDA and 100 VDB**. Both vaults activated on 3 December 2026. Vault A’s first public rebalance sold 2 VDA across a public swap and a solver settlement for a total of 2.000925219723831807 VDB. [Order and receipts](docs/TESTNET.md#completed-public-rebalance) The workspace reads the current trading gate and vault balances without a wallet. Sourcify matched the creation and runtime bytecode of all eleven contracts.
 
 [Verified hook source](https://repo.sourcify.dev/1301/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8) · [Addresses and explorer links](docs/TESTNET.md#flow-route-on-unichain-sepolia) · [Mined transaction receipts](deployments/1301/flow-pair.json)
 

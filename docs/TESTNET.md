@@ -22,7 +22,19 @@ On 1 December 2026, the operator deployed the hook-referenced flow pair from mer
 
 VDB and VDA are fixed-supply demo tokens with 18 decimals and no market price. The app never shows a fiat value for them.
 
-At block 69,290,744 the hook registry was sealed, both vaults were in Setup, and trading was closed. The payer held all shares in both vaults. The mandate sets the deposit cutoff at 17:08:31 UTC on 1 December 2026. Activation and an opening swap are required for trading. The full lifecycle, including fills, settlement and exits, passed on the pinned upstream fork. [Fork rehearsal from the deployed revision](../deployments/1301/flow-fork-e11e7a5.json)
+At block 69,290,744 the hook registry was sealed, both vaults were in Setup, and trading was closed. The payer held all shares in both vaults. The mandate sets the deposit cutoff at 17:08:31 UTC on 1 December 2026. On 3 December 2026 the curators activated both vaults and the operator opened trading with a 0.001 VDB swap. [Opening swap](https://unichain-sepolia.blockscout.com/tx/0x67f9ba26cb6ef20395f7a92d292228cf26b13d2dac50f2cc0e3ce67c3385f003) The full lifecycle, including fills, settlement and exits, passed on the pinned upstream fork. [Fork rehearsal from the deployed revision](../deployments/1301/flow-fork-e11e7a5.json)
+
+### Completed public rebalance
+
+On 3 December 2026 the demo operator signed an order for Vault A to sell 2 VDA, sent a swap through the public router, and settled the remainder from the same account. The vault received 2.000925219723831807 VDB in total with zero explicit solver fee. The example uses test tokens. The homepage compares modeled WETH/USDC execution prices separately.
+
+| Stage | Vault A's trade | Public transaction |
+| --- | --- | --- |
+| Open | Offered 2 VDA with a signed minimum of 1.990199019901990199 VDB | [Order](https://unichain-sepolia.blockscout.com/tx/0x6026ac79a173dac7617669983133e9c54a1f4b1dcf66d7e85fae6175751f5c66) |
+| Fill | Sold 0.249249855290639131 VDA for 0.25 VDB | [Router swap](https://unichain-sepolia.blockscout.com/tx/0x8101db264f310a239471623608f170a8a3e893ecab47835d7990d3c5897066f8) |
+| Settle | Sold the remaining 1.750750144709360869 VDA for 1.750925219723831807 VDB | [Settlement receipt](https://unichain-sepolia.blockscout.com/tx/0x8cb23579e76986a31ef787c92f58c791ee5940bda8f7b370c86a5e64d48df974) |
+
+[Follow this rebalance in the app](https://usevennor.vercel.app/rebalance).
 
 ## Get gas ETH
 
@@ -48,10 +60,10 @@ Uniscan’s source lookup returned no published source for any of the eleven add
 
 ## Operator runbook
 
-The public pair is in Setup, trading is closed and its deposit window has closed. Only the payer key can mint the demo tokens. A stranger cannot complete the LP, trader or solver flows until the operator brings a pair to life. The app reads every capability from `/api/pair` and the manifest, so each action appears once the chain allows it and shows the reason until then. Choose one path.
+The December flow pair opened for trading on 3 December 2026. Its deposit window has closed. A visitor can follow the order and read its receipts without a wallet. A new trader needs demo tokens and gas to send a swap. Only the payer can mint these demo tokens. The app reads available actions from `/api/pair` and the deployment manifest.
 
 1. **Redeploy (recommended).** Deploy a new pair with `script/DeployUnichainDemo.s.sol`. Use a dedicated curator key, separate from the payer, for both vaults. Seed 10,000 VDB and 10,000 VDA per vault, open the trading pair with a 365-day expiry, create a second cohort pair with a long deposit window, and deploy a `DemoFaucet` funded with both tokens. Write the trading and cohort manifests with their `faucet` and `keeper` fields. Add the cohort manifest to `.vercelignore`, set `VENNOR_COHORT_DEPLOYMENT` if it is not bundled, update `deployments/1301`, then replace the addresses in this file. Activate both vaults after their opening consents with `script/DemoLifecycle.s.sol` and make one opening swap.
-2. **Operate in place.** Use `script/DemoLifecycle.s.sol` on the current pair to activate it and make an opening swap, then deploy and fund a `DemoFaucet`. The current mandate expires on 31 December 2026 and its deposit window cannot reopen, so the LP flow stays closed.
+2. **Operate in place.** The current pair is active. To distribute demo tokens to new traders, deploy and fund a `DemoFaucet` and list it in the served manifest. The current mandate expires on 31 December 2026 and its deposit window cannot reopen, so the LP flow stays closed.
 3. **Nothing on chain.** The app shows the pair as it is. Every action that needs a live pair says why it is unavailable and links to the recorded replay.
 
 The faucet pays a fixed amount of each token per address every 24 hours. It can also forward a small amount of ETH to a caller with a low balance. Keep that forward at zero unless you fund it. The ETH links above are what unblock a visitor with an empty wallet.

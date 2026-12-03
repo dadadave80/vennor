@@ -1,12 +1,13 @@
 # Vennor web app
 
-The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Quote review** compares private operator inputs in the browser. **Live pair** (the vault workspace) verifies the configured contracts and, through a connected Ethereum wallet, supports LP, trader, curator and solver operations on the public testnet pair. Without a wallet it still shows the verified pair state, a quote preview and public activity. Each action is offered only when the live pair state allows it. Otherwise the page states why and offers the recorded replay. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
+The home page compares selling 1 WETH immediately with waiting for public swaps. Adjust the public fill to see the solver remainder and each route’s proceeds after modeled costs. **Inspect a testnet rebalance** follows an order from opening through a public fill to settlement on Unichain Sepolia. **Quote review** compares private operator inputs in the browser. **Live pair** (the vault workspace) verifies the configured contracts and, through a connected Ethereum wallet, supports LP, trader, curator and solver operations on the public testnet pair. Without a wallet it still shows the verified pair state, a quote preview and public activity. Each action is offered only when the live pair state allows it. Otherwise the page states why and offers the recorded replay. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Landing page, recorded flow summary and flow-coverage study |
+| `/` | Interactive sell-now-or-wait comparison, recorded flow summary and flow-coverage study |
+| `/rebalance` | Public order, swap and settlement receipts on Unichain Sepolia |
 | `/workspace` | Wallet workspace. `?role=` selects LP, trader, curator, solver or activity. `?pair=cohort` selects the deposit cohort pair when the operator configures one |
 | `/replay`, `/replay/solver`, `/replay/flow`, `/replay/flow/present` | Recorded comparisons, two-solver recording and the four-role flow presentation |
 | `/review`, `/pilot` | Private quote review and operator pilot scenarios, computed in the browser |

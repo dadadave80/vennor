@@ -1,6 +1,7 @@
 // Public, read-only journeys. The uploaded test files contain synthetic data only.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { rebalanceReceipt } from "../lib/rebalance-receipt.ts";
 
 const [app] = process.argv.slice(2);
 assert.match(app ?? "", /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/usevennor\.vercel\.app)$/);
@@ -89,6 +90,27 @@ try {
     await page.getByText("8.00 USDC more.", { exact: true }).waitFor();
     await link("Inspect a testnet rebalance").click();
     await page.waitForURL(app + "/rebalance");
+    await heading("Rebalance receipt");
+    const recording = page.locator('a[href="/recordings/sepolia-rebalance.json"]');
+    await recording.waitFor();
+    const archive = await page.request.get(app + await recording.getAttribute("href"));
+    assert.equal(archive.status(), 200);
+    const receipt = await archive.json();
+    assert.equal(receipt.chainId, 1301);
+    const order = rebalanceReceipt(receipt.rows);
+    assert(order?.settlement && order.fills.length, "The archived order must have a public fill and a solver settlement");
+    for (const [name, rows] of [
+      ["Order opened", [order.opened]],
+      ["Public swaps", order.fills],
+      ["Solver remainder", [order.settlement]],
+    ]) {
+      const stage = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+      const anchors = stage.getByRole("link");
+      await anchors.first().waitFor();
+      assert.deepEqual(await anchors.evaluateAll(links => links.map(a => a.href)),
+        rows.map(row => "https://unichain-sepolia.blockscout.com/tx/" + row.txHash));
+    }
+    await page.getByText(/^Gross proceeds .*Solver fee/).waitFor();
     await fits();
     await page.goto(app);
     await link("Watch a swap fill it").click();
@@ -126,10 +148,24 @@ try {
     await tab("Trader").click();
     await heading("Trade with the pool");
     const trader = page.getByRole("region", { name: "Trader" });
-    // The pair loads from the public RPC, which can take several seconds.
-    await page.getByRole("link", { name: "Watch it happen" }).first().waitFor({ timeout: 45_000 });
-    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
-    await trader.getByText(/Preview, connect to execute|Trading not yet opened by the operator\./).first().waitFor({ timeout: 15_000 });
+    const tradingState = page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/);
+    await tradingState.waitFor({ timeout: 45_000 });
+    const amount = trader.getByRole("textbox", { name: "Amount to sell" });
+    if ((await tradingState.textContent()).includes("Trading has opened")) {
+      const [response] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).pathname === "/api/quote-preview"),
+        amount.fill("1"),
+      ]);
+      assert.equal(response.status(), 200);
+      const quote = await response.json();
+      assert(Number(quote.amountOut) > 0 && /^\d+$/.test(quote.blockNumber), "An active pair must return a priced quote");
+      await trader.getByText("Preview, connect to execute", { exact: true }).waitFor();
+      await trader.getByText("About " + quote.amountOut + " " + quote.symbolOut + " at block " + quote.blockNumber + ".", { exact: false }).waitFor();
+    } else {
+      await amount.fill("1");
+      await trader.getByText(/Trading not yet opened by the operator\./).waitFor();
+      assert.equal(await trader.getByRole("link", { name: /Watch it happen/ }).getAttribute("href"), "/replay/flow");
+    }
     assert.equal(await trader.getByRole("alert").count(), 0, "A valid amount must not raise an input error");
     for (const role of ["Curator", "Solver"]) {
       await tab(role).click();
@@ -254,7 +290,7 @@ try {
     assert.deepEqual(errors, []);
     await fits();
     await page.close();
-    console.log(engine.name(), width, "landing, four role scenes, presentation controls, disconnected workspace, four crossing modes, private quote review and overlap files passed");
+    console.log(engine.name(), width, "landing, receipt stages, four role scenes, presentation controls, disconnected workspace, four crossing modes, private quote review and overlap files passed");
   }
 } finally {
   await browser.close();
