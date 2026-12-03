@@ -82,7 +82,13 @@ try {
     await page.getByText("See each vault’s outcome", { exact: false }).click();
     await page.getByText("−43.52 USDC", { exact: true }).waitFor();
     await link("Follow one rebalance").click();
-    await page.waitForURL(app + "/replay/flow");
+    await page.waitForURL(app + "/replay");
+    await heading("How it works");
+    await heading("Follow one rebalance");
+    assert.equal(await page.locator('h1').count(), 1);
+    assert.equal(await page.locator('img[src*="sculpture"]').count(), 0);
+    await link("Follow a public swap").click();
+    await page.waitForURL(app + "/replay#how-it-works");
     await heading("One vault has 1 WETH to sell.");
     await page.getByText("Recorded benchmark · Local test assets", { exact: true }).waitFor();
     const flowTabs = page.getByRole("tablist", { name: "Follow the rebalance by role" }).getByRole("tab");
@@ -92,6 +98,9 @@ try {
       if (i > 0) await page.keyboard.press("ArrowRight");
       assert.equal(await flowTabs.nth(i).getAttribute("aria-selected"), "true");
       assert.equal(await page.getByRole("link", { name: new RegExp("^Open " + role.toLowerCase() + " workspace") }).getAttribute("href"), "/workspace?role=" + accountRole);
+      assert(await page.locator('#flow-panel figure').evaluate(figure =>
+        figure.querySelector('figcaption').getBoundingClientRect().bottom <= figure.getBoundingClientRect().bottom),
+        role + " diagram must not clip its caption at " + width + "px");
       await fits();
     }
     await page.getByText("1,996.9955 USDC", { exact: true }).waitFor();
@@ -99,15 +108,24 @@ try {
     await page.waitForURL(app + "/replay/flow/present#lp");
     await heading("Did my vault get its terms?");
     assert.equal(await page.getByRole("navigation", { name: "Application" }).count(), 0);
+    await page.keyboard.press("ArrowRight");
+    await heading("One vault has 1 WETH to sell.");
+    assert.equal(await page.locator('img[src*="sculpture"]').count(), 0);
+    await page.getByRole("figure", { name: "Vault A’s rebalance order" }).getByText("1,990 USDC", { exact: true }).waitFor();
+    await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await heading("Finish just the remainder.");
     await page.keyboard.press("ArrowRight");
     await heading("Did my vault get its terms?");
+    await page.keyboard.press("ArrowLeft");
+    await heading("Finish just the remainder.");
     await fits();
     await page.keyboard.press("Escape");
-    await page.waitForURL(app + "/replay/flow#lp");
-    await heading("Did my vault get its terms?");
+    await page.waitForURL(app + "/replay#solver");
+    await heading("Finish just the remainder.");
     await page.getByRole("navigation", { name: "Application" }).waitFor();
+    await flowTabs.last().click();
+    await heading("Did my vault get its terms?");
     await page.getByText("Inspect the recording", { exact: true }).click();
     assert.equal(await link("Download the benchmark JSON").getAttribute("href"), "/recordings/replay-benchmark");
     await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
@@ -239,16 +257,23 @@ try {
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     await page.goto(app + "/replay/flow");
     const replayNavigation = page.getByRole("navigation", { name: "Application" })
-      .getByRole("link", { name: /^(Rebalance replay|Replay)$/ });
+      .getByRole("link", { name: "How it works", exact: true });
     assert.equal(await replayNavigation.getAttribute("href"), "/replay");
     await replayNavigation.click();
     await page.waitForURL(app + "/replay");
-    await heading("Rebalance replay");
+    await heading("How it works");
     await page.getByText("Between the vaults", { exact: true }).waitFor();
     await page.getByText("Through the solver", { exact: true }).waitFor();
-    await page.goto(app + "/replay/flow");
+    await page.goto(app + "/replay/flow#solver");
+    await page.waitForURL(app + "/replay#solver");
+    await heading("Finish just the remainder.");
+    await page.goto(app + "/replay/solver");
+    await link("← Follow the rebalance").click();
+    await page.waitForURL(app + "/replay#solver");
+    await heading("Finish just the remainder.");
     await page.getByRole("link", { name: /^Compare vault crossing/ }).click();
-    await heading("Rebalance replay");
+    await page.waitForURL(app + "/replay#replay");
+    await heading("How it works");
     const production = "https://usevennor.vercel.app";
     const evidence = await readFile(new URL("../public/evidence.json", import.meta.url));
     const run = JSON.parse(evidence).runId;

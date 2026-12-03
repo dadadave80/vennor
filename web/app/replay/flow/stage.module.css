@@ -15,9 +15,9 @@
 .stage :where(p, dl, dd, figure) { margin: 0; }
 .story { min-width: 0; }
 .role { font-weight: 620; color: var(--muted); font-size: .92rem; }
-.story h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(47px, 5.35vw, 83px); line-height: 1.015; letter-spacing: -.061em; margin: 20px 0; max-width: 11ch; text-wrap: balance; }
-.story h1 em { color: var(--blue); font-weight: 400; }
-.quantity { white-space: nowrap; }
+.story :is(h1, h3) { font-weight: 400; font-size: clamp(36px, 3.8vw, 60px); line-height: 1.015; letter-spacing: -.061em; margin: 20px 0; max-width: 16ch; text-wrap: balance; }
+.story :is(h1, h3) em { color: var(--blue); font-weight: 400; }
+.quantity { white-space: nowrap; margin-inline-end: .12em; }
 .intro { font-size: clamp(17px, 1.55vw, 22px); line-height: 1.39; letter-spacing: -.02em; max-width: 39ch; color: var(--muted); }
 .fact { margin: clamp(25px, 3vh, 38px) 0 0; border-top: 1px solid var(--line); padding-top: 13px; max-width: 435px; font-size: .96rem; }
 .fact > div, .receipt dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -25,18 +25,13 @@
 .fact dd, .receipt dd { font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
 
 .plate { position: relative; isolation: isolate; min-width: 0; max-width: 100%; min-height: 400px; aspect-ratio: 1.48; max-height: 525px; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: var(--brand-paper); padding: clamp(22px, 2.4vw, 38px); }
-.sculpture {
-  position: absolute; inset: 0; height: 100%; width: 100%; z-index: -1;
-  object-fit: cover; object-position: 65% center;
-  mask-image: url("/brand/sculpture-mask.svg"), linear-gradient(light-dark(black, transparent) 0 0);
-  mask-size: cover, 100% 100%; mask-position: 65% center; mask-repeat: no-repeat;
-}
 .plateLabels { display: flex; justify-content: space-between; align-items: start; gap: 12px; font-size: .85rem; font-weight: 620; }
-.plateLabels > span:first-child, .plate:not([data-plate]) .plateLabels > span:last-child { background: var(--paper); padding: 5px 10px; line-height: 1.25; border-radius: 2px; }
-.ticket { background: var(--paper); width: fit-content; padding: 10px 16px; border-left: 4px solid var(--blue); }
-.ticket span, .ticket strong { display: block; }
-.ticket span { font-size: .84rem; color: var(--muted); }
-.ticket strong { font-size: 1.55rem; line-height: 1.2; letter-spacing: -.05em; }
+.plateLabels > span:first-child { background: var(--paper); padding: 5px 10px; line-height: 1.25; border-radius: 2px; }
+.order { display: grid; gap: 24px; margin-block: 24px; }
+.order > div + div { border-top: 1px solid var(--line); padding-top: 20px; }
+.order dt { font-size: .9rem; color: var(--muted); }
+.order dd { font-size: clamp(28px, 3.3vw, 52px); font-weight: 500; letter-spacing: -.05em; line-height: 1.2; }
+.plate[data-plate="order"] { aspect-ratio: auto; max-height: none; }
 .plate[data-plate="swap"] { background: light-dark(#d4deee, #203450); }
 .plate[data-plate="solver"] { background: light-dark(#e5d7ce, #382b2d); }
 .plate[data-plate="receipt"] { background: light-dark(#e4e7e3, #233331); }
@@ -74,10 +69,9 @@
 .foot summary { min-height: 44px; padding: 9px 0; cursor: pointer; width: fit-content; }
 .foot details { min-width: 0; }
 .foot details p { max-width: 70ch; margin: 0 0 12px; overflow-wrap: anywhere; }
-.foot a, .unavailable a { text-decoration: underline; text-underline-offset: .18em; color: var(--blue); }
+.foot a { text-decoration: underline; text-underline-offset: .18em; color: var(--blue); }
 .destinations { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .destinations a { display: inline-flex; align-items: center; min-height: 44px; }
-.unavailable { padding: 60px 0; }
 .presentation { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 .presentation .frame { width: 100%; min-width: 0; }
 .wordmark { width: clamp(90px, 8vw, 130px); aspect-ratio: 472 / 110; flex-shrink: 0; background: var(--ink); mask: url("/brand/vennor-wordmark.svg") center / contain no-repeat; }
@@ -85,7 +79,6 @@
 .keyHint { padding: 10px 0; }
 .keyHint span { margin-inline: .4em; }
 @media (max-width: 620px) { .keyHint { display: none; } .presentation { align-items: start; } }
-.unavailable p { margin: 14px 0; }
 .paper [role="tabpanel"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 @media (min-width: 1100px) and (min-height: 800px) {
   .stage { padding: clamp(40px, 6vh, 76px) 0 44px; }
@@ -93,7 +86,7 @@
 @media (max-width: 810px) {
   .stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); gap: 22px; }
   .plate { min-height: 330px; aspect-ratio: auto; }
-  .story h1 { font-size: clamp(42px, 6.4vw, 54px); }
+  .story :is(h1, h3) { font-size: clamp(42px, 6.4vw, 54px); }
   .plateLabels { font-size: .76rem; }
   .tabs button { gap: 5px; font-size: .9rem; }
 }
@@ -101,15 +94,12 @@
   .scope { padding: 12px 0; font-size: .78rem; }
   .scope span:last-child { text-align: right; }
   .stage { display: flex; flex-direction: column; gap: 18px; align-items: stretch; padding: 19px 0; }
-  .story h1 { font-size: clamp(39px, 9.8vw, 58px); max-width: 17ch; margin: 7px 0 10px; }
+  .story :is(h1, h3) { font-size: clamp(39px, 9.8vw, 58px); max-width: 17ch; margin: 7px 0 10px; }
   .role, .diagram > span, .plate[data-plate] figcaption, .legend { font-size: .81rem; }
   .intro { font-size: 1rem; max-width: 51ch; }
   .fact { margin-top: 12px; font-size: .86rem; padding-top: 8px; max-width: none; }
-  .plate { min-height: 246px; aspect-ratio: 1.53; max-height: 340px; padding: 16px; }
+  .plate { min-height: 246px; aspect-ratio: auto; max-height: none; padding: 16px; }
   .plateLabels { font-size: .72rem; }
-  .ticket { padding: 8px 12px; }
-  .ticket strong { font-size: 1.24rem; }
-  .ticket span { font-size: .76rem; }
   .diagram { gap: 7px; margin-top: 8px; }
   .diagram strong { font-size: 2.6rem; }
   .bar { height: 44px; }
@@ -125,4 +115,16 @@
 @media (prefers-reduced-motion: no-preference) {
   .stage { animation: reveal .28s ease-out; }
   @keyframes reveal { from { opacity: .85; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+.embedded { min-height: 0; background: transparent; margin-top: clamp(48px, 6vw, 96px); scroll-margin-top: 24px; }
+.sectionHeading { display: grid; grid-template-columns: 1.2fr 1fr; align-items: start; gap: 24px 6%; padding-top: 28px; border-top: 1px solid var(--line); }
+.sectionHeading h2 { font-size: clamp(34px, 4.25vw, 68px); font-weight: 470; line-height: 1.02; letter-spacing: -.06em; }
+.sectionHeading p { max-width: 44ch; color: var(--muted); font-size: clamp(16px, 1.3vw, 20px); line-height: 1.48; }
+.recording { color: var(--muted); margin-top: 28px; font-size: .85rem; }
+.embedded .stage { padding-block: 28px; }
+@media (max-width: 780px) { .sectionHeading { grid-template-columns: 1fr; gap: 14px; } }
+@media (max-width: 620px) {
+  .order { gap: 14px; margin-block: 16px; }
+  .order > div + div { padding-top: 12px; }
 }
