@@ -90,4 +90,8 @@ A curator signs a `FlowIntent` to rest inventory, then signs the plain `Intent` 
 
 </details>
 
+## Community
+
+[Contributing guide](.github/CONTRIBUTING.md) · [Code of conduct](.github/CODE_OF_CONDUCT.md) · [Report a security issue privately](.github/SECURITY.md)
+
 Vennor retains the Mandate project’s MIT license. Dependencies carry their upstream licenses. [License](LICENSE) · [Dependency notices](DEPENDENCIES.md)
