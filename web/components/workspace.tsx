@@ -181,7 +181,7 @@ export function Workspace({ configurations, showComparison = false, initialRole 
       {showComparison ? <RebalanceComparison onTrade={() => chooseRole("trader")} /> : <header className={styles.intro}>
         <div><p className={styles.network}>{network} {d && <span> / {d.chainId}</span>}</p>
           <h1>Vault workspace</h1>
-          <Link className={styles.asideLink} href="/workspace">Compare a rebalance →</Link>
+          <Link className={styles.asideLink} href="/workspace">Run a rebalance →</Link>
         </div>
       </header>}
       {(session || !d || !configuration || !vault) && <div className={styles.connect}>

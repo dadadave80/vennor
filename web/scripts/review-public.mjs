@@ -162,6 +162,10 @@ try {
     await page.goto(app);
     await link(width > 760 ? "Open app" : "Live pair").click();
     await page.waitForURL(app + "/workspace");
+    await heading("Run a rebalance");
+    await page.getByRole("region", { name: "Rebalance order" }).waitFor();
+    assert.equal(await page.getByRole("slider").count(), 0);
+    await link("Compare selling now and waiting").click();
     await heading("Sell now or wait for public swaps?");
     const fill = page.getByRole("slider", { name: "Share filled by public swaps" });
     assert((await fill.boundingBox()).y < page.viewportSize().height, "The comparison starts below the fold");
@@ -181,7 +185,7 @@ try {
     assert.equal(archive.transactions.length, 3);
     await fits();
     await page.getByRole("link", { name: /← Workspace/ }).click();
-    await link("Preview a live swap").click();
+    await link("Open vault tools").click();
     assert.equal(await tab("Trader").getAttribute("aria-selected"), "true");
     const sellAmount = trader.getByRole("textbox", { name: "Amount to sell" });
     assert.equal(await sellAmount.inputValue(), "1");

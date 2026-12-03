@@ -1,0 +1,13 @@
+.page { padding-block: clamp(2rem, 5vw, 5rem); min-height: 68svh; }
+.page h1 { font-size: clamp(2.7rem, 5vw, 5rem); line-height: 1; letter-spacing: -.055em; }
+.intro { max-width: 52ch; margin: 1rem 0 2rem; font-size: 1.15rem; }
+.order { max-width: 44rem; padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.order h2 { font-size: clamp(1.45rem, 2.4vw, 2rem); letter-spacing: -.04em; }
+.order p { margin: .7rem 0 1.1rem; }
+.order button { margin-block: .4rem; }
+.receipt { margin-top: 1.3rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+.receipt dl { margin: .8rem 0; }
+.receipt dt { margin-top: .55rem; color: var(--muted); font-size: .875rem; }
+.receipt dd { margin: .2rem 0; overflow-wrap: anywhere; }
+.links { display: flex; gap: .5rem 1.4rem; flex-wrap: wrap; margin-top: 1.25rem; }
+.links a, .receipt a { color: var(--cobalt); text-decoration: underline; text-underline-offset: .2em; padding-block: .5rem; }
