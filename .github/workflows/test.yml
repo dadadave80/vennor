@@ -19,7 +19,7 @@ jobs:
       agents: ${{ steps.select.outputs.agents }}
       web: ${{ steps.select.outputs.web }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: select
@@ -32,7 +32,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.contracts != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - &foundry
         uses: foundry-rs/foundry-toolchain@v1
         with:
@@ -54,7 +54,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.python != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - *foundry
       - name: Run model and script tests
         run: |
@@ -69,7 +69,7 @@ jobs:
     env:
       WORKSPACE: sdk
     steps: &bun-checks
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
