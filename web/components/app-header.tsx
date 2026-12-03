@@ -11,7 +11,7 @@ export const destinations = [
 ] as const;
 
 const appDestinations = destinations.map(destination => destination.current === "/replay"
-  ? { ...destination, href: "/replay", label: "Rebalance replay", compact: "Replay" }
+  ? { ...destination, href: "/replay" }
   : destination);
 
 /** network: the served deployment's environment name, when the page knows it; otherwise the badge reads it. */

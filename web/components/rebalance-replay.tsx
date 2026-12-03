@@ -34,7 +34,7 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
   const moreExternal = runs.externalReduction.startsWith("-");
   return <>
     <div className={styles.controls}>
-      {replay.flow && <Link className={styles.action} href="/replay/flow" prefetch={false}>Follow a public swap <span aria-hidden="true">→</span></Link>}
+      {replay.flow && <a className={styles.action} href="#how-it-works">Follow a public swap <span aria-hidden="true">↓</span></a>}
       <nav className={styles.choice} aria-label="Vault order directions">
         <span>Vault orders</span>
         <div>

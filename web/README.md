@@ -1,6 +1,6 @@
 # Vennor web app
 
-The home page opens on the Split V sculpture. Choose **Follow one rebalance** to follow a recorded order from the curator to the trader, solver and LP. **Quote review** compares private operator inputs in the browser. **Live pair** (the vault workspace) verifies the configured contracts and, through a connected Ethereum wallet, supports LP, trader, curator and solver operations on the public testnet pair. Without a wallet it still shows the verified pair state, a quote preview and public activity. Each action is offered only when the live pair state allows it. Otherwise the page states why and offers the recorded replay. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
+The home page opens on the Split V sculpture. Choose **Follow one rebalance** to open **How it works**, which combines the ribbon replay with a walkthrough from the curator to the trader, solver and LP. **Quote review** compares private operator inputs in the browser. **Live pair** (the vault workspace) verifies the configured contracts and, through a connected Ethereum wallet, supports LP, trader, curator and solver operations on the public testnet pair. Without a wallet it still shows the verified pair state, a quote preview and public activity. Each action is offered only when the live pair state allows it. Otherwise the page states why and offers the recorded replay. The home page also shows the real-data flow-coverage study from `public/flow-coverage.json`, with its scope and caveats.
 
 ## Routes
 
@@ -8,7 +8,7 @@ The home page opens on the Split V sculpture. Choose **Follow one rebalance** to
 | --- | --- |
 | `/` | Landing page, recorded flow summary and flow-coverage study |
 | `/workspace` | Wallet workspace. `?role=` selects LP, trader, curator, solver or activity. `?pair=cohort` selects the deposit cohort pair when the operator configures one |
-| `/replay`, `/replay/solver`, `/replay/flow`, `/replay/flow/present` | Recorded comparisons, two-solver recording and the four-role flow presentation |
+| `/replay`, `/replay/solver`, `/replay/flow/present` | Combined ribbon comparison and four-role walkthrough, two-solver recording and presentation mode. Legacy `/replay/flow` links redirect to `/replay`. |
 | `/review`, `/pilot` | Private quote review and operator pilot scenarios, computed in the browser |
 | `/api/pair` | Server-verified snapshot of the configured pair, read from one canonical block. `?pair=cohort` selects the cohort pair |
 | `/api/pair-activity` | Public fills and settlements for the pair from the Blockscout API, with an RPC log fallback |
@@ -122,7 +122,7 @@ A run may carry a sixth scenario, `flow-then-settle`. A resting order is filled 
 
 ## Design and verification
 
-The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the recorded four-role flow. “Open app” opens the wallet workspace; on a phone the header shows the compact four-link nav instead, where Live pair opens it. The replay and workspace share the ink masthead and blue-paper palette. UI controls and recorded values use semantic HTML.
+The home page pairs the Split V sculpture with the custom wordmark. “Follow one rebalance” opens the combined ribbon replay and four-role walkthrough. The sculpture stays on the landing page; app diagrams use amounts from the recording. “Open app” opens the wallet workspace; on a phone the header shows the compact four-link nav instead, where Live pair opens it. The replay and workspace share the ink masthead and blue-paper palette. UI controls and recorded values use semantic HTML.
 
 The Split V artwork lives in `public/brand/`. The original design concept and QA ledger are preserved in the [baseline design directory](https://github.com/dadadave80/vennor/tree/478ece34ee1507a0a7e11215a131f2b6dc68a83b/web/design).
 

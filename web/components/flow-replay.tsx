@@ -19,10 +19,13 @@ function LedgerRow({ label, children }: { label: string; children: ReactNode }) 
 
 function StageFigure({ scene, flow }: { scene: number; flow: ReplayFlow }) {
   const { requested, flowBuy, residualBuy, received, sellAsset, buyAsset } = flow;
-  if (scene === 0) return <figure className={styles.plate} aria-label="Vault A’s rebalance order">
-    <img className={styles.sculpture} src="/brand/sculpture.webp" alt="Folded cobalt fins form a V below a suspended vermilion shoulder." width="1536" height="1024" />
-    <div className={styles.plateLabels}><span>Vault A</span><span>Uniswap v4</span></div>
-    <figcaption className={styles.ticket}><span>Rebalance order</span><strong>Sell {requested} {sellAsset}</strong></figcaption>
+  if (scene === 0) return <figure className={styles.plate} data-plate="order" aria-label="Vault A’s rebalance order">
+    <div className={styles.plateLabels}><span>Vault A</span><span>Curator’s terms</span></div>
+    <dl className={styles.order}>
+      <LedgerRow label="Offers">{requested} {sellAsset}</LedgerRow>
+      <LedgerRow label="Must receive">{flow.signedMinimum ? `${flow.signedMinimum} ${buyAsset}` : "A curator-signed minimum"}</LedgerRow>
+    </dl>
+    <figcaption>Public swaps can fill this order. The solver settles what remains.</figcaption>
   </figure>;
   if (scene === 3) return <figure className={styles.plate} data-plate="receipt">
     <div className={styles.plateLabels}><span>Vault A</span><span>Recorded outcome</span></div>
@@ -64,16 +67,20 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
   }, [scene]);
   const router = useRouter();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const panel = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const index = roles.findIndex(role => "#" + role === window.location.hash);
-    if (index >= 0) setSceneState(index);
-  }, []);
+    if (index >= 0) {
+      setSceneState(index);
+      if (!presenting) panel.current?.scrollIntoView();
+    }
+  }, [presenting]);
   useEffect(() => {
     if (!presenting) return;
     function navigate(event: globalThis.KeyboardEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
           (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable=true]"))) return;
-      if (event.key === "Escape") { router.replace("/replay/flow#" + roles[scene]); return; }
+      if (event.key === "Escape") { router.replace("/replay#" + roles[scene]); return; }
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       event.preventDefault();
       setScene(previous => (previous + (event.key === "ArrowRight" ? 1 : roles.length - 1)) % roles.length);
@@ -110,6 +117,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
     },
   ];
   const active = scenes[scene];
+  const Heading = presenting ? "h1" : "h3";
   function moveWithKeys(event: KeyboardEvent<HTMLButtonElement>) {
     const indices: Record<string, number> = { ArrowRight: (scene + 1) % roles.length, ArrowLeft: (scene + roles.length - 1) % roles.length, Home: 0, End: roles.length - 1 };
     const next = indices[event.key];
@@ -119,11 +127,11 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
     tabs.current[next]?.focus();
   }
   return <>
-    <section role="tabpanel" id="flow-panel" aria-labelledby={`flow-role-${scene}`} tabIndex={0}>
+    <section ref={panel} role="tabpanel" id="flow-panel" aria-labelledby={`flow-role-${scene}`} tabIndex={0}>
       <div key={scene} className={styles.stage}>
         <div className={styles.story}>
           <p className={styles.role}>{active.role}</p>
-          <h1>{active.title}</h1>
+          <Heading>{active.title}</Heading>
           <p className={styles.intro}>{active.body}</p>
           <dl className={styles.fact}><LedgerRow label={active.label}>{active.value}</LedgerRow></dl>
           {scene === 2 && <div className={styles.destinations}>
@@ -148,7 +156,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
     <p className="sr-only" role="status">Scene {scene + 1} of {roles.length}. {active.role}.</p>
     {presenting ? <footer className={styles.foot}>
       <p className={styles.keyHint}>← → Change scene <span>·</span> Esc to exit</p>
-      <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow#" + roles[scene]}>Exit presentation</Link>
+      <div className={styles.destinations}><Link prefetch={false} href={"/replay#" + roles[scene]}>Exit presentation</Link>
         <Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer> : <footer className={styles.foot}>
       <details>
@@ -157,7 +165,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
         <p>Run <code>{runId}</code> · Scenario <code>{flow.id}</code>. {minimum && <>The {minimum} minimum comes from the signed test input in <code>test/FlowBenchmark.t.sol</code>. </>}This recording has no public transaction hash.</p>
         <p><a href="/recordings/replay-benchmark" download>Download the benchmark JSON</a></p>
       </details>
-      <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><Link prefetch={false} href="/replay">Compare vault crossing →</Link><Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
+      <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><a href="#replay">Compare vault crossing ↑</a><Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer>}
   </>;
 }

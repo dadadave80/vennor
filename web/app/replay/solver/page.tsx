@@ -37,7 +37,7 @@ export default function ExternalSolverReplay() {
     <AppHeader current="/replay" />
     <main className={styles.page}>
       <header className={styles.mast}>
-        <Link href="/replay/flow#solver" prefetch={false}>← Follow the rebalance</Link>
+        <Link href="/replay#solver" prefetch={false}>← Follow the rebalance</Link>
         <span>Recorded Unichain Sepolia fork · Test assets</span>
       </header>
       <h1>Two solvers priced{" "}<br />the same remainder.</h1>
