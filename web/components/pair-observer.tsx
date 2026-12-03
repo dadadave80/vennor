@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { blockUrl } from "@/lib/chain";
+import { formatAmount, formatDecimal, formatTimestamp } from "@/lib/format";
+import { keeperHold, openOrder } from "@/lib/keeper-order";
 import type { PairSnapshot } from "@/lib/pair-observer";
+import type { PairKey } from "@/lib/workspace-roles";
+import { Address, ExplorerContext } from "./address";
+import { usePair } from "./pair-store";
+import { useVisibleInterval } from "./use-visible-interval";
 import styles from "./pair-observer.module.css";
 
-function status(v: PairSnapshot["vaults"][number]) {
+/** The keeper runs as a GitHub Action every 5 minutes. */
+const keeperCadence = "The keeper runs every 5 minutes, though GitHub sometimes starts a run late. It keeps a rebalance order resting and awards the best valid solver quote, usually 5 to 10 minutes after the first valid quote.";
+
+function status(snapshot: PairSnapshot, index: number) {
+  const v = snapshot.vaults[index]!;
   if (v.phase === "Closed") return "Cohort closed";
   if (v.expired) return "Mandate expired";
   if (v.paused) return "Management paused";
@@ -16,81 +27,162 @@ function status(v: PairSnapshot["vaults"][number]) {
       ? "Subscriptions closed · opening consent received"
       : "Subscriptions closed · awaiting curator consent";
   }
-  return v.flowOpen ? "Rebalance order resting" : "Strategy active";
+  const order = openOrder(snapshot, index);
+  if (order) return order.line;
+  // Only vault A carries the keeper's order.
+  const hold = index === 0 ? keeperHold(snapshot) : null;
+  return hold ? "No rebalance order · " + hold.tag : "Strategy active";
 }
 
-export function PairObserver() {
-  const [reload, setReload] = useState(0);
-  const [snapshot, setSnapshot] = useState<PairSnapshot | null>(null);
-  const [loading, setLoading] = useState(true), [error, setError] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(false);
-    (async () => {
-      const response = await fetch("/api/pair", { signal: controller.signal });
-      if (!response.ok) throw Error("Current chain data unavailable.");
-      const result: PairSnapshot = await response.json();
-      if (!controller.signal.aborted) setSnapshot(result);
-    })().catch(() => {
-      if (!controller.signal.aborted) {
-        setError(true);
-      }
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
-    return () => controller.abort();
-  }, [reload]);
+/** The keeper card's full explanation of vault A's order when it is not simply resting; the only place it appears in full. */
+function keeperOrderLine(snapshot: PairSnapshot) {
+  const order = openOrder(snapshot, 0);
+  if (order) return order.detail;
+  const hold = keeperHold(snapshot);
+  return hold ? "No rebalance order is resting: " + hold.detail + "." : null;
+}
+
+function pairLine(snapshot: PairSnapshot) {
+  if (snapshot.pair !== "cohort") return snapshot.tradingOpen ? "Trading has opened" : "Trading has not opened";
+  const open = snapshot.vaults.filter((v) => v.depositsOpen).map((v) => Number(v.depositClose));
+  return open.length
+    ? `Deposit-only cohort · subscriptions open until ${formatTimestamp(Math.min(...open))}`
+    : "Deposit-only cohort · subscriptions closed";
+}
+
+const keeperActions: Record<string, string> = {
+  openFlow: "opened its hourly rebalance order",
+  closeFlow: "closed a rebalance order",
+  heartbeat: "sent its heartbeat",
+  // The keeper holds the curator key, so a curator's own order comes from the same address.
+  curatorOrder: "the curator posted an order from this address",
+};
+
+function ago(seconds: number) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min ago`;
+}
+
+/** chainNow is the snapshot's block timestamp, the clock the lapse check uses, so a fork running ahead of the wall clock reads right. */
+function Keeper({ keeper, chainNow, Sub, publicNetwork, order }: { keeper: NonNullable<PairSnapshot["keeper"]>; chainNow: number; Sub: "h3" | "h4"; publicNetwork: boolean; order: string | null }) {
+  const wei = BigInt(keeper.ethWei);
+  const low = wei < 5_000_000_000_000_000n;
+  return (
+    <div className={styles.keeper}>
+      <Sub className={styles.sub}>
+        Keeper{" "}
+        {(keeper.healthy !== undefined || publicNetwork) && (
+          <span className={keeper.healthy === false ? styles.badge : styles.ok}>
+            {keeper.healthy === undefined ? "Status unknown" : keeper.healthy ? "Running" : "Offline"}
+          </span>
+        )}
+      </Sub>
+      <p>
+        {keeper.healthy !== false
+          ? keeperCadence
+          : low
+          ? "The keeper is low on gas, so solver requests aren't being awarded until it is funded."
+          : "The keeper has not sent a transaction recently, so solver requests aren't being awarded."}
+      </p>
+      {order && <p role="status">{order}</p>}
+      <p className={styles.meta}>
+        {keeper.lastActionAt
+          ? <>Last seen {formatTimestamp(keeper.lastActionAt)}, {ago(chainNow - keeper.lastActionAt)}{keeper.lastAction ? `: ${keeperActions[keeper.lastAction] ?? "sent a transaction"}` : ""} · </>
+          : keeper.checked
+          ? "No keeper transaction yet · "
+          : publicNetwork
+          ? "Keeper transactions can't be checked right now · "
+          : "No keeper transaction in this local fork's recent blocks yet · "}
+        Balance {formatAmount(wei, 18, 4)} ETH{low ? ", below the 0.005 ETH it needs" : ""}
+      </p>
+      <Address value={keeper.address} label="Keeper" />
+    </div>
+  );
+}
+
+export function PairObserver({ pair = "trading", headingLevel = 2 }: { pair?: PairKey; headingLevel?: 2 | 3 }) {
+  const Title = headingLevel === 3 ? "h3" : "h2", Sub = headingLevel === 3 ? "h4" : "h3";
+  const { snapshot, error, loading, updatedAt, stale, refresh } = usePair(pair);
+  const [manual, setManual] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useVisibleInterval(() => setNow(Date.now()), 1000);
+  const busy = loading && (manual || !snapshot);
+  const retry = () => {
+    setManual(true);
+    refresh().finally(() => setManual(false));
+  };
 
   return (
-    <section className={styles.panel} aria-labelledby="pair-observer-title">
+    <section className={styles.panel} aria-labelledby="pair-observer-title" aria-busy={busy}>
       <div className={styles.header}>
-        <h2 id="pair-observer-title">Onchain pair</h2>
-        <button type="button" onClick={() => setReload((v) => v + 1)} disabled={loading}>
-          {loading ? "Reading chain…" : "Refresh"}
+        <Title id="pair-observer-title" className={styles.title}>Onchain pair</Title>
+        <button type="button" className="outline-button" onClick={retry} disabled={busy}>
+          {busy ? "Reading chain…" : "Refresh"}
         </button>
       </div>
       {error && (
-        <p role="status">
+        <p role="alert" className={styles.error}>
           {snapshot ? "Refresh failed. Showing the last verified block." : "Current chain state could not be verified."}{" "}
-          <Link href="/replay/flow">Watch the recorded rebalance</Link>
+          <button type="button" onClick={retry} disabled={busy}>Retry</button>{" "}
+          <Link href="/replay/flow" prefetch={false}>Watch the recorded rebalance</Link>
         </p>
       )}
       {snapshot
         ? (
-          <>
+          <div className={error || snapshot.stale ? styles.dim : undefined}>
             <p className={styles.network}>
-              {snapshot.environment} ·{" "}
-              {snapshot.tradingOpen ? "Trading has opened" : "Trading has not opened"}
+              {snapshot.environment} · {pairLine(snapshot)}{" "}
+              <span className="test-token-badge">Test tokens · no market price</span>
             </p>
             <div className={styles.vaults}>
               {snapshot.vaults.map((vault, index) => (
                 <article key={vault.address}>
-                  <h3>
-                    Vault {index === 0 ? "A" : "B"} <span>{vault.phase}</span>
-                  </h3>
+                  <Sub className={styles.sub}>
+                    Vault {index === 0 ? "A" : "B"} <span>{vault.depositsOpen ? "Taking deposits" : vault.phase}</span>
+                  </Sub>
                   <p className={styles.assets}>
-                    {vault.assets.map((v, i) => <span key={i}>{v} {snapshot.symbols[i]}</span>)}
+                    {vault.assets.map((v, i) => <span key={i} title={v + " " + snapshot.symbols[i]}>{formatDecimal(v)} {snapshot.symbols[i]}</span>)}
                   </p>
-                  <p>{status(vault)}</p>
+                  <p>{status(snapshot, index)}</p>
                 </article>
               ))}
             </div>
+            {snapshot.keeper && (
+              <ExplorerContext.Provider value={snapshot.publicNetwork}>
+                <Keeper keeper={snapshot.keeper} chainNow={snapshot.timestamp} Sub={Sub} publicNetwork={snapshot.publicNetwork} order={keeperOrderLine(snapshot)} />
+              </ExplorerContext.Provider>
+            )}
             <p className={styles.provenance}>
               Verified at {snapshot.publicNetwork
-                ? (
-                  <a href={`https://unichain-sepolia.blockscout.com/block/${snapshot.blockHash}`}>
-                    block {snapshot.blockNumber}
-                  </a>
-                )
+                ? <a href={blockUrl(snapshot.blockHash)}>block {snapshot.blockNumber}</a>
                 : <>block {snapshot.blockNumber}</>} ·{" "}
               <time dateTime={new Date(snapshot.timestamp * 1000).toISOString()}>
                 {new Date(snapshot.timestamp * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC
               </time>
+              {" · "}
+              {snapshot.stale || stale ? <span className={styles.badge}>Stale</span> : null}{" "}
+              {snapshot.stale
+                ? "The latest read failed; this is the last block the server verified."
+                : updatedAt !== null && <>Updated {ago((now - updatedAt) / 1000)}</>}
             </p>
-          </>
+          </div>
         )
-        : !error && <p role="status">Verifying the deployment and reading both vaults.</p>}
+        : !error && (
+          <>
+            <p role="status" className={styles.network}>Verifying the deployment and reading both vaults.</p>
+            <div className={styles.vaults} aria-hidden="true">
+              {[0, 1].map((i) => (
+                <article key={i} className={styles.skeleton}>
+                  <span />
+                  <span />
+                  <span />
+                </article>
+              ))}
+            </div>
+          </>
+        )}
     </section>
   );
 }

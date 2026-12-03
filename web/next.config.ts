@@ -3,6 +3,14 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  // A replay mode without its crossing segment opens that mode with crossing on.
+  async redirects() {
+    return [
+      { source: "/replay/same", destination: "/replay/same/on", permanent: true },
+      { source: "/replay/opposing", destination: "/replay", permanent: true },
+      { source: "/replay/opposing/on", destination: "/replay", permanent: true },
+    ];
+  },
 };
 
 export default config;

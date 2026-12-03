@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import benchmark from "../public/evidence.json";
 import { parseEvidence } from "../lib/evidence";
-import { buildReplay, replayFlow } from "../lib/replay";
+import { buildReplay, replayFlow, chargeDisplay } from "../lib/replay";
 
 test("the opposing replay preserves both assets, exact vault charges and gas scope", () => {
   const replay = buildReplay(benchmark)!;
@@ -81,4 +81,11 @@ test("a flow scenario replays at its requested size, and a sold amount that alre
   expect(replayFlow({ ...parsed, fills: [{
     ...fill, sold: String(BigInt(fill.sold) + flowSell), residualSell: String(BigInt(fill.residualSell) + flowSell),
   }] })).toBeNull();
+});
+
+test("charges display to the cent, with a sub-cent charge shown as <0.01", () => {
+  expect(chargeDisplay("1.200001")).toBe("1.20");
+  expect(chargeDisplay("0.000001")).toBe("<0.01");
+  expect(chargeDisplay("0")).toBe("0.00");
+  expect(chargeDisplay("1,234.567")).toBe("1,234.57");
 });

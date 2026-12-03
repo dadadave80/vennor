@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { RebalanceReplay } from "@/components/rebalance-replay";
+import { SiteFooter } from "@/components/site-footer";
 import { cardPath, origin, replay, routeFor, viewDescription, viewPath, views, viewTitle } from "../views";
 import styles from "../replay.module.css";
 
@@ -25,8 +26,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const url = origin + viewPath(view);
   const image = { url: origin + cardPath(view, "png"), width: 1200, height: 675, alt: title };
   return {
-    title, description,
-    robots: { index: true, follow: true },
+    title: { absolute: title }, description,
     alternates: { canonical: url },
     openGraph: { title, description, url, siteName: "Vennor", type: "website", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
@@ -50,5 +50,6 @@ export default async function ReplayPage(props: PageProps) {
             <p>This benchmark is missing a comparable pair of recordings.</p>
           </section>}
     </main>
+    <SiteFooter />
   </>;
 }

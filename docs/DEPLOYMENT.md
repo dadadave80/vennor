@@ -2,6 +2,26 @@
 
 The reproducible local environment is an isolated Anvil chain, ID 31337, with Cancun rules and genesis timestamp 1800000000. It runs the pinned canonical PoolManager and newly deployed test tokens. An independent Forge simulation uses the deployed PoolManager and tokens at Unichain Sepolia block 69041742. Neither environment requires a funded wallet. The public demo uses separate test tokens and a fixed-price oracle. [Public receipts and verified source](TESTNET.md)
 
+## Web app deployment
+
+The web app deploys to Vercel with the Next.js root directory set to `web` and files outside that directory enabled. Run `vercel deploy --prod` from the repository root. [Routes and environment variables](../web/README.md#environment-variables)
+
+Set these in the Vercel project. All are optional, and the defaults serve the bundled public pair.
+
+| Variable | Set it to |
+| --- | --- |
+| `VENNOR_READ_RPC_URL` | A dedicated Unichain Sepolia RPC with canonical block-hash reads. Server only. The public RPC rate-limits concurrent `/api/pair` calls |
+| `NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC_URL` | A second key restricted to the site origin, or leave unset. It ships to every visitor, so never reuse the server key |
+| `NEXT_PUBLIC_MAINNET_RPC_URL` | An Ethereum mainnet RPC for ENS lookups, with the same exposure caveat |
+| `NEXT_PUBLIC_SITE_URL` | The canonical origin, when it is not `https://usevennor.vercel.app` |
+| `VENNOR_WEB_DEPLOYMENT` | A manifest path that replaces the bundled pair. Leave unset on the public site |
+| `VENNOR_COHORT_DEPLOYMENT` | The cohort pair manifest path, when the operator runs one |
+| `BLOB_READ_WRITE_TOKEN` | Created by attaching a private Blob store. Enables the shared solver relay |
+
+`VERCEL` and `VERCEL_ENV` are set by the platform. Only `production` is indexed. `VENNOR_SOLVER_DB` and `VENNOR_RECEIPT_SERVICE` are for local and self-hosted runs and have no effect on Vercel.
+
+Vercel uploads only what `.vercelignore` allows. The file is a whitelist: it excludes everything, then re-includes `web`, `sdk/src`, `deployments/1301/flow-workspace.json` and a few recordings. The web app must never import from `agents/src`, which is excluded, and a new manifest or data file the app imports must be re-included there. A file that is missing from the whitelist breaks the Vercel build without any local symptom, so run the production build after editing it.
+
 ## Scaffold entry points
 
 Run `bash script/bootstrap.sh` from the repository root after cloning. It installs the template’s three locked submodules and the nested dependencies used by the Foundry remappings. The template’s [position-manager tests](../test/utils/libraries/EasyPosm.t.sol) use its local PoolManager, router and Permit2 fixtures. Run `forge test --match-contract '^(EasyPosmTest|FactoryTest)$'` to exercise those fixtures and the Vennor factory.

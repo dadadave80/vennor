@@ -17,8 +17,23 @@ On 1 December 2026, the operator deployed the hook-referenced flow pair from mer
 | Clearinghouse | [`0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66`](https://unichain-sepolia.blockscout.com/address/0xdc5B2eE33D278Ce5E6Fe796601ce818702f83c66) |
 | Vault A | [`0x25823B18694194dBf99a8de3783224d5471Fc844`](https://unichain-sepolia.blockscout.com/address/0x25823B18694194dBf99a8de3783224d5471Fc844) |
 | Vault B | [`0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F`](https://unichain-sepolia.blockscout.com/address/0xDc3FDf9E0c10Ca23619D5CFa49F88aF58e8A3A1F) |
+| VDB, currency 0 | [`0x6a93184E31a28F75c051F1B88a85DE369371310D`](https://unichain-sepolia.blockscout.com/address/0x6a93184E31a28F75c051F1B88a85DE369371310D) · [Source](https://repo.sourcify.dev/1301/0x6a93184E31a28F75c051F1B88a85DE369371310D) |
+| VDA, currency 1 | [`0xf6b6468D7989F261B690dc1dfB0023428d45D863`](https://unichain-sepolia.blockscout.com/address/0xf6b6468D7989F261B690dc1dfB0023428d45D863) · [Source](https://repo.sourcify.dev/1301/0xf6b6468D7989F261B690dc1dfB0023428d45D863) |
+
+VDB and VDA are fixed-supply demo tokens with 18 decimals and no market price. The app never shows a fiat value for them.
 
 At block 69,290,744 the hook registry was sealed, both vaults were in Setup, and trading was closed. The payer held all shares in both vaults. The mandate sets the deposit cutoff at 17:08:31 UTC on 1 December 2026. Activation and an opening swap are required for trading. The full lifecycle, including fills, settlement and exits, passed on the pinned upstream fork. [Fork rehearsal from the deployed revision](../deployments/1301/flow-fork-e11e7a5.json)
+
+## Get gas ETH
+
+Every transaction needs Unichain Sepolia ETH, and the app cannot mint it. The workspace shows these links whenever the connected account holds less than 0.0005 ETH. A wallet with no ETH cannot send even a faucet claim, so start here.
+
+- [Unichain faucet list](https://docs.unichain.org/docs/tools/faucets)
+- [Alchemy faucet](https://www.alchemy.com/faucets/unichain-sepolia)
+- [QuickNode faucet](https://faucet.quicknode.com/unichain)
+- [Bridge from Sepolia](https://superbridge.app/unichain-sepolia)
+
+Add the network to a wallet from the workspace, which uses chain ID 1301 and the public RPC `https://sepolia.unichain.org`. Then claim demo tokens with **Get test tokens**, which calls `drip()` on the pair's faucet contract. Each address can claim once per 24 hours. The faucet appears only when the deployed manifest lists a faucet address, so a deployment without one shows no claim button.
 
 ### Flow contract source verification
 
@@ -31,6 +46,24 @@ Sourcify verified all eleven contracts in Vennor’s Unichain Sepolia flow deplo
 
 Uniscan’s source lookup returned no published source for any of the eleven addresses. Blockscout showed partial matches for the hook, clearinghouse and both vaults. Its verification service returned an error for the other seven. [Hook on Uniscan](https://sepolia.uniscan.xyz/address/0x9e929181cBbEc28CACb3718B2196F552Da392Ac8#code) · [Supported compiler versions](https://etherscan.io/solcversions) · [Per-contract results](../deployments/1301/flow-pair.json)
 
+## Operator runbook
+
+The public pair is in Setup, trading is closed and its deposit window has closed. Only the payer key can mint the demo tokens. A stranger cannot complete the LP, trader or solver flows until the operator brings a pair to life. The app reads every capability from `/api/pair` and the manifest, so each action appears once the chain allows it and shows the reason until then. Choose one path.
+
+1. **Redeploy (recommended).** Deploy a new pair with `script/DeployUnichainDemo.s.sol`. Use a dedicated curator key, separate from the payer, for both vaults. Seed 10,000 VDB and 10,000 VDA per vault, open the trading pair with a 365-day expiry, create a second cohort pair with a long deposit window, and deploy a `DemoFaucet` funded with both tokens. Write the trading and cohort manifests with their `faucet` and `keeper` fields. Add the cohort manifest to `.vercelignore`, set `VENNOR_COHORT_DEPLOYMENT` if it is not bundled, update `deployments/1301`, then replace the addresses in this file. Activate both vaults after their opening consents with `script/DemoLifecycle.s.sol` and make one opening swap.
+2. **Operate in place.** Use `script/DemoLifecycle.s.sol` on the current pair to activate it and make an opening swap, then deploy and fund a `DemoFaucet`. The current mandate expires on 31 December 2026 and its deposit window cannot reopen, so the LP flow stays closed.
+3. **Nothing on chain.** The app shows the pair as it is. Every action that needs a live pair says why it is unavailable and links to the recorded replay.
+
+The faucet pays a fixed amount of each token per address every 24 hours. It can also forward a small amount of ETH to a caller with a low balance. Keep that forward at zero unless you fund it. The ETH links above are what unblock a visitor with an empty wallet.
+
+### Solver relay limits
+
+The relay limits each client in code. Add a Vercel Firewall rule for a cap that holds across instances. In the project's Firewall settings create a rate-limit rule that matches the path `/api/solver-rfqs` (including sub-paths), keys on IP address, allows a modest per-minute budget (for example 60 requests) and answers 429 above it. Check the project's plan for the rate-limit feature before relying on it.
+
+### Verify before promoting
+
+Run the web checks with `cd web && bun run typecheck && bun test`. Then, on a Vercel preview with the production environment, use a fresh key that holds only gas ETH to claim from the faucet, approve Permit2 and swap until the receipt contains an `OrderFilled` log. Record each transaction link in this file as public proof. A solver quote and award, or a cohort deposit and withdrawal, count only if the live pair allows them.
+
 ## RPC behaviour measured for the flow capture
 
 Read-only probes of `https://sepolia.unichain.org`, measured on 30 November 2026 at block 69,227,060:
@@ -41,6 +74,8 @@ Read-only probes of `https://sepolia.unichain.org`, measured on 30 November 2026
 - Block time 1 s; block gas limit 60,000,000. A call with block overrides was accepted, but whether the override took effect was not tested.
 
 ## Source verification for the earlier deployment
+
+This table covers the first, superseded deployment of 29 November 2026. It is kept as a record of that build. The flow pair above is the one the app uses, until the operator runbook below replaces it.
 
 Sourcify reports `match` for every instance with compiler `0.8.39+commit.a849fe3d.solar.0.3.1`. The compiler settings use `bytecode_hash = "none"`. Independent checks also reproduced the creation code and compared deployed runtime bytes after accounting for immutable constructor values. Etherscan V2 rejected the Solar compiler version. Blockscout publishes source and ABI for seven instances and labels each a partial match via Sourcify. The factory, hook and both vaults still show unverified on Blockscout. Sourcify provides source for all eleven.
 

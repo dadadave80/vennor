@@ -13,7 +13,14 @@ import {
 } from "viem";
 import { validateDeploymentManifest, vennorHookAbi, type VerifiedDeployment } from "@vennor/sdk";
 import manifest from "../../deployments/1301/flow-workspace.json";
-import { approvalStep, swapCalldata, swapMinimum, tradeOutcome } from "../lib/trader";
+import {
+  approvalStep,
+  parseSwapAmount,
+  poolLiquiditySlot,
+  swapCalldata,
+  swapMinimum,
+  tradeOutcome,
+} from "../lib/trader";
 
 const validated = validateDeploymentManifest(manifest);
 if (!validated.ok) throw Error("Invalid fixture");
@@ -102,4 +109,25 @@ test("receipt attributes vault sales only at the verified hook and shows only tr
   expect(tradeOutcome({ ...receipt, logs: [] } as TransactionReceipt, d, account, true).fills).toHaveLength(
     0,
   );
+});
+test("typed amounts give a reason for each way they can be wrong", () => {
+  expect(parseSwapAmount(" 1.5 ", 18)).toEqual({ atoms: 1_500_000_000_000_000_000n });
+  expect(parseSwapAmount("abc", 18)).toEqual({ problem: "Enter a positive decimal amount." });
+  expect(parseSwapAmount("1.", 18)).toEqual({ problem: "Enter a positive decimal amount." });
+  expect(parseSwapAmount("0", 18)).toEqual({ problem: "Enter an amount greater than zero." });
+  expect(parseSwapAmount("0.000", 18)).toEqual({ problem: "Enter an amount greater than zero." });
+  expect(parseSwapAmount("1." + "1".repeat(20), 18)).toEqual({ problem: "Use at most 18 decimal places." });
+  expect(parseSwapAmount("1.5", 0)).toEqual({ problem: "This token has no decimal places." });
+});
+test("liquidity is read from the PoolManager slot of the verified pool", () => {
+  expect(poolLiquiditySlot(d)).toBe("0x7d6febfd0aa67e6402d69aa53878dfb3adf03bf74e002e218ca136c47aa7187e");
+  expect(poolLiquiditySlot({ ...d, fee: d.fee + 1 })).not.toBe(poolLiquiditySlot(d));
+});
+
+test("price impact compares the quote's rate with a thousandth-size reference quote", async () => {
+  const { priceImpactBps, swapRate } = await import("../lib/trader");
+  expect(priceImpactBps({ amountIn: 1000n, output: 940n, reference: { amountIn: 1n, output: 1n } })).toBe(600n);
+  expect(priceImpactBps({ amountIn: 1000n, output: 1000n, reference: { amountIn: 1n, output: 1n } })).toBe(0n);
+  expect(priceImpactBps({ amountIn: 1000n, output: 1000n })).toBeUndefined();
+  expect(swapRate(2n * 10n ** 18n, 10n ** 18n, 18)).toBe(5n * 10n ** 17n);
 });

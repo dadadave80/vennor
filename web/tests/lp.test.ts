@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { amountAtoms, assertFreshExit, subscriptionBasket } from "../lib/lp";
+import { amountAtoms, assertFreshExit, floorAmount, maxSubscription, previewSubscription, subscriptionBasket } from "../lib/lp";
 
 test("proportional basket rounds both payments upward and never exceeds the entered token amount", () => {
   expect(subscriptionBasket(6n, [10n, 17n], 4n)).toEqual({ max0: 5n, max1: 9n, minShares: 2n });
@@ -10,6 +10,40 @@ test("input preserves token decimals without rounding away precision", () => {
   expect(() => amountAtoms("1.0000001", 6)).toThrow();
   expect(() => amountAtoms("1e5", 18)).toThrow();
   expect(() => amountAtoms("-2", 18)).toThrow();
+});
+test("max subscription is the largest token0 amount, up to the token0 balance, whose basket fits both balances", () => {
+  const assets = [1000n, 2500n] as const, supply = 400n;
+  const fits = (a: bigint, b: readonly [bigint, bigint]) => {
+    const { max0, max1 } = subscriptionBasket(a, assets, supply);
+    return max0 <= b[0] && max1 <= b[1];
+  };
+  for (const balances of [[10_000n, 10_000n], [10_000n, 100n], [37n, 10_000n], [3n, 10_000n], [0n, 10_000n], [10_000n, 0n]] as const) {
+    const max = maxSubscription(balances, assets, supply);
+    if (max === 0n) {
+      expect(fits((assets[0] + supply - 1n) / supply, balances)).toBe(false);
+      continue;
+    }
+    expect(fits(max, balances)).toBe(true);
+    expect(max <= balances[0] || !fits(balances[0], balances)).toBe(true);
+    expect(max === balances[0] || !fits(max + 1n, balances)).toBe(true);
+  }
+  expect(maxSubscription([10_000n, 100n], assets, supply)).toBeLessThan(maxSubscription([10_000n, 10_000n], assets, supply));
+  expect(maxSubscription([1n, 1n], assets, supply)).toBe(0n);
+  expect(maxSubscription([10n, 10n], assets, 0n)).toBe(0n);
+});
+test("Max rounds down to six decimals and never above the balance", () => {
+  expect(floorAmount(5_000_000_000_000_009_999n, 18)).toBe(5_000_000_000_000_000_000n);
+  expect(floorAmount(123n, 18)).toBe(123n);
+  expect(floorAmount(1_234_567n, 6)).toBe(1_234_567n);
+});
+test("disconnected preview prices a basket from the pair snapshot strings", () => {
+  const basket = previewSubscription("2", ["10", "17"], "4");
+  expect(basket.minShares).toBe(amountAtoms("0.8", 18));
+  expect(basket.max0).toBe(amountAtoms("2", 18));
+  expect(basket.max1).toBe(amountAtoms("3.4", 18));
+  expect(basket.shareBps).toBe(1666);
+  expect(() => previewSubscription("2", ["10", "17"], "0")).toThrow("Cohort getting ready.");
+  expect(() => previewSubscription("abc", ["10", "17"], "4")).toThrow();
 });
 test("withdrawal keeps both independently reviewed minimum outputs", () => {
   expect(() => assertFreshExit([5n, 9n], [6n, 8n])).toThrow();

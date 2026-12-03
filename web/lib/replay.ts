@@ -57,6 +57,15 @@ export interface Replay {
   flow?: ReplayFlow;
 }
 
+/** A charge for display: two decimals, "<0.01" for a non-zero charge below a cent. The exact value stays in the data. */
+export function chargeDisplay(exact: string) {
+  const [whole = "0", fraction = ""] = exact.replace(/,/g, "").split(".");
+  const cents = BigInt(whole + (fraction + "00").slice(0, 2)) + (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n);
+  if (cents === 0n) return /[1-9]/.test(fraction) ? "<0.01" : "0.00";
+  const s = cents.toString().padStart(3, "0");
+  return s.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + s.slice(-2);
+}
+
 function chartShare(part: bigint, total: bigint): number {
   return total === 0n ? 0 : Number((part * 1_000_000n + total / 2n) / total) / 1_000_000;
 }

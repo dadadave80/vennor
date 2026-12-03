@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Replay, ReplayRoute } from "@/lib/replay";
+import { chargeDisplay, type Replay, type ReplayRoute } from "@/lib/replay";
 import { cardPath, viewPath, views, type ReplayView } from "@/app/replay/views";
 import { ribbonInks, ribbonPaths } from "@/app/replay/ribbons";
 import styles from "@/app/replay/replay.module.css";
@@ -9,7 +9,7 @@ function modeUrl(same: boolean, enabled: boolean) {
 }
 
 function Choice({ href, active, children }: { href: string; active: boolean; children: string }) {
-  return <Link href={href} scroll={false} prefetch aria-current={active ? "true" : undefined}>{children}</Link>;
+  return <Link href={href} scroll={false} prefetch={false} aria-current={active ? "true" : undefined}>{children}</Link>;
 }
 
 function Ribbons({ route }: { route: ReplayRoute }) {
@@ -34,7 +34,7 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
   const moreExternal = runs.externalReduction.startsWith("-");
   return <>
     <div className={styles.controls}>
-      {replay.flow && <Link className={styles.action} href="/replay/flow">Follow a public swap <span aria-hidden="true">→</span></Link>}
+      {replay.flow && <Link className={styles.action} href="/replay/flow" prefetch={false}>Follow a public swap <span aria-hidden="true">→</span></Link>}
       <nav className={styles.choice} aria-label="Vault order directions">
         <span>Vault orders</span>
         <div>
@@ -86,7 +86,7 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
         <p>{noReduction
           ? `The solver handles ${runs.enabled.externalWeth} WETH equivalent in both recordings. Compare each vault’s charged cost and the gas used in each call.`
           : `Enabling crossing routes ${runs.externalReduction.replace(/^-/, "")} ${moreExternal ? "more" : "less"} inventory through the solver. Compare what each vault paid and the gas used in each call.`}</p>
-        <Link href="/review" className={styles.action}>Review your own quotes <span aria-hidden="true">→</span></Link>
+        <Link prefetch={false} href="/review" className={styles.action}>Review your own quotes <span aria-hidden="true">→</span></Link>
       </div>
       <div className={styles.ledger}>
         <table>
@@ -97,8 +97,8 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
           </tr></thead>
           <tbody>
             {route.vaults.map((v, i) => <tr key={v.name}>
-              <th scope="row">{v.name} charge <small>fixture USDC</small></th>
-              <td>{runs.enabled.vaults[i].chargedUsdc}</td><td>{runs.disabled.vaults[i].chargedUsdc}</td>
+              <th scope="row">{v.name} charge <small>test USDC</small></th>
+              {[runs.enabled, runs.disabled].map((r, k) => <td key={k} title={r.vaults[i].chargedUsdc + " test USDC"}>{chargeDisplay(r.vaults[i].chargedUsdc)}</td>)}
             </tr>)}
             <tr><th scope="row">External inventory <small>WETH equivalent</small></th>
               <td>{runs.enabled.externalWeth}</td><td>{runs.disabled.externalWeth}</td></tr>
@@ -106,6 +106,7 @@ export function RebalanceReplay({ replay, view }: { replay: Replay; view: Replay
               <td>{runs.enabled.callGas}</td><td>{runs.disabled.callGas}</td></tr>
           </tbody>
         </table>
+        <p>Charges are rounded to the cent; the benchmark download keeps the exact amounts.</p>
         <p>Enabling crossing changes call gas by <strong>{runs.gasDelta}</strong> units.</p>
       </div>
     </section>

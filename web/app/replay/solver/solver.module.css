@@ -16,17 +16,20 @@
 .note { color:#3d4a64; }
 .ticket { padding:clamp(18px,3vw,36px); color:#f7f5e9; background:#1e3264; border-radius:3px; }
 .stub { border-bottom:1px solid #8d9ab8; padding-bottom:.75rem; margin-bottom:1.5rem; }
-.ticket h2 { font-size:1.15rem; letter-spacing:0; }
+.ticket h2 { color:inherit; font-size:1.15rem; letter-spacing:0; }
 .ticket .total { font-size:clamp(3.1rem,7vw,6.25rem); line-height:1; letter-spacing:-.075em; margin:.5rem 0 1.5rem; }
 .total small { font-size:.36em; letter-spacing:-.04em; }
 .ticket dl div { border-top:1px solid #607297; padding:.6rem 0; }
-.ticket dd { margin:0; text-align:right; font-weight:600; }
+.ticket dd { margin:0; text-align:right; font-weight:600; white-space:nowrap; }
 .ticket details { border-top:1px dashed #8d9ab8; margin-top:1rem; padding-top:1rem; }
 .ticket summary { cursor:pointer; }
+.ticket .forkNote { font-weight:600; }
 .ticket code { display:block; overflow-wrap:anywhere; font-size:.84rem; }
 .ticket a { color:inherit; text-decoration:underline; }
 .page footer { justify-content:flex-start; flex-wrap:wrap; margin-top:2rem; }
-.page .action { background:#1e3264; color:white; padding:.8rem 1.15rem; border-radius:4px; }
+.page footer a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:.2em; }
+.page .action { background:#1e3264; color:white; padding:.8rem 1.25rem; border-radius:999px; text-decoration:none; }
+@media(max-width:600px) { .page h1 br { display:none; } .page h1 { text-wrap:balance; } }
 @media(max-width:760px) { .spread { grid-template-columns:minmax(0,1fr); } .mast { align-items:flex-start; } }
 @media(max-width:370px) { .bids li { align-items:flex-start; flex-direction:column; gap:.15rem; } }
 

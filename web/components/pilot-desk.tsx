@@ -3,18 +3,20 @@ import { AppHeader } from "./app-header";
 
 import { useState } from "react";
 import { formatUnits, parseUnits } from "viem";
+import { fullAmount } from "@/lib/format";
 import { assessDepth, compareCashExit, compareOrder, fairBid, readDepthSeries, type DepthSeries, type PilotOrder } from "@/lib/pilot";
 import receipt from "../../evidence/buyback-rehearsal.json";
 import sample from "../public/pilot-depth-example.json";
 
 const usdc = (units: number) => BigInt(units) * 1_000_000n;
-const amount = (atoms: bigint) => formatUnits(atoms, 6);
+/** Display only: grouped, with a true minus sign. Inputs keep the plain decimal from formatUnits. */
+const amount = (atoms: bigint) => fullAmount(atoms, 6).replace(/^-/, "−");
 const order: PilotOrder = {
   sellerFallback: BigInt(receipt.sellerFallback.netQuote), buyerFallback: BigInt(receipt.buyerOutsideCost),
   sellerFloor: BigInt(receipt.signedMinimumGrossQuote), buyerCap: BigInt(receipt.buyerBudget),
   sellerCost: 0n, buyerCost: BigInt(receipt.initial.networkCost), expires: Number(receipt.expiresAt) - Number(receipt.quotedAt),
 };
-const openingBid = amount(BigInt(receipt.initial.proceeds));
+const openingBid = formatUnits(BigInt(receipt.initial.proceeds), 6);
 const cashOffers = [
   { desk: "KeyPebble Capital", proceeds: usdc(1002), fee: usdc(2), expires: 15 },
   { desk: "Summermute OTC", proceeds: usdc(1005), fee: usdc(3), expires: 8 },
@@ -54,6 +56,8 @@ function Buyback() {
     : closed.outcome === "standalone" ? "Vault fallback selected" : "Closed without a fill")
     : !result ? "Enter a price in USDC" : result.status === "expired" ? "Quote expired"
     : result.status === "eligible" ? "Both sides improve" : "Decline these terms";
+  const tone = closed ? (closed.outcome === "filled" ? undefined : "neutral")
+    : !result ? "neutral" : result.status === "eligible" ? undefined : "warn";
   return <>
     <h2>Buy 1 WETH from a rebalance</h2>
     <p>Arrakish Treasury sells inventory to reset its vault position. A mock buyback desk wants the full 1 WETH.
@@ -61,31 +65,31 @@ function Buyback() {
     <div className="pilot-order"><strong>Buyback {round} of 3</strong><span>{amount(remaining)} USDC left in the desk’s simulated budget</span></div>
     <label>Bid for the full 1 WETH (USDC)<input inputMode="decimal" value={price} disabled={!!closed}
       onChange={e=>setPrice(e.target.value)} /></label>
-    {result && <table><caption>Quote comparison in USDC</caption>
+    {result && <div className="table-scroll"><table><caption>Quote comparison in USDC</caption>
       <thead><tr><th>Participant</th><th>Outside route</th><th>Proposed net</th><th>Improvement</th></tr></thead>
       <tbody><tr><th>Vault receives</th><td>{amount(order.sellerFallback)}</td><td>{amount(result.proceeds)}</td><td>{amount(result.sellerGain)}</td></tr>
-      <tr><th>Buyer pays</th><td>{amount(order.buyerFallback)}</td><td>{amount(result.spend)}</td><td>{amount(result.buyerGain)}</td></tr></tbody></table>}
+      <tr><th>Buyer pays</th><td>{amount(order.buyerFallback)}</td><td>{amount(result.spend)}</td><td>{amount(result.buyerGain)}</td></tr></tbody></table></div>}
     <p className="pilot-note">The buyer budgets {amount(order.buyerCost)} USDC for gas. The vault pays zero explicit fee and requires at least {amount(order.sellerFloor)} USDC.
       The buyer’s all-in limit for this order is {amount(limits.buyerCap)} USDC. The quotes expire at +{order.expires}s.</p>
     {!closed && <Clock time={time} advance={()=>setTime(time+5)} />}
-    <div className="pilot-result" role="status"><strong>{status}</strong>
+    <div className="pilot-result" role="status" data-tone={tone}><strong>{status}</strong>
       {!closed && result?.status === "revise" && <span>{revised === null
         ? "The remaining limits leave no price that improves both sides." : "Request a revised bid before the quotes expire."}</span>}</div>
     {!closed ? <div className="pilot-actions">
       <button disabled={revised === null || time >= order.expires || result?.status === "eligible"}
-        onClick={()=>revised !== null && setPrice(amount(revised))}>Request fairer mock bid</button>
+        onClick={()=>revised !== null && setPrice(formatUnits(revised, 6))}>Request fairer mock bid</button>
       <button disabled={result?.status !== "eligible"} onClick={()=>close("filled")}>Record simulated fill</button>
       <button disabled={time >= order.expires} onClick={()=>close("standalone")}>Use vault fallback</button>
       <button onClick={()=>close("declined")}>Close without filling</button>
     </div> : round < 3 && <button onClick={next}>Open next buyback</button>}
     {ledger.length > 0 && <ol aria-label="Buyback history">{ledger.map(entry =>
       <li key={entry.round}>Order {entry.round} · {entry.outcome} · {amount(entry.spend)} USDC budget used</li>)}</ol>}
-    <details className="pilot-receipt"><summary>Inspect the mined Anvil buyback</summary>
+    <details><summary>Inspect the recorded buyback on a local test chain</summary>
       <p>The local buyer received {formatUnits(BigInt(receipt.settlement.receivedBase), receipt.baseDecimals)} test WETH for {amount(BigInt(receipt.settlement.paidQuote))} test USDC.
         The vault received {amount(BigInt(receipt.settlement.realized.sellerGain))} USDC more than its funded fallback.
         In the same transaction it installed its signed range from tick {receipt.settlement.lower} to {receipt.settlement.upper}.
         The transaction used {Number(receipt.settlement.gasUsed).toLocaleString("en-US")} gas.</p>
-      <p>At the fixture’s gas conversion rate, the buyer spent {amount(BigInt(receipt.settlement.realized.buyerSpend))} USDC all-in,
+      <p>At the test run’s gas conversion rate, the buyer spent {amount(BigInt(receipt.settlement.realized.buyerSpend))} USDC all-in,
         or {amount(BigInt(receipt.settlement.realized.buyerGain))} less than the synthetic outside price. Setup and approvals are excluded.</p>
       <a href="/recordings/buyback" download>Download reconciled receipt (JSON)</a>
     </details>
@@ -131,12 +135,12 @@ function Depth() {
       <input type="range" min={0} max={50} value={limit} onChange={e=>setLimit(Number(e.target.value))} /></label>
     <div className="pilot-result" role="status"><strong>{covered ? (100 * depth.pass / covered).toFixed(1) + "% of observed time within target" : "No two-sided observations"}</strong>
       <span>{depth.pass} seconds within target · {depth.fail} outside · {depth.unknown} unobserved</span></div>
-    <table><caption>Pool-only observations</caption><thead><tr><th>Seconds</th><th>Buy impact</th><th>Sell impact</th><th>Target</th></tr></thead>
-      <tbody>{series.intervals.map(o=><tr key={o.start}><th>{o.start}–{o.end}</th><td>{o.buyBps} bps</td><td>{o.sellBps} bps</td><td>{Math.max(o.buyBps,o.sellBps)<=limit ? "Met" : "Missed"}</td></tr>)}</tbody></table>
+    <div className="table-scroll"><table><caption>Pool-only observations</caption><thead><tr><th>Seconds</th><th>Buy impact</th><th>Sell impact</th><th>Target</th></tr></thead>
+      <tbody>{series.intervals.map(o=><tr key={o.start}><th>{o.start}–{o.end}</th><td>{o.buyBps} bps</td><td>{o.sellBps} bps</td><td>{Math.max(o.buyBps,o.sellBps)<=limit ? "Met" : "Missed"}</td></tr>)}</tbody></table></div>
     <p className="pilot-note">Coverage is {covered} of {series.windowSeconds} seconds. Routed liquidity, LP returns and maintenance cost require separate observations.</p>
     <p>Vault management charges for this window: {series.managementCharges
       ? <>{amount(BigInt(series.managementCharges.usdcAtoms))} USDC · Source: {series.managementCharges.source}</>
-      : "unknown"}. The total measures charges across the window. Attributing them to a particular depth outcome requires additional evidence.</p>
+      : "unknown"}. The total measures charges across the window. Attributing them to a particular depth outcome requires further data.</p>
   </>;
 }
 
@@ -150,9 +154,9 @@ function CashExit() {
     <p>The sample redemption pays 0.5 WETH and 1,000 USDC. Selling that WETH immediately elsewhere yields a modeled 998 USDC after costs. Both desk offers cover the same 0.5 WETH.</p>
     <label>Minimum total cash (USDC)<input inputMode="decimal" value={minimum} onChange={e=>setMinimum(e.target.value)} /></label>
     <Clock time={time} advance={()=>setTime(time+5)} />
-    <table><caption>Cash alternatives for this redemption</caption><thead><tr><th>Route</th><th>LP cost</th><th>Total net</th><th>Availability</th></tr></thead>
-      <tbody>{cashOffers.map(o=><tr key={o.desk}><th>{o.desk}</th><td>{amount(o.fee)}</td><td>{amount(usdc(1000)+o.proceeds-o.fee)}</td><td>{time<o.expires ? 'Until +'+o.expires+'s' : 'Expired'}</td></tr>)}</tbody></table>
-    <div className="pilot-result" role="status"><strong>{floor === null ? "Enter a valid minimum" : best ? best.desk+' offers '+amount(best.cash)+' USDC net' : "Keep the in-kind exit available"}</strong>
+    <div className="table-scroll"><table><caption>Cash alternatives for this redemption</caption><thead><tr><th>Route</th><th>LP cost</th><th>Total net</th><th>Availability</th></tr></thead>
+      <tbody>{cashOffers.map(o=><tr key={o.desk}><th>{o.desk}</th><td>{amount(o.fee)}</td><td>{amount(usdc(1000)+o.proceeds-o.fee)}</td><td>{time<o.expires ? 'Until +'+o.expires+'s' : 'Expired'}</td></tr>)}</tbody></table></div>
+    <div className="pilot-result" role="status" data-tone={best ? undefined : "neutral"}><strong>{floor === null ? "Enter a valid minimum" : best ? best.desk+' offers '+amount(best.cash)+' USDC net' : "Keep the in-kind exit available"}</strong>
       <span>{best ? amount(best.gain)+' USDC above immediate conversion.' : 'The independent conversion benchmark is 1,998 USDC.'}</span></div>
     <p className="pilot-note">This cash comparison is a preview. The connected vault pays in kind. <a href="/workspace">Open vault workspace</a></p>
   </>;
@@ -162,10 +166,10 @@ const views = ["Rebalance & buyback","Depth target","LP cash exit"] as const;
 export function PilotDesk() {
   const [view,setView] = useState<typeof views[number]>(views[0]);
   return <>
-    <a className="skip-link" href="#main">Skip to pilot</a>
+    <a className="skip-link" href="#main">Skip to simulations</a>
     <AppHeader current="/pilot" />
-    <main id="main" className="main-shell pilot"><section className="intro"><h1>Operator pilot</h1><p>Compare execution terms with fictional participants and a manual scenario clock.</p></section>
-      <nav className="pilot-nav" aria-label="Pilot scenarios">{views.map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</nav>
+    <main id="main" className="main-shell pilot"><section className="intro"><h1 className="display-heading">Simulations</h1><p>Check Vennor’s execution terms on synthetic orders before trusting them with real ones. Every participant, price and clock here is fictional.</p></section>
+      <nav className="pilot-nav" aria-label="Simulation scenarios">{views.map(v=><button key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</nav>
       <section className="panel" hidden={view!==views[0]}><Buyback /></section>
       <section className="panel" hidden={view!==views[1]}><Depth /></section>
       <section className="panel" hidden={view!==views[2]}><CashExit /></section>

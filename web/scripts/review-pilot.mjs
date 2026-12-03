@@ -32,7 +32,7 @@ try {
     await click("Use vault fallback");
     await checkStatus("Vault fallback selected");
     assert.equal(await page.getByRole("list", { name: "Buyback history" }).getByRole("listitem").count(), 3);
-    await page.getByText("Inspect the mined Anvil buyback").click();
+    await page.getByText("Inspect the recorded buyback on a local test chain").click();
     const response = await page.request.get(app + "/recordings/buyback");
     assert.deepEqual(await response.json(), receipt);
     await fits();
@@ -55,13 +55,13 @@ try {
     await fits();
 
     await click("LP cash exit");
-    await checkStatus("Summermute OTC offers 2002 USDC net");
+    await checkStatus("Summermute OTC offers 2,002 USDC net");
     await page.getByLabel("Minimum total cash").fill("2010");
     await checkStatus("Keep the in-kind exit available");
     await page.getByLabel("Minimum total cash").fill("1995");
     await click("Advance 5 seconds");
     await click("Advance 5 seconds");
-    await checkStatus("KeyPebble Capital offers 2000 USDC net");
+    await checkStatus("KeyPebble Capital offers 2,000 USDC net");
     await click("Advance 5 seconds");
     await checkStatus("Keep the in-kind exit available");
     await fits();

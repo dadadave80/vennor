@@ -1,12 +1,14 @@
-// Run against a disposable, seeded Anvil and a production build. The injected wallet is test-only.
+// Run against the disposable fork that script/rehearse_workspace_fork.py --keep-alive leaves running, and a production
+// build started with that fork's VENNOR_READ_RPC_URL, VENNOR_WEB_DEPLOYMENT and VENNOR_COHORT_DEPLOYMENT.
+// A fresh, unfunded Anvil account plays a first-time visitor through an injected test-only EIP-6963 wallet.
 import assert from "node:assert/strict";
-import { encodeFunctionData, parseAbi, toFunctionSelector } from "viem";
 const [app, rpc, file, output] = process.argv.slice(2);
 if (![app, rpc].every((u) => /^http:\/\/127\.0\.0\.1:\d+$/.test(u)) || !output) {
-  throw Error("Provide loopback app and RPC URLs, manifest and output path.");
+  throw Error("Provide loopback app and RPC URLs, the fork manifest and an output path.");
 }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const manifest = await Bun.file(file).json();
+assert.equal(manifest.environment, "Disposable Anvil · Unichain Sepolia fork");
 async function call(method, params = []) {
   const r = await fetch(rpc, {
     method: "POST",
@@ -14,62 +16,49 @@ async function call(method, params = []) {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
   const result = await r.json();
-  if (result.error) throw Error(result.error.message);
+  if (result.error) throw Object.assign(Error(result.error.message), { code: result.error.code, data: result.error.data });
   return result.result;
 }
 assert.match(await call("web3_clientVersion"), /anvil/i);
-assert.equal(BigInt(await call("eth_chainId")), 31337n);
-const accounts = await call("eth_accounts");
+assert.equal(BigInt(await call("eth_chainId")), 1301n);
+const pair = await (await fetch(app + "/api/pair")).json();
+assert(pair.publicNetwork === false && pair.tradingOpen && pair.hook.toLowerCase() === manifest.hook.toLowerCase(),
+  "The app must serve this fork's trading pair with trading open.");
+// The rehearsal funds the first four accounts; the visitor starts with gas ETH only.
+const visitor = (await call("eth_accounts"))[6];
 const snapshot = await call("evm_snapshot");
-const browser = await chromium.launch({
-  headless: true,
-  executablePath: process.env.CHROMIUM_PATH || undefined,
-});
-const allWrites = [], checks = [], errors = [];
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
+const checks = [], errors = [], allWrites = [];
 let currentPage;
-async function mint(currency, receiver, amount) {
-  const data = encodeFunctionData({
-    abi: parseAbi(["function mint(address,uint256)"]),
-    functionName: "mint",
-    args: [receiver, amount],
-  });
-  await call("eth_sendTransaction", [{ from: accounts[0], to: currency, data }]);
-}
 try {
-  await mint(manifest.currencies[0], accounts[0], 2n * 10n ** 18n);
-  await mint(manifest.currencies[1], accounts[0], 4000n * 10n ** 6n);
-  await mint(manifest.currencies[1], accounts[5], 4000n * 10n ** 6n);
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 390, 320]) {
     const writes = [];
+    const beforeViewport = await call("evm_snapshot");
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 1000 } });
     currentPage = page;
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(30000);
     page.on("pageerror", (e) => errors.push(e.message));
+    const fits = async () => assert(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      page.url() + " overflows at " + width,
+    );
     await page.exposeFunction("__localRpc", async (method, params) => {
-      if (!/^(eth_|net_version$|web3_clientVersion$)/.test(method)) throw Error("Unexpected wallet method");
+      if (!/^(eth_|net_version$|web3_clientVersion$|personal_sign$)/.test(method)) throw Error("Unexpected wallet method " + method);
       const result = await call(method, params);
-      if (method === "eth_sendTransaction") {
-        writes.push({
-          width, from: params[0].from,
-          to: params[0].to,
-          selector: params[0].data.slice(0, 10),
-          hash: result,
-        });
-      }
       if (method === "eth_signTypedData_v4") writes.push({ width, from: params[0], method });
+      if (method === "eth_sendTransaction") {
+        writes.push({ width, from: params[0].from, to: params[0].to, selector: params[0].data?.slice(0, 10), hash: result });
+      }
       return result;
     });
-    await page.addInitScript(({ accounts }) => {
+    await page.addInitScript(({ account: initial }) => {
+      let account = initial;
       const listeners = new Map();
-      const emit = (name, data) => {
-        for (const listener of listeners.get(name) || []) listener(data);
-      };
-      let account = accounts[0], chain = "0x1", decline = true;
-      window.testAccount = (a) => {
-        account = a;
-        emit("accountsChanged", [a]);
-      };
-      window.ethereum = {
+      const emit = (name, data) => (listeners.get(name) || []).forEach((listener) => listener(data));
+      let chain = "0x1", decline = true;
+      window.testChain = (c) => { chain = c; emit("chainChanged", c); };
+      window.testAccount = (a) => { account = a; emit("accountsChanged", [a]); };
+      const provider = {
         on: (s, f) => listeners.set(s, [...(listeners.get(s) || []), f]),
         removeListener: (s, f) => listeners.set(s, (listeners.get(s) || []).filter((x) => x !== f)),
         request: async ({ method, params = [] }) => {
@@ -77,197 +66,128 @@ try {
             decline = false;
             throw Object.assign(Error("User rejected request"), { code: 4001 });
           }
-          if (["eth_accounts", "eth_requestAccounts"].includes(method)) return [account];
+          if (["eth_accounts", "eth_requestAccounts"].includes(method)) return decline ? [] : [account];
           if (method === "eth_chainId") return chain;
-          if (method === "wallet_switchEthereumChain") {
-            chain = params[0].chainId;
-            emit("chainChanged", chain);
-            return null;
+          if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") {
+            throw Object.assign(Error("Unrecognized chain"), { code: 4902 });
           }
+          if (method === "wallet_watchAsset") return true;
           return window.__localRpc(method, params);
         },
       };
-    }, { accounts });
-    await page.goto(app);
-    await page.getByRole("heading", { name: "Vennor", exact: true }).waitFor();
-    assert(await page.getByRole("img", { name: /Folded cobalt fins/ }).isVisible());
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.getByRole("link", { name: "See how the vaults work", exact: true }).press("Enter");
-    await page.waitForURL(app + "/#how-it-works");
-    const receiptPreview = page.getByRole("figure").filter({ hasText: "Vault A’s order" });
-    assert.deepEqual(await receiptPreview.locator("dd").allTextContents(), ["≈ 0.24925 WETH", "≈ 0.75075 WETH"]);
-    assert.equal(await receiptPreview.getByRole("link").getAttribute("href"), "/recordings/replay-benchmark");
-    await page.getByText("See each vault’s outcome").click();
-    await page.getByText("−43.52 USDC", { exact: true }).waitFor();
-    await page.getByRole("link", { name: "Follow one rebalance" }).click();
-    await page.waitForURL(app + "/replay/flow");
-    assert.equal(await page.getByRole("link", { name: /Open curator workspace/ }).getAttribute("href"), "/workspace?role=curator");
-    assert.equal(await page.getByRole("link", { name: "Vennor home" }).getAttribute("href"), "/");
-    const recording = await page.request.get(app + "/recordings/index-rehearsal");
-    assert.equal((await recording.json()).single.kind, "single");
-    await page.getByRole("link", { name: /Vault workspace/ }).click();
+      const info = Object.freeze({ uuid: "6f1b8a52-63c5-4c43-9b4e-2f0f0d6b1c11", name: "Fork test wallet", rdns: "local.vennor.review",
+        icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E" });
+      const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info, provider }) }));
+      window.addEventListener("eip6963:requestProvider", announce);
+      announce();
+    }, { account: visitor });
+
+    await page.goto(app + "/workspace?role=trader");
     const observer = page.getByRole("region", { name: "Onchain pair" });
-    await observer.getByText(/Trading has not opened/).waitFor();
+    await observer.getByText(/Trading has opened/).waitFor();
     assert.equal(await observer.getByRole("article").count(), 2);
-    await page.getByRole("button", { name: "Connect wallet" }).click();
-    await page.getByText("Request cancelled.", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Connect wallet" }).click();
-    await page.getByRole("button", { name: "Switch network" }).click();
-    await page.getByText("Verified on wallet network", { exact: true }).waitFor();
-    await page.getByRole("heading", { name: "Your vault position" }).waitFor();
-    await page.getByRole("button", { name: /Vault B/ }).click();
-    await page.getByRole("button", { name: /Vault A/ }).click();
-    await page.getByRole("button", { name: "Trader", exact: true }).click();
-    await page.getByRole("heading", { name: "Trade with the pool" }).waitFor();
-    await page.getByText(/public swap route uses the verified Unichain Sepolia router/).waitFor();
-    assert.equal(await page.getByRole("button", { name: "Confirm swap" }).count(), 0);
-    await page.getByRole("button", { name: "Curator", exact: true }).click();
-    await page.getByRole("heading", { name: "Manage the vault" }).waitFor();
-    assert.equal(await page.getByRole("button", { name: /Approve opening/ }).count(), 0);
-    await page.getByRole("button", { name: "Solver", exact: true }).click();
-    await page.getByRole("heading", { name: "Solver desk" }).waitFor();
-    await page.getByText(/No instructions for this solver/).waitFor();
-    await page.getByRole("button", { name: "Activity", exact: true }).click();
-    await page.getByText(/Indexed through block/).waitFor();
-    await page.getByRole("button", { name: "Liquidity provider", exact: true }).click();
-    checks.push({
-      width,
-      recordedExplorer: [
-        "receipts",
-        "same-block exit",
-        "controlled comparison",
-        "incompatible objectives",
-        "incomplete independent comparison",
-      ],
-      accountRejected: true,
-      networkSwitch: true,
-      verifiedDeployment: true,
-      vaultSelection: true,
-      indexedActivity: true,
-      readOnlyPair: true,
-      traderDeploymentGate: true,
-      curatorAuthorizationGate: true,
-      solverIsolated: true,
-    });
-    // Give both viewports the same open subscription window and wallet balances.
-    const beforeViewport = await call("evm_snapshot");
-    try {
-      await page.getByLabel(/^Maximum /).fill("1");
-      const lp = page.getByRole("region", { name: "Liquidity provider", exact: true });
-      for (let i = 0; i < 2; i++) {
-        const approve = lp.getByRole("button", { name: /^Approve / }).first();
-        const name = (await approve.innerText()).replace(/^Approve /, "");
-        await approve.click();
-        await lp.getByRole("button", { name: name + " approved", exact: true }).waitFor();
-      }
-      await page.getByRole("button", { name: "Subscribe", exact: true }).click();
-      await page.getByRole("button", { name: "Use all shares" }).click();
-      await page.getByRole("button", { name: "Withdraw in kind", exact: true }).click();
-      await lp.getByText("No shares held.", { exact: true }).waitFor();
-      await call("evm_setNextBlockTimestamp", [Number(manifest.vaults[0].policy.depositClose) + 1]);
-      await call("evm_mine");
-      await page.evaluate((a) => window.testAccount(a), accounts[1]);
-      await page.getByRole("button", { name: "Curator", exact: true }).click();
-      await page.getByRole("button", { name: /^Approve opening for / }).click();
-      await page.getByText(/^Confirmed in block/).waitFor();
-      assert.equal(writes.at(-1).from.toLowerCase(), manifest.vaults[0].curator.toLowerCase());
-      await page.evaluate((a) => window.testAccount(a), accounts[0]);
-      await page.getByRole("button", { name: "Liquidity provider", exact: true }).click();
-      await lp.getByRole("button", { name: "Refresh", exact: true }).click();
-      await page.getByRole("button", { name: "Activate cohort" }).click();
-      await lp.getByText(/^Active position\. Verified at block/).waitFor();
-      assert.equal(
-        writes.filter((w) => w.hash).length,
-        6,
-        "Expected two approvals, subscription, withdrawal, opening consent and activation",
-      );
-      const activated = await call("eth_getTransactionReceipt", [writes.at(-1).hash]);
-      assert.equal(activated.status, "0x1");
-      const activeBlock = await call("eth_getBlockByNumber", [activated.blockNumber, false]);
-      await call("evm_setNextBlockTimestamp", [Number(BigInt(activeBlock.timestamp)) + 65]);
-      await call("evm_mine");
-      await page.evaluate((a) => window.testAccount(a), accounts[1]);
-      await page.getByRole("button", { name: "Curator", exact: true }).click();
-      const solverRecipient = page.getByLabel("Solver address or ENS name");
-      await solverRecipient.fill("0x0");
-      await page.getByText("Enter a valid nonzero Ethereum address or an ENS name.").waitFor();
-      assert(await page.getByRole("button", { name: "Review solver instruction" }).isDisabled());
-      await solverRecipient.fill(accounts[5]);
-      await page.getByLabel("Routing preference").selectOption("independent");
-      await page.getByRole("button", { name: "Review solver instruction", exact: true }).click();
-      const signerDisclosure = page.getByText(/Anyone holding this signature can settle within the displayed limits/);
-      await signerDisclosure.waitFor();
-      assert.equal((await signerDisclosure.locator("code").innerText()).toLowerCase(), accounts[5].toLowerCase());
-      await page.getByRole("button", { name: "Sign instruction" }).click();
-      await page.getByRole("button", { name: "Submit to solver" }).click();
-      await page.getByText(/Delivered to the solver/).waitFor();
-      await page.evaluate((a) => window.testAccount(a), accounts[5]);
-      await page.getByRole("button", { name: "Solver", exact: true }).click();
-      await page.getByRole("checkbox").check();
-      await page.getByRole("button", { name: "Review solver fill" }).click();
-      await page.getByRole("button", { name: /Approve exact token1/ }).click();
-      await page.getByRole("button", { name: "Simulate and execute independently" }).click();
-      await page.getByText(/No instructions for this solver/).waitFor();
-      const curator = accounts[1].toLowerCase(), solver = accounts[5].toLowerCase();
-      assert(writes.some((w) => w.method === "eth_signTypedData_v4" && w.from.toLowerCase() === curator));
-      assert.deepEqual(writes.filter(w => w.hash && w.from.toLowerCase() === curator).map(w => w.selector), [
-        toFunctionSelector("approveOpen(uint48)"),
-      ]);
-      const settle = writes.find((w) =>
-        w.to?.toLowerCase() === manifest.clearinghouse.toLowerCase() && w.from.toLowerCase() === solver
-      );
-      assert(settle);
-      for (const w of writes.filter(w => w.hash)) {
-        const receipt = await call("eth_getTransactionReceipt", [w.hash]);
-        assert.equal(receipt.status, "0x1", w.hash);
-        w.blockNumber = Number(BigInt(receipt.blockNumber));
-      }
-      checks.at(-1).minedWorkflow = [
-        "two basket approvals",
-        "subscription",
-        "in-kind withdrawal",
-        "opening consent by curator",
-        "activation by liquidity provider",
-        "curator signature",
-        "solver approval",
-        "standalone settlement",
-      ];
-      await page.getByRole("button", { name: "Liquidity provider", exact: true }).click();
-      await page.getByText(/Your proportional entitlement|No shares held/).first().waitFor();
-      assert(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-        "Horizontal overflow at " + width,
-      );
-      await page.screenshot({ path: output + "." + width + ".png", fullPage: true });
-      await page.close();
-      allWrites.push(...writes);
-    } finally {
-      assert(await call("evm_revert", [beforeViewport]), "Could not restore the local viewport fixture");
+    await fits();
+    const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).first();
+    await connect.click();
+    await page.getByRole("alert").filter({ hasText: "Request cancelled in your wallet." }).first().waitFor();
+    await connect.click();
+    await page.getByText("This deployment runs on a local fork. Select its loopback RPC in your wallet.").first().waitFor();
+    await page.evaluate(() => window.testChain("0x515"));
+    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    await fits();
+
+    // Trader: a first-time visitor draws test tokens, then swaps through Permit2 and the Universal Router.
+    const trader = page.getByRole("region", { name: "Trader" });
+    await trader.getByRole("heading", { name: "Trade with the pool" }).waitFor();
+    await trader.getByRole("button", { name: "Get test tokens", exact: true }).click();
+    await trader.getByText("Test tokens received.").waitFor();
+    await trader.getByText("Balance 5 VDB").waitFor();
+    await trader.getByRole("textbox", { name: "Amount to sell" }).fill("1");
+    await trader.getByRole("button", { name: "Get swap quote", exact: true }).click();
+    await trader.getByRole("heading", { name: "Swap review" }).waitFor();
+    await trader.getByRole("button", { name: /Approve VDB for Permit2$/ }).click();
+    await trader.getByText("Approval confirmed. Your wallet allowance has been refreshed.").waitFor();
+    await trader.getByRole("button", { name: /Authorize router for this amount$/ }).click();
+    await trader.getByText("Approval confirmed. Your wallet allowance has been refreshed.").waitFor();
+    await trader.getByRole("button", { name: /Confirm swap$/ }).click();
+    await trader.getByText("Swap confirmed.").waitFor();
+    await trader.getByText("You received", { exact: true }).waitFor();
+    await trader.getByText("Balance 4 VDB").waitFor();
+    await fits();
+
+    // Liquidity provider: subscribe to the open cohort with a one-VDB basket, then withdraw it in kind.
+    await page.getByRole("navigation", { name: "Vault journeys" }).getByRole("tab", { name: "Liquidity provider", exact: true }).click();
+    await page.getByRole("button", { name: "Open cohort", exact: true }).click();
+    const lp = page.getByRole("region", { name: "Liquidity provider", exact: true });
+    await lp.getByText(/^Open for subscription\./).waitFor();
+    await lp.getByRole("textbox", { name: "Basket size (VDB)" }).fill("1");
+    for (const token of ["VDB", "VDA"]) {
+      await lp.getByRole("button", { name: "Approve " + token, exact: true }).click();
+      await lp.getByRole("button", { name: token + " approved", exact: true }).waitFor();
     }
+    await lp.getByRole("button", { name: "Subscribe", exact: true }).click();
+    await lp.getByText("Subscribed. Your shares are updated.").waitFor();
+    await lp.getByRole("button", { name: "Use all shares", exact: true }).click();
+    await lp.getByRole("button", { name: "Withdraw in kind", exact: true }).click();
+    await lp.getByText("Withdrawal complete.").waitFor();
+    await lp.getByText("No shares held.", { exact: true }).waitFor();
+    await fits();
+
+    // Roles this account does not hold stay read-only, with the reason shown.
+    const tabs = page.getByRole("navigation", { name: "Vault journeys" });
+    await tabs.getByRole("tab", { name: "Curator", exact: true }).click();
+    await page.getByRole("region", { name: "Curator" }).getByRole("heading", { name: "Manage the vault" }).waitFor();
+    await page.getByRole("region", { name: "Curator" }).getByText(/Below is a read-only preview\./).first().waitFor();
+    assert.equal(await page.getByRole("button", { name: /^(Sign|Post|Approve opening)/ }).count(), 0);
+    await tabs.getByRole("tab", { name: "Solver", exact: true }).click();
+    await page.getByRole("heading", { name: "Open requests" }).waitFor();
+    await tabs.getByRole("tab", { name: "Activity", exact: true }).click();
+    await page.getByRole("heading", { name: "Onchain activity" }).waitFor();
+    await fits();
+
+    // Curator: the vault's curator signs and posts a resting order for public swaps, then closes it.
+    const curatorAccount = manifest.vaults[0].curator;
+    await page.evaluate((a) => window.testAccount(a), curatorAccount);
+    await tabs.getByRole("tab", { name: "Curator", exact: true }).click();
+    const curator = page.getByRole("region", { name: "Curator" });
+    await curator.getByText("Trading is open. The vault has no resting order.").waitFor();
+    await curator.getByRole("button", { name: "Review order for public swaps", exact: true }).click();
+    await curator.getByRole("heading", { name: "Public swap order" }).waitFor();
+    await curator.getByRole("button", { name: "Sign and post order", exact: true }).click();
+    await curator.getByText(/^Posted [\d.]+ VDB\. 0 sold so far\./).waitFor();
+    await page.getByRole("region", { name: "Onchain pair" }).getByText("Rebalance order resting").first().waitFor();
+    await curator.getByRole("button", { name: "Close resting order", exact: true }).click();
+    await curator.getByText("Trading is open. The vault has no resting order.").waitFor();
+    await fits();
+    await page.evaluate((a) => window.testAccount(a), visitor);
+
+    const transactions = page.getByRole("region", { name: "Your transactions" });
+    const visitorWrites = writes.filter((w) => w.hash && w.from.toLowerCase() === visitor.toLowerCase());
+    assert.equal(visitorWrites.length, 8, "Expected a drip, two swap approvals, the swap, two basket approvals, a subscription and a withdrawal");
+    const curatorWrites = writes.filter((w) => w.from.toLowerCase() === curatorAccount.toLowerCase());
+    assert.deepEqual(curatorWrites.map((w) => w.method ?? "transaction"), ["eth_signTypedData_v4", "transaction", "transaction"],
+      "Expected one signed order, its posting and its closure");
+    // The faucet reports its drip in place; every other visitor transaction is listed once mined.
+    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    // Rows list this account's transactions on the pair in view: the swap's two approvals and the swap.
+    await transactions.getByText(/ · Mined$/).nth(2).waitFor();
+    for (const w of writes.filter((w) => w.hash)) assert.equal((await call("eth_getTransactionReceipt", [w.hash])).status, "0x1", w.hash);
+    await page.screenshot({ path: output + "." + width + ".png", fullPage: true });
+    checks.push({ width, connectRejected: true, localForkNetwork: true, faucetDrip: true, swap: true,
+      cohortSubscription: true, inKindWithdrawal: true, curatorReadOnly: true, solverDesk: true, activity: true,
+      curatorPostedAndClosedOrder: true });
+    await page.close();
+    allWrites.push(...writes);
+    assert(await call("evm_revert", [beforeViewport]), "Could not restore the viewport fixture");
   }
   assert.deepEqual(errors, []);
-  await Bun.write(
-    output,
-    JSON.stringify(
-      {
-        sourceRevision: manifest.sourceRevision,
-        sourceDirty: manifest.sourceDirty,
-        chainId: 31337,
-        environment: "local Anvil and headless Chromium with isolated test wallet",
-        browser: browser.version(),
-        checks,
-        writes: allWrites,
-      },
-      null,
-      2,
-    ) + "\n",
-  );
+  await Bun.write(output, JSON.stringify({ chainId: 1301, environment: manifest.environment, browser: browser.version(), checks, writes: allWrites }, null, 2) + "\n");
+  console.log("Fork wallet journeys passed at", checks.map((c) => c.width).join(", "));
 } catch (e) {
-  if (currentPage && !currentPage.isClosed()) {
-    console.error((await currentPage.locator("body").innerText()).slice(0, 2000));
-  }
+  if (currentPage && !currentPage.isClosed()) console.error((await currentPage.locator("body").innerText()).slice(0, 3000));
+  if (errors.length) console.error("Page errors:", errors);
   throw e;
 } finally {
   await browser.close();
-  assert(await call("evm_revert", [snapshot]), "Could not restore the original local fixture");
+  assert(await call("evm_revert", [snapshot]), "Could not restore the original fork state");
 }

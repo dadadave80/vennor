@@ -1,18 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatUnits } from "viem";
 import { AppHeader } from "@/components/app-header";
+import { SiteFooter } from "@/components/site-footer";
+import { formatAmount, fullAmount } from "@/lib/format";
 import recording from "../../../public/recordings/external-solver.json";
+import { origin } from "../views";
 import styles from "./solver.module.css";
 
+const title = "Two solvers, one rebalance";
+const description = "Two solvers signed competing bids for the rest of a vault’s rebalance. Compare the offers and trace the winning payment into the vault, recorded on a local Unichain Sepolia fork.";
+const url = origin + "/replay/solver";
+const image = { url: origin + "/recordings/external-solver-poster.jpg", width: 1008, height: 567, alt: "The curator’s and two solvers’ screens during the recorded settlement." };
+
 export const metadata: Metadata = {
-  title: "Two solvers, one rebalance · Vennor",
-  description: "Compare two independently signed bids and trace the winning transfer into the vault.",
-  alternates: { canonical: "https://usevennor.vercel.app/replay/solver" },
+  title, description,
+  alternates: { canonical: url },
+  openGraph: { title: title + " · Vennor", description, url, siteName: "Vennor", type: "website", images: [image] },
+  twitter: { card: "summary_large_image", title: title + " · Vennor", description, images: [image] },
 };
-const compact = (s: string) => s.slice(0, 8) + "…" + s.slice(-6);
-const sell = (v: string) => formatUnits(BigInt(v), recording.decimals[0]) + " " + recording.symbols[0];
-const buy = (v: bigint | string) => formatUnits(BigInt(v), recording.decimals[1]) + " " + recording.symbols[1];
+const compact = (s: string) => s.slice(0, 6) + "…" + s.slice(-4);
+/** Four decimals at most, marked ≈ when that rounds; the exact amount stays in the downloadable recording. */
+const shown = (v: bigint | string, i: 0 | 1) => {
+  const exact = fullAmount(BigInt(v), recording.decimals[i]), short = formatAmount(BigInt(v), recording.decimals[i], 4);
+  return (short === exact ? short : "≈" + short) + " " + recording.symbols[i];
+};
+const sell = (v: string) => shown(v, 0);
+const buy = (v: bigint | string) => shown(v, 1);
 
 export default function ExternalSolverReplay() {
   const { settlement, quotes } = recording;
@@ -24,15 +37,15 @@ export default function ExternalSolverReplay() {
     <AppHeader current="/replay" />
     <main className={styles.page}>
       <header className={styles.mast}>
-        <Link href="/replay/flow#solver">← Follow the rebalance</Link>
+        <Link href="/replay/flow#solver" prefetch={false}>← Follow the rebalance</Link>
         <span>Recorded Unichain Sepolia fork · Test assets</span>
       </header>
-      <h1>Two solvers priced<br />the same remainder.</h1>
+      <h1>Two solvers priced{" "}<br />the same remainder.</h1>
       <p className={styles.lead}>A trader had already bought part of Vault A’s {sell(recording.sellAmount)} order. The curator invited two independent wallets to bid for the rest.</p>
       <div className={styles.spread}>
         <section aria-labelledby="offers">
           <h2 id="offers">The bids</h2>
-          <p>Both solvers quoted for exactly <strong>{sell(settlement.remainingSell)}</strong>. Each signed the amount it would pay the vault.</p>
+          <p>Both solvers quoted for the same <strong title={fullAmount(BigInt(settlement.remainingSell), recording.decimals[0]) + " " + recording.symbols[0]}>{sell(settlement.remainingSell)}</strong>. Each signed the amount it would pay the vault.</p>
           <ul className={styles.bids}>{ranked.map(q => <li key={q.digest} data-selected={q.digest === recording.acceptedQuote}>
             <div><span>{q.digest === recording.acceptedQuote ? "Selected offer" : "Other offer"}</span>
               <strong>{buy(q.offeredBuy)}</strong></div>
@@ -43,15 +56,16 @@ export default function ExternalSolverReplay() {
         <section className={styles.ticket} id="receipt" aria-labelledby="receipt-title">
           <div className={styles.stub}><span>Vault A</span><span>Block {Number(settlement.blockNumber).toLocaleString("en-US")}</span></div>
           <h2 id="receipt-title">Received by the vault</h2>
-          <p className={styles.total}>{formatUnits(total, recording.decimals[1])} <small>{recording.symbols[1]}</small></p>
+          <p className={styles.total}>{formatAmount(total, recording.decimals[1], 4)} <small>{recording.symbols[1]}</small></p>
           <dl>
             <div><dt>Public swap</dt><dd>{buy(settlement.flowBuy)}</dd></div>
             <div><dt>Winning solver</dt><dd>{buy(settlement.paidBuy)}</dd></div>
             <div><dt>Curator’s minimum for the full order</dt><dd>{buy(recording.minimumBuy)}</dd></div>
           </dl>
           <details><summary>Inspect the mined settlement</summary>
+            <p className={styles.forkNote}>Local fork: these hashes are not on the public explorer.</p>
             <p>Solver wallet <code>{winner.solver}</code></p><p>Transaction <code>{settlement.hash}</code></p>
-            <p>The curator’s browser independently verified the clearinghouse call, events and token transfers. These hashes belong to the recorded local fork.</p>
+            <p>The curator’s browser independently verified the clearinghouse call, events and token transfers.</p>
             <a href="/recordings/external-solver.json" download>Download the signed bids and receipt ↓</a>
           </details>
         </section>
@@ -60,7 +74,7 @@ export default function ExternalSolverReplay() {
         <header>
           <div>
             <h2 id="walkthrough-title">Watch the wallets at work.</h2>
-            <p id="walkthrough-caption">A silent, 35-second walkthrough edited from the curator’s and both solvers’ screens during this settlement.</p>
+            <p id="walkthrough-caption">A silent, 35-second walkthrough edited from the curator’s and both solvers’ screens during this settlement. The recording shows exact token amounts to 18 decimals; the figures above are the same values, rounded.</p>
           </div>
           <a href="/recordings/external-solver.mp4" download>Download MP4 ↓</a>
         </header>
@@ -81,9 +95,10 @@ export default function ExternalSolverReplay() {
           </ol>
         </details>
       </section>
-      <footer><Link className={styles.action} href="/workspace?role=solver#external-solvers">Open the solver workspace ↗</Link>
-        <Link href="/workspace?role=curator#external-solvers">Request a quote as curator →</Link>
+      <footer><Link prefetch={false} className={styles.action} href="/workspace?role=solver#external-solvers">Open the solver workspace →</Link>
+        <Link prefetch={false} href="/workspace?role=curator#external-solvers">See the curator’s side →</Link>
         <a href="/solver-integration.md">Integrate a solver ↗</a></footer>
     </main>
+    <SiteFooter />
   </>;
 }

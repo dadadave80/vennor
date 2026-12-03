@@ -1,6 +1,8 @@
 import { currentDeployment, sendWithMargin } from "./client";
+import { inviteId } from "./solver-handoff";
 import {
   type Address,
+  createPublicClient,
   decodeFunctionData,
   encodeFunctionData,
   erc20Abi,
@@ -8,9 +10,12 @@ import {
   getAddress,
   type Hash,
   type Hex,
+  http,
   isAddress,
+  isHash,
   parseAbi,
   type PublicClient,
+  toHex,
   type WalletClient,
   zeroAddress,
 } from "viem";
@@ -22,6 +27,7 @@ import {
   pairClearinghouseAbi,
   previewFlow,
   previewIntent,
+  type FlowState,
   readFlowState,
   referenceOracleAbi,
   settlementAmounts,
@@ -80,7 +86,9 @@ export type DeskProps = {
   account: Address;
   deployment: Deployment;
   vault: Address;
-  onTransaction: (hash: Hash) => void;
+  onTransaction: (hash: Hash, label?: string) => void;
+  /** The demo token faucet, when the deployment has one. */
+  faucet?: Address;
 };
 function identity(d: Deployment, vault: Address) {
   const v = d.vaults.find((v) => same(v.vault, vault));
@@ -113,10 +121,17 @@ export function managementIssue(s: ManagementState) {
     s.reference[2] > s.time || s.time - s.reference[2] > BigInt(s.v.policy.oracleMaxAge) ||
     s.reference[0] === 0n
   ) return "The reference price is stale or unavailable.";
-  if (s.time < s.last + BigInt(s.v.policy.minRebalanceInterval)) {
-    return "The rebalance interval has not elapsed.";
+  const ready = rebalanceReadyAt(s);
+  if (ready !== null) {
+    const at = new Date(Number(ready) * 1000).toISOString().slice(11, 19);
+    return `The vault waits ${s.v.policy.minRebalanceInterval} s between rebalances. Available in ${ready - s.time} s, at ${at} UTC; this panel refreshes then.`;
   }
   return null;
+}
+/** Chain time when the minimum rebalance interval next allows an action, or null when it already does. */
+export function rebalanceReadyAt(s: ManagementState) {
+  const ready = s.last + BigInt(s.v.policy.minRebalanceInterval);
+  return s.time < ready ? ready : null;
 }
 export function draftIntent(d: Deployment, s: ManagementState, nonce: bigint): Intent {
   const sellToken0 = same(s.v.vault, d.vaults[0].vault);
@@ -149,27 +164,76 @@ export function draftIntent(d: Deployment, s: ManagementState, nonce: bigint): I
 }
 function vaultLimit(d: Deployment, vault: Address, detail: string) {
   const name = same(d.vaults[0].vault, vault) ? "Vault A" : "Vault B";
-  return Error("This update exceeds " + name + "’s limit. Neither vault was changed. " + detail);
+  return new VaultLimitError("This update exceeds " + name + "’s limit. Neither vault was changed. " + detail);
+}
+/** A signed term no longer fits the vault's mandate. */
+export class VaultLimitError extends Error {
+  override name = "VaultLimitError";
+}
+/** The curator-facing refusals of checkInstruction and flowGate; solverFlowError rewords them for the solver desk. */
+export const curatorText = {
+  foreign: "Instruction belongs to a different vault, pool or policy.",
+  epoch: "This request is out of date because the vault changed after it was signed. The curator must sign a new one.",
+  window: "This instruction needs to be refreshed. Its execution window is outside current mandate time.",
+  band: "Reference price is outside the signed band.",
+  inventory: "This instruction needs to be refreshed. Its sell quantity exceeds current vault inventory.",
+  budget: "This instruction needs to be refreshed. The remaining cost budget is below the signed cap.",
+  pausedFlow: "Management is paused, so the order's filled amount can't be read. Resume management or close the order, then review again.",
+  used: "This nonce was filled or cancelled. Review a new instruction.",
+} as const;
+export const solverText = {
+  expired: "This request has expired.",
+  awardExpired: "This request expired before you settled. The award can no longer be used.",
+  filled: "Nothing is left of this request to fill.",
+} as const;
+const solverWording: Record<string, string> = {
+  [curatorText.foreign]: "This request was signed for a different vault, pool or policy, so it can't be settled here.",
+  [curatorText.epoch]: "This request is out of date: the vault's position changed after it was signed. Quote a newer request.",
+  [curatorText.band]: "The pool's reference price is outside this request's signed band, so it can't be settled right now.",
+  [curatorText.inventory]: "The vault no longer holds the amount this request sells, so it can't be settled.",
+  [curatorText.budget]: "The vault's management cost budget is used up, so no solver can settle this request.",
+  [curatorText.pausedFlow]: "The curator paused this vault's management, so this request can't be quoted or settled right now.",
+  [curatorText.used]: solverText.filled,
+  "The curator paused management.": "The curator paused this vault's management, so this request can't be quoted or settled right now.",
+  "The vault is closed.": "The vault has closed, so this request can't be settled.",
+  "Management opens after activation.": "The vault is not active yet, so this request can't be settled.",
+  "The mandate expired.": "The vault's mandate has expired, so this request can't be settled.",
+  "The reference price is stale or unavailable.": "The vault's reference price is stale, so this request can't be settled right now. Try again shortly.",
+  "Connect the account authorized for this step.": "Connect the solver wallet that signed this quote.",
+};
+/**
+ * The same refusal in a solver's words: the desk's solver seat never sees instructions meant for the curator.
+ * A closed execution window reads as expired unless early (the request starts later); won marks an award the solver holds.
+ */
+export function solverFlowError(error: unknown, { won = false, early = false }: { won?: boolean; early?: boolean } = {}) {
+  if (!(error instanceof Error)) return error;
+  if (error.message === curatorText.window) {
+    return Error(early ? "This request is not live yet. Try again shortly." : won ? solverText.awardExpired : solverText.expired);
+  }
+  if (won && error.message === solverText.expired) return Error(solverText.awardExpired);
+  if (error instanceof VaultLimitError) return Error("This request no longer fits the vault's mandate, so it can't be settled.");
+  if (error instanceof ForeignFlowError) return Error("Another order rests on this vault, so this request can't be settled until it closes.");
+  if (error.message.startsWith("The vault waits ")) return Error("The vault is between rebalances. Try again in a minute.");
+  const text = solverWording[error.message];
+  return text ? Error(text) : error;
 }
 export function checkInstruction(i: Intent, s: ManagementState, d: Deployment, flowSold = 0n) {
   const issue = managementIssue(s);
   if (issue) throw Error(issue);
   if (!same(i.vault, s.v.vault) || !same(i.poolId, d.poolId) || !same(i.policyHash, s.v.policyHash)) {
-    throw Error("Instruction belongs to a different vault, pool or policy.");
+    throw Error(curatorText.foreign);
   }
   if (BigInt(i.positionEpoch) !== s.epoch) {
-    throw Error("This instruction needs to be refreshed. The vault position epoch changed.");
+    throw Error(curatorText.epoch);
   }
   if (
     BigInt(i.deadline) < s.time || BigInt(i.deadline) > BigInt(s.v.policy.expiry) ||
     BigInt(i.validAfter) > s.time
   ) {
-    throw Error(
-      "This instruction needs to be refreshed. Its execution window is outside current mandate time.",
-    );
+    throw Error(curatorText.window);
   }
   if (BigInt(i.minPriceWad) > s.reference[0] || BigInt(i.maxPriceWad) < s.reference[0]) {
-    throw Error("Reference price is outside the signed band.");
+    throw Error(curatorText.band);
   }
   const width = i.upper - i.lower, p = s.v.policy;
   if (
@@ -178,20 +242,26 @@ export function checkInstruction(i: Intent, s: ManagementState, d: Deployment, f
     Math.abs(i.lower + i.upper - 2 * s.reference[1]) > 2 * p.maxCenterDeviation
   ) throw vaultLimit(d, i.vault, "Proposed range exceeds the mandate.");
   if (BigInt(i.sellAmount) - flowSold > s.assets[i.sellToken0 ? 0 : 1]) {
-    throw Error(
-      "This instruction needs to be refreshed. Its sell quantity exceeds current vault inventory.",
-    );
+    throw Error(curatorText.inventory);
   }
   if (BigInt(i.maxActionCostQuote) > s.budget) {
-    throw Error(
-      "This instruction needs to be refreshed. The remaining cost budget is below the signed cap.",
-    );
+    throw Error(curatorText.budget);
   }
   if (BigInt(i.maxExplicitFeeQuote) > BigInt(i.maxActionCostQuote)) {
     throw vaultLimit(d, i.vault, "Maximum explicit fee exceeds the action cost limit.");
   }
 }
 type FlowView = { status: "unopened" | "open" | "foreign" | "spent"; sold: bigint | null };
+/** An order other than this intent's rests on the vault. The curator's own earlier order is recovered from its posting transaction. */
+export class ForeignFlowError extends Error {
+  override name = "ForeignFlowError";
+}
+/** For the vault's curator, whose order from another session is the likely blocker: where to load its terms. */
+export function curatorFlowError(error: unknown) {
+  return error instanceof ForeignFlowError
+    ? new ForeignFlowError(error.message + " If it is your order from another session, load its terms under “Recover original terms for settlement” by pasting its posting transaction hash.")
+    : error;
+}
 /**
  * What an open flow means for settling this intent: the amount public swaps already filled when the
  * flow is this intent's own, null when the intent opened none. A foreign flow blocks settlement,
@@ -199,15 +269,16 @@ type FlowView = { status: "unopened" | "open" | "foreign" | "spent"; sold: bigin
  */
 export function flowGate(flow: FlowView | null, used: boolean): bigint | null {
   if (flow?.status === "foreign") {
-    throw Error(
-      "Flow active. Another signed flow rests on this vault; settlement is not offered until it closes.",
+    throw new ForeignFlowError(
+      "Another order rests on this vault, so settlement is not offered until it closes.",
     );
   }
   if (flow?.status === "open") {
-    if (flow.sold === null) throw Error("The flow's filled amount is unavailable while its order is held.");
+    // readFlowState leaves sold null only while a pause holds the order's escrow.
+    if (flow.sold === null) throw Error(curatorText.pausedFlow);
     return flow.sold;
   }
-  if (used) throw Error("This nonce was filled or cancelled. Review a new instruction.");
+  if (used) throw Error(curatorText.used);
   return null;
 }
 export async function reviewInstruction(c: PublicClient, d: Deployment, i: Intent, settling = false) {
@@ -590,16 +661,21 @@ export async function approveSolver(
     !funding || fresh.price !== review.price || funding.required !== review.funding[index].required ||
     funding.balance < funding.required || funding.allowance >= funding.required
   ) throw Error("Refresh the solver funding requirement.");
-  const { request, result } = await c.simulateContract({
-    account,
+  const tx = {
     address: funding.address,
     abi: erc20Abi,
     functionName: "approve",
     args: [d.clearinghouse, funding.required],
-  });
+  } as const;
+  const { result } = await c.simulateContract({ ...tx, account });
   if (!result) throw Error("Token approval was declined.");
   await walletGuard(w, account, d);
-  return w.writeContract({ ...request, account, chain: w.chain ?? null });
+  return sendWithMargin(c, w, {
+    account,
+    chain: w.chain ?? null,
+    to: funding.address,
+    data: encodeFunctionData(tx),
+  });
 }
 export async function curatorControl(
   c: PublicClient,
@@ -670,4 +746,162 @@ export async function flowValidAfterFloor(
     requireCanonical: true,
   });
   return opened ? BigInt(opened) + 1n : null;
+}
+
+export type SolverAddressCheck = { address?: Address; ens?: true; issue?: string; note?: string };
+/** Why a typed solver address can't be used, or the checksummed address it resolves to. */
+export function checkSolverAddress(input: string, account: Address): SolverAddressCheck {
+  const value = input.trim();
+  if (!value) return { issue: "Enter the solver's 0x address or ENS name." };
+  if (/\.eth$/i.test(value)) return { ens: true };
+  if (!/^0x/i.test(value)) return { issue: "An address starts with 0x, or enter a name ending in .eth." };
+  if (value.length !== 42) return { issue: "An address is 42 characters long; this one has " + value.length + "." };
+  if (!/^0x[0-9a-f]{40}$/i.test(value)) return { issue: "An address uses only 0-9 and a-f after 0x." };
+  if (!isAddress(value)) {
+    return { issue: "The capitalization doesn't match this address's checksum. Copy it again from its source." };
+  }
+  if (same(value, zeroAddress)) return { issue: "The zero address can't settle an instruction." };
+  const address = getAddress(value);
+  return same(address, account)
+    ? { address, note: "This is your connected wallet, so you will settle the instruction yourself." }
+    : { address };
+}
+
+/** ENS lookups need a configured mainnet RPC; without one the browser would fall back to a third-party public node. */
+export const ensLookupAvailable = !!process.env.NEXT_PUBLIC_MAINNET_RPC_URL;
+
+/** Resolves an ENS name on Ethereum mainnet with an 8 s limit and plain-language failures. */
+export async function resolveEnsName(name: string, rpcUrl = process.env.NEXT_PUBLIC_MAINNET_RPC_URL) {
+  if (!rpcUrl) throw Error("ENS lookup isn't available here. Paste the 0x address.");
+  const [{ mainnet }, { normalize }] = await Promise.all([import("viem/chains"), import("viem/ens")]);
+  let normalized: string;
+  try {
+    normalized = normalize(name.trim());
+  } catch {
+    throw Error("That isn't a valid ENS name.");
+  }
+  const resolver = createPublicClient({ chain: mainnet, transport: http(rpcUrl, { timeout: 8000, retryCount: 0 }) });
+  let result: Address | null;
+  try {
+    result = await resolver.getEnsAddress({ name: normalized });
+  } catch (e) {
+    throw Error(
+      e instanceof Error && /timed? ?out/i.test(e.name + " " + e.message)
+        ? "The ENS lookup timed out. Try again or paste the 0x address."
+        : "Ethereum mainnet couldn't be reached to resolve this name. Paste the 0x address instead.",
+    );
+  }
+  if (!result || same(result, zeroAddress)) throw Error("This ENS name has no Ethereum address.");
+  return getAddress(result);
+}
+
+export type OpenRequest = {
+  id: string;
+  vault: Address;
+  sellToken0: boolean;
+  sellAmount: bigint;
+  expires: number;
+  bids: number;
+  awardedTo?: Address;
+  /** Posted by the keeper, which awards on its 5-minute cadence; otherwise its curator awards by hand. */
+  keeper?: boolean;
+  /** The intent's nonce and flow id, so the desk can tell when the room has settled onchain. */
+  nonce?: bigint;
+  flowId?: Hex;
+  /** The vault position the request was signed against; a settlement or LP change since then makes it unusable. */
+  positionEpoch?: bigint;
+  /** The signed intent's deadline (Unix seconds, chain time): past it, nobody can settle the request. */
+  deadline?: bigint;
+};
+/** The public relay listing (GET /api/solver-rfqs?open=1), keeping only well-formed rows. */
+export function openRequests(body: unknown): OpenRequest[] {
+  const rows = body && typeof body === "object" && "requests" in body ? body.requests : undefined;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row) => {
+    const r = row as Record<string, unknown>;
+    if (
+      !r || typeof r.id !== "string" || !inviteId.test(r.id) || typeof r.vault !== "string" ||
+      !isAddress(r.vault, { strict: false }) || typeof r.sellToken0 !== "boolean" ||
+      typeof r.sellAmount !== "string" || !/^\d{1,78}$/.test(r.sellAmount) ||
+      !Number.isSafeInteger(r.expires) || !Number.isSafeInteger(r.bids) ||
+      (r.awardedTo !== undefined && (typeof r.awardedTo !== "string" || !isAddress(r.awardedTo, { strict: false })))
+    ) return [];
+    return [{
+      id: r.id,
+      vault: getAddress(r.vault),
+      sellToken0: r.sellToken0,
+      sellAmount: BigInt(r.sellAmount),
+      expires: r.expires as number,
+      bids: r.bids as number,
+      ...(typeof r.awardedTo === "string" && { awardedTo: getAddress(r.awardedTo) }),
+      ...(r.keeper === true && { keeper: true }),
+      ...(typeof r.nonce === "string" && /^\d{1,78}$/.test(r.nonce) && typeof r.flowId === "string" && isHash(r.flowId) &&
+        { nonce: BigInt(r.nonce), flowId: r.flowId as Hex }),
+      ...(typeof r.positionEpoch === "string" && /^\d{1,78}$/.test(r.positionEpoch) && { positionEpoch: BigInt(r.positionEpoch) }),
+      ...(typeof r.deadline === "string" && /^\d{1,20}$/.test(r.deadline) && { deadline: BigInt(r.deadline) }),
+    }];
+  });
+}
+
+/**
+ * Rooms nobody can quote any more: the flow settled (the clearinghouse spent the intent's nonce and the vault no longer
+ * rests that flow), or the vault's position changed after the request was signed. Rows whose read fails are kept.
+ */
+export async function closedRooms(client: Pick<PublicClient, "readContract">, clearinghouse: Address, rows: OpenRequest[]) {
+  const settled = new Set<string>();
+  const vaults = [...new Set(rows.filter((r) => r.positionEpoch !== undefined).map((r) => r.vault))];
+  const epochs = new Map(await Promise.all(vaults.map(async (vault) => [vault, await client.readContract({
+    address: vault, abi: strategyVaultAbi, functionName: "positionEpoch",
+  }).catch(() => undefined)] as const)));
+  for (const row of rows) {
+    const now = epochs.get(row.vault);
+    if (row.positionEpoch !== undefined && now !== undefined && row.positionEpoch < now) settled.add(row.id);
+  }
+  await Promise.all(rows.map(async (row) => {
+    if (settled.has(row.id)) return;
+    if (row.nonce === undefined || !row.flowId) return;
+    try {
+      const [used, flow] = await Promise.all([
+        client.readContract({ address: clearinghouse, abi: pairClearinghouseAbi, functionName: "nonceUsed", args: [row.vault, row.nonce] }),
+        client.readContract({ address: row.vault, abi: strategyVaultAbi, functionName: "flow" }),
+      ]);
+      const resting = flow[0] && String(flow[5]).toLowerCase() === row.flowId!.toLowerCase();
+      if (used && !resting) settled.add(row.id);
+    } catch { /* Unknown: keep the row. */ }
+  }));
+  return settled;
+}
+
+/** StrategyVault's private flowHeld slot (forge inspect StrategyVault storageLayout): unsold inventory a pause took out of the hook's allowance. */
+export const flowHeldSlot = 37n;
+
+/**
+ * The amount a resting order has sold. With a zero allowance and sell claims left, a pause may hold the escrow (also
+ * after a resume, which never re-approves), so the held amount is read from the vault's storage and the figure stays
+ * onchain truth for every viewer.
+ */
+export async function flowSold(client: Pick<PublicClient, "getStorageAt">, flow: Pick<FlowState, "vault" | "blockHash" | "flow" | "claims" | "hookAllowance" | "sold">) {
+  if (!flow.flow.open) return flow.sold;
+  const side = flow.flow.sellToken0 ? 0 : 1;
+  if (flow.hookAllowance[side] > 0n || flow.claims[side] === 0n) return flow.sold;
+  const held = await client.getStorageAt({ address: flow.vault, slot: toHex(flowHeldSlot, { size: 32 }), blockHash: flow.blockHash })
+    .then((raw) => raw ? BigInt(raw) : null, () => null);
+  if (held === null) return null;
+  const available = flow.hookAllowance[side] + held, claims = flow.claims[side];
+  const unsold = available < claims ? available : claims;
+  return flow.flow.sellStart >= unsold ? flow.flow.sellStart - unsold : null;
+}
+
+/** "4 min left", "1 h 5 min left" or "Expired", from Unix seconds. */
+export function timeLeft(expires: number, nowSeconds: number) {
+  const left = expires - nowSeconds;
+  if (left <= 0) return "Expired";
+  if (left < 60) return "Under a minute left";
+  const minutes = Math.floor(left / 60), hours = Math.floor(minutes / 60);
+  return (hours ? hours + " h " + (minutes % 60) + " min" : minutes + " min") + " left";
+}
+
+/** The EIP-191 message an awarded solver signs so the relay returns its award (the relay checks the same text). */
+export function awardClaimMessage(id: string) {
+  return "Vennor award claim\nRoom: " + id;
 }

@@ -168,8 +168,10 @@ export interface FlowState {
   hookAllowance: [bigint, bigint];
   /**
    * `sellStart − min(allowance, sell claims)`, as the vault measures it, for an open flow. Null when no
-   * flow is open, or when the allowance is zero while sell claims remain: a pause withdrew it into a
-   * private escrow, so the amount sold is not readable at this block.
+   * flow is open, or while management is paused with a zero allowance and sell claims left: the pause
+   * withdrew the allowance into a private escrow, so the amount sold is not readable at this block.
+   * Unpaused, a zero allowance means the hook sold it all; sell claims left over are dust. A pause never
+   * re-approves on resume, so a flow paused and resumed also reads as sold out: it can fill nothing more.
    */
   sold: bigint | null;
 }
@@ -219,6 +221,6 @@ export async function readFlowState(
     managementPaused: paused,
     claims,
     hookAllowance,
-    sold: open && (hookAllowance[side] > 0n || claims[side] === 0n) ? sellStart - unsold : null,
+    sold: open && (!paused || hookAllowance[side] > 0n || claims[side] === 0n) ? sellStart - unsold : null,
   };
 }

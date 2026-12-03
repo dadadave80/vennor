@@ -52,12 +52,21 @@ function StageFigure({ scene, flow }: { scene: number; flow: ReplayFlow }) {
 }
 
 export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFlow; runId: string; presenting?: boolean }) {
-  const [scene, setScene] = useState(0);
+  const [scene, setSceneState] = useState(0);
+  const moved = useRef(false);
+  /** A scene the visitor chose; the address bar's #role follows it, so a copied link opens the same scene. */
+  const setScene = (next: number | ((previous: number) => number)) => {
+    moved.current = true;
+    setSceneState(next);
+  };
+  useEffect(() => {
+    if (moved.current) window.history.replaceState(window.history.state, "", "#" + roles[scene]);
+  }, [scene]);
   const router = useRouter();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   useEffect(() => {
     const index = roles.findIndex(role => "#" + role === window.location.hash);
-    if (index >= 0) setScene(index);
+    if (index >= 0) setSceneState(index);
   }, []);
   useEffect(() => {
     if (!presenting) return;
@@ -118,7 +127,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
           <p className={styles.intro}>{active.body}</p>
           <dl className={styles.fact}><LedgerRow label={active.label}>{active.value}</LedgerRow></dl>
           {scene === 2 && <div className={styles.destinations}>
-            <Link href="/replay/solver">Watch two solvers bid on another rebalance →</Link>
+            <Link prefetch={false} href="/replay/solver">Watch two solvers bid on another rebalance →</Link>
           </div>}
         </div>
         <StageFigure scene={scene} flow={flow} />
@@ -139,8 +148,8 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
     <p className="sr-only" role="status">Scene {scene + 1} of {roles.length}. {active.role}.</p>
     {presenting ? <footer className={styles.foot}>
       <p className={styles.keyHint}>← → Change scene <span>·</span> Esc to exit</p>
-      <div className={styles.destinations}><Link href={"/replay/flow#" + roles[scene]}>Exit presentation</Link>
-        <Link href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
+      <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow#" + roles[scene]}>Exit presentation</Link>
+        <Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer> : <footer className={styles.foot}>
       <details>
         <summary>Inspect the recording</summary>
@@ -148,7 +157,7 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
         <p>Run <code>{runId}</code> · Scenario <code>{flow.id}</code>. {minimum && <>The {minimum} minimum comes from the signed test input in <code>test/FlowBenchmark.t.sol</code>. </>}This recording has no public transaction hash.</p>
         <p><a href="/recordings/replay-benchmark" download>Download the benchmark JSON</a></p>
       </details>
-      <div className={styles.destinations}><Link href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><Link href="/replay">Compare vault crossing →</Link><Link href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
+      <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><Link prefetch={false} href="/replay">Compare vault crossing →</Link><Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer>}
   </>;
 }

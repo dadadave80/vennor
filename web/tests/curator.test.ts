@@ -111,7 +111,7 @@ test("expired, paused, changed-epoch and closed instructions cannot be reviewed 
   const [s] = snapshots, i = rows[0].intent;
   expect(() => checkInstruction(i, s, d)).not.toThrow();
   expect(() => checkInstruction({ ...i, deadline: String(s.time - 1n) }, s, d)).toThrow("execution window");
-  expect(() => checkInstruction(i, { ...s, epoch: 2n }, d)).toThrow("epoch changed");
+  expect(() => checkInstruction(i, { ...s, epoch: 2n }, d)).toThrow("the vault changed after it was signed");
   expect(() => checkInstruction(i, { ...s, paused: true }, d)).toThrow("paused");
   expect(() => checkInstruction(i, { ...s, assets: [0n, 0n] }, d)).toThrow(
     "sell quantity exceeds current vault inventory",
@@ -177,14 +177,19 @@ test("signing from the wrong account is blocked; declining typed data leaves no 
   expect(approvals).toBe(0);
 });
 
-import { consentWindowEnd, flowGate, flowValidAfterFloor } from "../lib/curator";
+import { consentWindowEnd, curatorFlowError, flowGate, flowSold, flowValidAfterFloor, ForeignFlowError } from "../lib/curator";
 
 test("a foreign open flow is reported as flow active and blocks settlement; a matching one passes its sold amount", () => {
-  expect(() => flowGate({ status: "foreign", sold: 0n }, false)).toThrow("Flow active");
-  expect(() => flowGate({ status: "foreign", sold: 0n }, true)).toThrow("Flow active");
+  expect(() => flowGate({ status: "foreign", sold: 0n }, false)).toThrow(ForeignFlowError);
+  expect(() => flowGate({ status: "foreign", sold: 0n }, true)).toThrow("settlement is not offered until it closes");
+  expect(String(curatorFlowError(new ForeignFlowError("Blocked.")))).toContain("Recover original terms");
+  const other = Error("other");
+  expect(curatorFlowError(other)).toBe(other);
   expect(flowGate({ status: "open", sold: 3n }, true)).toBe(3n);
   expect(flowGate({ status: "open", sold: 0n }, true)).toBe(0n);
-  expect(() => flowGate({ status: "open", sold: null }, true)).toThrow("filled amount");
+  expect(() => flowGate({ status: "open", sold: null }, true)).toThrow("Resume management");
+  // A full public fill passes its amount; the curator can still settle it, and the solver desk calls it filled.
+  expect(flowGate({ status: "open", sold: 2n }, true)).toBe(2n);
   expect(() => flowGate({ status: "spent", sold: null }, true)).toThrow("filled or cancelled");
   expect(() => flowGate(null, true)).toThrow("filled or cancelled");
   expect(flowGate({ status: "unopened", sold: 0n }, false)).toBeNull();
@@ -295,7 +300,7 @@ test("the curator review resumes its own open flow on a spent nonce and shows fl
   const own = await reviewInstruction(client(flowDigest, true), d, i);
   expect(own.flowSold).toBe(sellAmount * 3n / 10n);
   const foreign = client("0x" + "ab".repeat(32), false);
-  await expect(reviewInstruction(foreign, d, i, true)).rejects.toThrow("Flow active");
+  await expect(reviewInstruction(foreign, d, i, true)).rejects.toThrow(ForeignFlowError);
   expect((await reviewInstruction(foreign, d, i)).flowSold).toBeNull();
   await expect(reviewInstruction(client("none", true), d, i, true)).rejects.toThrow("filled or cancelled");
   expect((await reviewInstruction(client("none", false), d, i, true)).flowSold).toBeNull();
@@ -332,4 +337,99 @@ test("the displayed reference is lossless even at uint256 and token decimal boun
     }
   }
   expect(() => parseReferencePrice(formatReferencePrice(max + 1n, 18, 6), 18, 6)).toThrow();
+});
+
+import { checkSolverAddress, openRequests, resolveEnsName, timeLeft } from "../lib/curator";
+
+test("solver address field explains each invalid case and checksums the valid one", () => {
+  const me = "0x00000000000000000000000000000000000000aa" as Address;
+  const valid = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+  expect(checkSolverAddress("  ", me).issue).toContain("Enter");
+  expect(checkSolverAddress("vitalik.eth", me)).toEqual({ ens: true });
+  expect(checkSolverAddress("5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", me).issue).toContain("starts with 0x");
+  expect(checkSolverAddress(valid.slice(0, 41), me).issue).toContain("this one has 41");
+  expect(checkSolverAddress(valid + "0", me).issue).toContain("42 characters");
+  expect(checkSolverAddress("0x" + "g".repeat(40), me).issue).toContain("0-9 and a-f");
+  expect(checkSolverAddress(valid.replace("aA", "Aa"), me).issue).toContain("checksum");
+  expect(checkSolverAddress("0x" + "0".repeat(40), me).issue).toContain("zero address");
+  expect(checkSolverAddress(" " + valid.toLowerCase() + " ", me)).toEqual({ address: valid });
+  const own = checkSolverAddress(me.toUpperCase().replace("0X", "0x"), me);
+  expect(own.address).toBe("0x00000000000000000000000000000000000000AA");
+  expect(own.issue).toBeUndefined();
+  expect(own.note).toContain("your connected wallet");
+});
+
+test("ENS lookups map invalid names and unreachable resolvers to plain sentences", async () => {
+  await expect(resolveEnsName("bad..eth", "http://127.0.0.1:9")).rejects.toThrow("valid ENS name");
+  await expect(resolveEnsName("vennor-test.eth", "http://127.0.0.1:9")).rejects.toThrow("couldn't be reached");
+});
+
+test("the public request listing keeps only well-formed rows and checksums addresses", () => {
+  const vault = "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed";
+  const row = { id: "ab".repeat(24), vault, sellToken0: true, sellAmount: "5000000", expires: 1_800_000_000, bids: 2 };
+  expect(openRequests({ available: true })).toEqual([]);
+  expect(openRequests(null)).toEqual([]);
+  const [parsed] = openRequests({ requests: [row, { ...row, id: "nope" }, { ...row, sellAmount: "-1" }, { ...row, bids: "2" }] });
+  expect(openRequests({ requests: [row, { ...row, id: "nope" }] })).toHaveLength(1);
+  expect(parsed).toEqual({ ...row, vault: "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", sellAmount: 5000000n });
+  const [awarded] = openRequests({ requests: [{ ...row, awardedTo: vault }] });
+  expect(awarded.awardedTo).toBe("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed");
+  expect(openRequests({ requests: [{ ...row, awardedTo: "0x12" }] })).toEqual([]);
+  expect(openRequests({ requests: [{ ...row, deadline: "1800003600" }] })[0].deadline).toBe(1800003600n);
+  expect(openRequests({ requests: [{ ...row, deadline: "-1" }] })[0].deadline).toBeUndefined();
+});
+
+import { curatorText, solverFlowError, solverText, VaultLimitError } from "../lib/curator";
+
+test("every curator refusal a solver can hit reads in the solver's words", () => {
+  const solver = (e: unknown, o?: Parameters<typeof solverFlowError>[1]) => (solverFlowError(e, o) as Error).message;
+  for (const text of Object.values(curatorText)) {
+    const shown = solver(Error(text));
+    expect(shown).not.toBe(text);
+    expect(shown).not.toMatch(/instruction|Review a new|Resume management|refreshed/i);
+  }
+  expect(solver(Error(curatorText.used))).toBe("Nothing is left of this request to fill.");
+  expect(solver(Error(curatorText.window))).toBe(solverText.expired);
+  expect(solver(Error(curatorText.window), { won: true })).toBe(solverText.awardExpired);
+  expect(solver(Error(solverText.expired), { won: true })).toBe(solverText.awardExpired);
+  expect(solver(Error(curatorText.window), { early: true })).toContain("not live yet");
+  expect(solver(Error(curatorText.budget))).toContain("management cost budget is used up");
+  expect(solver(new VaultLimitError("This update exceeds Vault A’s limit. Neither vault was changed. x"))).toContain("no longer fits");
+  expect(solver(new ForeignFlowError("Another order rests on this vault, so settlement is not offered until it closes."))).not.toContain("Recover");
+  for (const issue of ["The curator paused management.", "The vault is closed.", "The mandate expired.", "Management opens after activation.",
+    "The reference price is stale or unavailable.", "Connect the account authorized for this step."]) {
+    expect(solver(Error(issue))).not.toBe(issue);
+  }
+  expect(solver(Error("The vault waits 60 s between rebalances. Available in 12 s, at 10:00:00 UTC; this panel refreshes then."))).toContain("between rebalances");
+  expect(solver(Error("Something else."))).toBe("Something else.");
+});
+
+test("time to expiry reads in minutes and hours", () => {
+  expect(timeLeft(100, 100)).toBe("Expired");
+  expect(timeLeft(130, 100)).toBe("Under a minute left");
+  expect(timeLeft(100 + 9 * 60 + 59, 100)).toBe("9 min left");
+  expect(timeLeft(100 + 3900, 100)).toBe("1 h 5 min left");
+});
+
+import { awardClaimMessage } from "../lib/curator";
+import { awardClaimMessage as relayClaimMessage } from "../lib/solver-board-http";
+
+test("the browser signs exactly the award-claim message the relay verifies", () => {
+  const id = "ab".repeat(24);
+  expect(awardClaimMessage(id)).toBe(relayClaimMessage(id));
+});
+
+test("flowSold reads the pause escrow whenever the allowance is zero with sell claims left", async () => {
+  const { toHex } = await import("viem");
+  const base = {
+    vault: "0x00000000000000000000000000000000000000a1" as const, blockHash: ("0x" + "11".repeat(32)) as `0x${string}`,
+    flow: { open: true, sellToken0: true, deadline: 9n, sellStart: 10n, priceWad: 1n, id: ("0x" + "22".repeat(32)) as `0x${string}` },
+    claims: [6n, 0n] as [bigint, bigint], hookAllowance: [0n, 0n] as [bigint, bigint],
+  };
+  const held = (v: bigint) => ({ getStorageAt: async () => toHex(v, { size: 32 }) });
+  // Paused and resumed: readFlowState reads it as sold out, the escrow says 6 are unsold.
+  expect(await flowSold(held(6n), { ...base, sold: 10n })).toBe(4n);
+  // A full fill that left one atom of dust.
+  expect(await flowSold(held(0n), { ...base, claims: [1n, 0n], sold: 10n })).toBe(10n);
+  expect(await flowSold(held(6n), { ...base, hookAllowance: [6n, 0n], sold: 4n })).toBe(4n);
 });

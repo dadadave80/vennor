@@ -1,6 +1,7 @@
 {
   "name": "vennor-web",
   "version": "0.1.0",
+  "description": "Vennor web app: verified Unichain Sepolia pair observer, wallet workspace for LP, trader, curator and solver roles, recorded replays and private operator review.",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3000",

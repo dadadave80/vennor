@@ -1,38 +1,106 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useState } from "react";
-import { formatEther, type Hash } from "viem";
+import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
+import type { Hash } from "viem";
 import type { WorkspaceDeployment } from "@/lib/deployment";
 import { referenceLabel } from "@/lib/client";
-import { workspaceRoles, type WorkspaceRole } from "@/lib/workspace-roles";
+import { swapContracts } from "@/lib/chain";
+import { formatFee } from "@/lib/format";
+import { keeperHold, openOrder } from "@/lib/keeper-order";
+import {
+  capabilities, cohortExplainer, type PairKey, pairForRole, pairStatus, workspaceRoles, type WorkspaceRole,
+} from "@/lib/workspace-roles";
 import { LPPanel } from "./lp-panel";
 import { CuratorPanel } from "./curator-panel";
-import { TraderPanel } from "./trader-panel";
+import { TraderPanel, TraderPreview } from "./trader-panel";
 import { ActivityPanel } from "./activity-panel";
 import { PublicActivity } from "./public-activity";
 import { PairObserver } from "./pair-observer";
+import { refreshPair, usePair } from "./pair-store";
 import { AppHeader } from "./app-header";
+import { Address, ExplorerContext, TxHash } from "./address";
 import { useWorkspaceWallet } from "./use-workspace-wallet";
+import { WalletAction } from "./wallet-action";
+import { OpenRequestsPreview } from "./external-solver-desk";
 import styles from "./workspace.module.css";
 
-type Tx = { hash: Hash; state: string; fee?: string; block?: string; anchor: Hash; account: string };
-const short = (value: string) => value.slice(0, 8) + "…" + value.slice(-6);
+type Tx = { hash: Hash; label: string; state: string; fee?: string; block?: string; anchor: Hash; account: string };
 const roleKeys = Object.keys(workspaceRoles) as WorkspaceRole[];
+const unavailable = "Confirmation unavailable. Check the transaction hash.";
 
-export function Workspace({ configuration, initialRole = "lp", initialVault = 0 }: {
-  configuration: WorkspaceDeployment | null; initialRole?: WorkspaceRole; initialVault?: 0 | 1;
+export function Workspace({ configurations, initialRole = "lp", initialVault = 0, initialPair, receiptService = false }: {
+  configurations: { trading: WorkspaceDeployment | null; cohort?: WorkspaceDeployment };
+  initialRole?: WorkspaceRole; initialVault?: 0 | 1; initialPair?: PairKey;
+  /** The local receipt index is configured, so the execution activity panel can load. */
+  receiptService?: boolean;
 }) {
-  const connection = useWorkspaceWallet(configuration);
-  const { session } = connection;
+  const hasCohort = configurations.cohort !== undefined;
   const [selected, setSelected] = useState<number>(initialVault);
   const [role, setRole] = useState<WorkspaceRole>(initialRole);
+  const [requested, setRequested] = useState<PairKey | undefined>(initialPair);
+  const [pairNote, setPairNote] = useState("");
   const [txs, setTxs] = useState<Tx[]>([]);
-  const [pairRevision, setPairRevision] = useState(0);
-  const submitted = useCallback((hash: Hash) => {
+  const [balanceRevision, setBalanceRevision] = useState(0);
+  const trading = usePair("trading").snapshot;
+  const activePair = pairForRole(role, requested, {
+    hasCohort,
+    tradingDepositsOpen: trading ? trading.vaults.some(v => v.depositsOpen) : undefined,
+  });
+  const configuration = activePair === "cohort" && configurations.cohort ? configurations.cohort : configurations.trading;
+  const connection = useWorkspaceWallet(configuration);
+  const { session } = connection;
+  const { snapshot } = usePair(activePair);
+
+  /** Keeps ?role= and ?pair= in step with the view, so it can be shared, bookmarked and reloaded. */
+  const writeUrl = (pair: PairKey | undefined, nextRole: WorkspaceRole = role) => {
+    const url = new URL(window.location.href);
+    if (pair === "cohort") url.searchParams.set("pair", pair);
+    else url.searchParams.delete("pair");
+    url.searchParams.set("role", nextRole);
+    window.history.replaceState(window.history.state, "", url);
+  };
+  // A link that asks for the cohort on a role that only uses the trading pair: say so and stop the URL claiming cohort.
+  useEffect(() => {
+    if (!initialPair || initialPair === activePair) return;
+    if (initialPair === "cohort") setPairNote("The open cohort is deposit-only, so this role shows the trading pair.");
+    setRequested(undefined);
+    writeUrl(undefined);
+  }, []);
+  const choosePair = (pair: PairKey) => {
+    setRequested(pair);
+    setPairNote("");
+    setSelected(0);
+    writeUrl(pair);
+  };
+  const chooseRole = (key: WorkspaceRole) => {
+    if (key !== "lp" && activePair === "cohort") {
+      setPairNote("Trading happens on the main pair.");
+      setSelected(0);
+    } else setPairNote("");
+    if (key !== "lp") setRequested(undefined);
+    writeUrl(key === "lp" ? requested : undefined, key);
+    setRole(key);
+  };
+
+  /** Arrow keys, Home and End move between role tabs, as the ARIA tabs pattern expects. */
+  const moveTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    const at = roleKeys.indexOf(role);
+    const next = event.key === "ArrowRight" ? (at + 1) % roleKeys.length
+      : event.key === "ArrowLeft" ? (at + roleKeys.length - 1) % roleKeys.length
+      : event.key === "Home" ? 0 : event.key === "End" ? roleKeys.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    chooseRole(roleKeys[next]!);
+    document.getElementById("role-tab-" + roleKeys[next])?.focus();
+  };
+
+  const track = useCallback((hash: Hash, label = "Transaction") => {
     if (!session) return;
     const { client, account, deployment } = session;
     const anchor = deployment.blockHash;
-    setTxs(rows => [{ hash, anchor, account, state: "Awaiting confirmation" }, ...rows.filter(row => row.hash !== hash)]);
+    setTxs(rows => rows.some(row => row.hash === hash)
+      ? rows.map(row => row.hash === hash ? { ...row, state: "Awaiting confirmation", fee: undefined, block: undefined } : row)
+      : [{ hash, label, anchor, account, state: "Awaiting confirmation" }, ...rows]);
     const update = (patch: Partial<Tx>) => setTxs(rows => rows.map(row =>
       row.hash === hash && row.anchor === anchor && row.account === account ? { ...row, ...patch } : row));
     (async () => {
@@ -43,86 +111,172 @@ export function Workspace({ configuration, initialRole = "lp", initialVault = 0 
       if ((await client.getBlock({ blockNumber: receipt.blockNumber })).hash !== receipt.blockHash) {
         throw Error("The chain changed before confirmation.");
       }
-      if (receipt.status === "success") setPairRevision(value => value + 1);
+      if (receipt.status === "success") {
+        setBalanceRevision(value => value + 1);
+        void refreshPair(activePair, true);
+      }
       return { hash: receipt.transactionHash, state: reason === "cancelled" ? "Cancelled in wallet" :
         reason === "replaced" ? "Replaced in wallet" : receipt.status === "success" ? "Mined" : "Reverted",
-        fee: formatEther(receipt.gasUsed * receipt.effectiveGasPrice), block: String(receipt.blockNumber) };
-    })().then(update, () => update({ state: "Confirmation unavailable. Check the transaction hash." }));
-  }, [session]);
+        fee: formatFee(receipt.gasUsed * receipt.effectiveGasPrice), block: String(receipt.blockNumber) };
+    })().then(update, () => update({ state: unavailable }));
+  }, [session, activePair]);
+
   const d = configuration?.manifest, vault = d?.vaults[selected];
   const publicPair = configuration?.publicNetwork === true;
   const network = publicPair ? "Unichain Sepolia" : configuration?.environment ?? "Configured network";
   const info = workspaceRoles[role];
   const receipts = txs.filter(t => t.anchor === d?.blockHash && t.account === session?.account);
+  const keeper = snapshot?.keeper;
+  const capability = capabilities(snapshot, {
+    pair: activePair,
+    hasFaucet: d?.faucet !== undefined,
+    hasCohort,
+    hasKeeper: d?.keeper !== undefined,
+    keeperHealthy: keeper?.healthy,
+  })[role];
+  const status = snapshot ? pairStatus(snapshot) : "";
+  const banner = [
+    status.startsWith(cohortExplainer) ? status.slice(cohortExplainer.length).trim() : status,
+    keeper?.healthy === false ? "Solver requests aren't being awarded." : "",
+  ].filter(Boolean).join(" ");
+  // Good news reads as good news: the rust rule is kept for a pair that is closed, expired, paused or not taking action.
+  const open = !!snapshot && (snapshot.tradingOpen || snapshot.vaults.some(v => v.depositsOpen)) &&
+    !snapshot.vaults.some(v => v.phase === "Closed" || v.expired || v.paused) && keeper?.healthy !== false &&
+    (activePair === "cohort" || (!keeperHold(snapshot) && (openOrder(snapshot)?.kind ?? "resting") === "resting"));
+  const symbols = snapshot?.symbols ?? (activePair === "trading" ? trading?.symbols : undefined) ?? [];
+  const contracts = d ? [
+    { label: "Hook", value: d.hook, source: true },
+    { label: "Clearinghouse", value: d.clearinghouse, source: true },
+    { label: "Factory", value: d.factory, source: true },
+    ...d.vaults.flatMap((v, i) => [
+      { label: "Vault " + (i === 0 ? "A" : "B"), value: v.vault, source: true },
+      { label: "Vault " + (i === 0 ? "A" : "B") + " curator", value: v.curator, source: false },
+    ]),
+    { label: (symbols[0] ?? "First") + " demo token", value: d.currencies[0], source: true },
+    { label: (symbols[1] ?? "Second") + " demo token", value: d.currencies[1], source: true },
+    ...(d.faucet ? [{ label: "Faucet", value: d.faucet, source: true }] : []),
+    ...(d.keeper ? [{ label: "Keeper", value: d.keeper, source: false }] : []),
+    { label: "Permit2", value: swapContracts.permit2, source: false },
+    { label: "Universal Router", value: swapContracts.router, source: false },
+  ] : [];
 
-  return <>
+  const walletLine = session
+    ? (connection.wallet?.name ?? "Wallet") + " · " + network
+    : connection.phase === "wrong-chain" && connection.wallet ? connection.wallet.name + " · wrong network"
+    : connection.wallet && connection.phase !== "disconnected" && connection.phase !== "no-wallet"
+    ? connection.wallet.name + (connection.phase === "rpc-error" ? " · connected, network check paused"
+      : connection.phase === "mismatch" ? " · connected, deployment not matched" : " · connecting")
+    : "Disconnected";
+  const latest = receipts[0];
+  return <ExplorerContext.Provider value={publicPair}>
     <a className="skip-link" href="#workspace">Skip to vault workspace</a>
-    <AppHeader current="/workspace" />
+    <AppHeader current="/workspace" network={configuration ? network : undefined} action={d && configuration && vault
+      ? <WalletAction compact connection={connection} network={network} revision={balanceRevision} />
+      : undefined} />
     <main id="workspace" className={"main-shell desk " + styles.workspace}>
       <header className={styles.intro}>
         <div><p className={styles.network}>{network} {d && <span> / {d.chainId}</span>}</p>
           <h1>Vault workspace</h1>
           <p className={styles.deck}>Two vaults share a pool. Choose a role to see what your wallet can do.</p>
         </div>
-        <div className={styles.connect}>
-          {!session ? <button type="button" className="wallet-button" disabled={connection.busy || !d} aria-expanded={!connection.wrongNetwork && connection.wallets.length > 1 ? connection.choose : undefined} onClick={connection.wrongNetwork ? connection.switchNetwork : connection.connect}>
-            {connection.busy ? "Verifying wallet…" : connection.wrongNetwork ? "Switch network" : "Connect wallet"}
-          </button> : <><span title={session.account}>{short(session.account)}</span><button onClick={connection.disconnect}>Disconnect</button></>}
-          {connection.choose && <div className={styles.choices} aria-label="Choose a wallet">
-            {connection.wallets.map(wallet => <button key={wallet.id} onClick={() => connection.open(wallet, true)}>{wallet.name}</button>)}
-          </div>}
-        </div>
       </header>
-      {connection.message && <div role="status" className="desk-notice">{connection.message}</div>}
+      {(session || !d || !configuration || !vault) && <div className={styles.connect}>
+        <WalletAction connection={connection} network={network} revision={balanceRevision} />
+      </div>}
       {!d || !configuration || !vault ? <p role="alert">Deployment unavailable. Check the configured manifest and reload.</p> : <>
-        <PairObserver key={pairRevision} />
+        <PairObserver pair={activePair} />
         <div className="desk-grid">
           <aside className="desk-sidebar">
+            {role === "lp" && hasCohort && <div className={styles.pairSelector}>
+              <h2>Pair</h2>
+              <div className="vault-options">
+                <button type="button" aria-pressed={activePair === "trading"} onClick={() => choosePair("trading")}>Trading pair</button>
+                <button type="button" aria-pressed={activePair === "cohort"} onClick={() => choosePair("cohort")}>Open cohort</button>
+              </div>
+              <p>{cohortExplainer}</p>
+            </div>}
             <h2>Select a vault</h2>
             <div className="vault-options">
               {d.vaults.map((v, i) => <button key={v.vault} aria-pressed={selected === i} onClick={() => setSelected(i)}>
-                <strong>Vault {i === 0 ? "A" : "B"}</strong><small>{short(v.vault)}</small>
+                <strong>Vault {i === 0 ? "A" : "B"}</strong>
               </button>)}
             </div>
-            <dl><dt>Price reference</dt><dd>{referenceLabel(d)}</dd>
-              <dt>Wallet</dt><dd>{session ? "Verified on wallet network" : "Disconnected"}</dd></dl>
-            <details><summary>Deployment identity</summary>
-              <p>Anchor <code>{d.blockHash}</code></p><p>Build <code>{d.buildId}</code></p>
-              <p>Source <code>{configuration.sourceRevision}</code></p>
+            <dl><dt>Prices from</dt><dd>{referenceLabel(d) === "Pool hook" ? "The pool itself" : "An external oracle"}</dd>
+              <dt>Wallet</dt><dd>{walletLine}</dd></dl>
+            <details><summary>Deployment details</summary>
+              <p>Anchor block <code>{d.blockHash}</code></p><p>Build <code>{d.buildId}</code></p>
+              <p>Source revision <code>{configuration.sourceRevision}</code></p>
+              <p>Every contract address is in the Contracts list.</p>
             </details>
-            <Link href="/replay/flow" className={styles.asideLink}>Watch the recorded rebalance <span aria-hidden="true">→</span></Link>
+            <Link href="/replay/flow" prefetch={false} className={styles.asideLink}>Watch the recorded rebalance <span aria-hidden="true">→</span></Link>
           </aside>
           <div className="desk-content">
-            <div className={styles.vaultLine}><strong>Vault {selected === 0 ? "A" : "B"}</strong>
-              <details><summary>Contract addresses</summary>
-                <p>Vault <code>{vault.vault}</code></p><p>Curator <code>{vault.curator}</code></p>
-              </details>
-            </div>
-            <nav className={"role-tabs " + styles.roleTabs} aria-label="Vault journeys">
-              {roleKeys.map(key => <button key={key} aria-pressed={role === key} onClick={() => setRole(key)}>{workspaceRoles[key].name}</button>)}
+            <div className={styles.vaultLine}><strong>{activePair === "cohort" ? "Open cohort · " : ""}Vault {selected === 0 ? "A" : "B"}</strong></div>
+            <p className={styles.pairNote} role="status" aria-live="polite">{pairNote}</p>
+            {banner && <p className="capability-banner" data-tone={open ? "open" : "blocked"}>{banner}</p>}
+            <nav aria-label="Vault journeys">
+              <div className={"role-tabs " + styles.roleTabs} role="tablist" aria-label="Roles" onKeyDown={moveTab}>
+                {roleKeys.map(key => <button key={key} type="button" role="tab" id={"role-tab-" + key} aria-selected={role === key}
+                  aria-controls="role-panel" tabIndex={role === key ? 0 : -1} onClick={() => chooseRole(key)}>{workspaceRoles[key].name}</button>)}
+              </div>
             </nav>
-            {!session ? <section className={styles.rolePreview}>
-              <h2 id={role === "solver" ? "external-solvers" : undefined}>{info.title}</h2><p>{info.detail}</p>
-              {(role === "curator" || role === "solver") && <Link href="/replay/solver">Watch the two-solver rehearsal →</Link>}
-              {role === "solver" && <p><a href="/solver-integration.md">Connect your quoting service</a></p>}
-              {role === "activity" && publicPair ? <a href={"https://sepolia.uniscan.xyz/address/" + vault.vault}>View this vault on Uniscan ↗</a> :
-                <p className={styles.disconnected}>Connect a wallet to check its permissions for this vault.</p>}
-            </section> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}>
-              {role === "lp" && <LPPanel {...session} vault={vault.vault} onTransaction={submitted} />}
-              {(role === "curator" || role === "solver") && <CuratorPanel {...session} role={role} vault={vault.vault} onTransaction={submitted} />}
-              {role === "trader" && <TraderPanel {...session} vault={vault.vault} onTransaction={submitted} />}
-              {role === "activity" && (publicPair ? <PublicActivity {...session} vault={vault.vault} /> : <ActivityPanel {...session} vault={vault.vault} />)}
+            {!session ? <div data-role-panel role="tabpanel" id="role-panel" aria-labelledby={"role-tab-" + role}>
+              {role === "lp" && <>
+                <p className={styles.capLine}>{capability.reason}{" "}<Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
+                <LPPanel vault={vault.vault} pair={activePair} connection={connection} network={network} />
+              </>}
+              {role === "trader" && <>
+                {capability.actionable && <p className={styles.capLine}>{capability.reason}{" "}<Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>}
+                <TraderPreview decimals={d.decimals} action={<WalletAction connection={connection} network={network} revision={balanceRevision} />} />
+              </>}
+              {(role === "solver" || role === "curator") && <section id="external-solvers"
+                className={styles.rolePreview} aria-labelledby="role-preview-title">
+                <h2 id="role-preview-title">{info.title}</h2><p>{info.detail}</p>
+                <p>{capability.reason}</p>
+                <WalletAction connection={connection} network={network} revision={balanceRevision} />
+                <p><Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
+                {role === "solver" && <>
+                  <OpenRequestsPreview vaults={d.vaults.map(v => v.vault)} decimals={d.decimals} symbols={symbols} />
+                  <p><a href="/solver-integration.md">Connect your quoting service</a></p>
+                </>}
+              </section>}
+              {role === "activity" && <>
+                <p className={styles.capLine}>{info.detail} No wallet needed.</p>
+                <PublicActivity vault={vault.vault} />
+              </>}
+            </div> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}
+              data-role-panel role="tabpanel" id="role-panel" aria-labelledby={"role-tab-" + role} inert={connection.inert} aria-busy={connection.inert}>
+              {!capability.actionable && role !== "curator" && <p className={styles.capLine}>{capability.reason}{" "}
+                <Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>}
+              {session.deployment.hook.toLowerCase() !== d.hook.toLowerCase() ? <p role="status">Verifying the selected pair with your wallet…</p> : <>
+                {role === "lp" && <LPPanel {...session} vault={vault.vault} faucet={d.faucet} onTransaction={track} />}
+                {(role === "curator" || role === "solver") && <CuratorPanel {...session} role={role} vault={vault.vault} faucet={d.faucet} onTransaction={track} />}
+                {role === "trader" && <TraderPanel {...session} vault={vault.vault} faucet={d.faucet} onTransaction={track} />}
+                {role === "activity" && <>
+                  <PublicActivity vault={vault.vault} />
+                  {receiptService && <ActivityPanel {...session} vault={vault.vault} />}
+                </>}
+              </>}
             </div>}
-            {receipts.length > 0 && <section className="journey-card" aria-live="polite">
-              <h2>Your transactions</h2>{receipts.map(t => <div key={t.hash}>
-                <strong>{t.state}</strong>
-                <p>{publicPair ? <a href={"https://sepolia.uniscan.xyz/tx/" + t.hash}><code>{t.hash}</code> ↗</a> : <code>{t.hash}</code>}</p>
-                {t.block && <p>Block {t.block} · Execution gas {t.fee} ETH</p>}
+            {receipts.length > 0 && <section className={"journey-card " + styles.spaced} aria-labelledby="workspace-transactions">
+              <h2 id="workspace-transactions">Your transactions</h2>
+              <p className="sr-only" role="status" aria-live="polite">{latest ? latest.label + ": " + latest.state : ""}</p>
+              {receipts.map(t => <div key={t.hash} className={styles.txRow}>
+                <strong>{t.label} · {t.state}</strong>
+                <p><TxHash hash={t.hash} /></p>
+                {t.block && <p>Block {Number(t.block).toLocaleString("en-US")} · Network fee {t.fee}</p>}
+                {t.state === unavailable && <button type="button" onClick={() => track(t.hash, t.label)}>Re-check</button>}
               </div>)}
             </section>}
+            <section className={"journey-card " + styles.spaced} aria-labelledby="workspace-contracts">
+              <h2 id="workspace-contracts">Contracts</h2>
+              <ul className={styles.contracts}>{contracts.map(c => <li key={c.label}>
+                <Address value={c.value} label={c.label} source={c.source} />
+              </li>)}</ul>
+            </section>
           </div>
         </div>
       </>}
     </main>
-  </>;
+  </ExplorerContext.Provider>;
 }
