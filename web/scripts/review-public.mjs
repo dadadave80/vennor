@@ -15,8 +15,8 @@ async function downloadJson(page, button) {
 }
 
 try {
-  for (const width of [1440, 390, 320]) {
-    const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 900 : 844 }, reducedMotion: "reduce", colorScheme: "light" });
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", colorScheme: "light" });
     const page = await context.newPage();
     const errors = [], requests = [];
     page.on("pageerror", e => errors.push(e.message));
@@ -254,7 +254,11 @@ try {
     }
     await heading("Sell now or wait for public swaps?");
     const fill = page.getByRole("slider", { name: "Share filled by public swaps" });
-    assert((await fill.boundingBox()).y < page.viewportSize().height, "The comparison starts below the fold");
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const sliderBox = await fill.boundingBox();
+    assert(sliderBox && sliderBox.y >= 0 && sliderBox.y + sliderBox.height <= height,
+      "The entire comparison slider must fit in the initial viewport");
     await fill.focus();
     await fill.press("Home");
     await page.getByRole("status").filter({ hasText: /Waiting returns .* less/ }).waitFor();

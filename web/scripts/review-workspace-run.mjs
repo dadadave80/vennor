@@ -23,6 +23,12 @@ async function amounts(figure, vault, sent, received) {
   assert.deepEqual(await rows.locator("dt").allTextContents(), [sent, received]);
   return rows.locator("dd").allTextContents();
 }
+async function checkPreviewOrder(figure, action) {
+  const actionBox = await action.boundingBox();
+  const amountsBottom = await figure.locator("dd").evaluateAll(values =>
+    Math.max(...values.map(value => value.getBoundingClientRect().bottom)));
+  assert(actionBox && amountsBottom <= actionBox.y, "Both vaults’ sends and receives must appear above the action");
+}
 async function capture(page, label) {
   if (process.env.VENNOR_SCREENSHOTS) await page.locator("main").screenshot({ path: join(process.env.VENNOR_SCREENSHOTS, label + ".png") });
 }
@@ -79,12 +85,15 @@ try {
       const guestA = await amounts(figure, "Demo vault A", "Sends", "Receives");
       assert.deepEqual(await amounts(figure, "Demo vault B", "Sends", "Receives"), guestA.toReversed());
       await capture(page, "workspace-preview-" + width);
-      await page.getByRole("button", { name: "Connect wallet", exact: true }).click();
+      const connect = page.getByRole("button", { name: "Connect wallet", exact: true });
+      await checkPreviewOrder(figure, connect);
+      await connect.click();
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.click();
       await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor();
       assert.deepEqual(writes, []);
       const expectedA = await amounts(figure, "Demo vault A", "Sends", "Receives");
+      await checkPreviewOrder(figure, run);
       await run.click();
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor({ timeout: 90_000 });
       assert.equal(writes.length, 1);

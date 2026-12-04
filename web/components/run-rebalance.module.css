@@ -14,7 +14,7 @@
 .phase i { width: .55rem; height: .55rem; border: 1.5px solid currentColor; border-radius: 50%; }
 .figure[data-settled=true] .phase { color: var(--vault-a); }
 .figure[data-settled=true] .phase i { background: currentColor; }
-.field { padding: 0 clamp(1rem, 3.8vw, 3.4rem) 1.3rem; }
+.field { display: grid; padding: 1.3rem clamp(1rem, 3.8vw, 3.4rem) 0; }
 .study {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 1fr);
@@ -91,17 +91,21 @@
 .retry { border: 0; background: none; font-weight: 600; }
 
 @media (max-width: 790px) {
-  .order { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .ticket { grid-row: 1; padding-top: 1rem; }
-  .facts { margin-top: .7rem; }
+  .order { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .field { padding-block: 0 1rem; }
+  .study { grid-row: 1; }
+  .ticket { padding-top: .7rem; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .5rem; }
+  .facts div { display: block; padding-block: .45rem; }
   .ticket > p { max-width: none; }
 }
 @media (max-width: 500px) {
-  .page { padding-block: 2rem 1rem; }
-  .intro { margin-bottom: 1.4rem; }
+  .page { padding-block: 1.25rem 1rem; }
+  .intro { margin-bottom: 1rem; }
   .field { padding: 0 .9rem .85rem; }
   .figureHeader { padding: .9rem; }
   .study { grid-template-columns: 1fr .55fr 1fr; padding-block: 1.1rem .35rem; }
+  .vaultDrawing { max-width: 82px; }
   .ledger { gap: 1.2rem; }
   .leg dl div { flex-wrap: wrap; gap: .12rem .35rem; }
   .leg dd { font-size: 1.08rem; }
