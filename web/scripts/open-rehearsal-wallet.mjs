@@ -506,10 +506,11 @@ try {
         return p.request({ method, params }).catch((e) => ({ code: e.code }));
       }, { method, params });
     assert.deepEqual(await probe("eth_accounts"), []);
-    const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).first().click();
+    await page.getByRole("button", { name: "Connect wallet", exact: true }).first().click();
+    const connect = page.getByRole("dialog").getByRole("button", { name: /Vennor rehearsal wallet/i }).click();
     await controls.getByRole("button", { name: "Approve", exact: true }).click();
     await connect;
-    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^Wallet account/i }).waitFor();
     assert.deepEqual(await probe("eth_accounts"), [accounts[index]]);
     if (solverWindow) {
       await controls.getByLabel("Presentation role").selectOption("0");

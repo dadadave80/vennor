@@ -15,7 +15,7 @@ import { GasNotice } from "./gas-notice";
 import { useWorkspaceWallet, type WorkspaceWallet } from "./use-workspace-wallet";
 import { startVisibleInterval } from "./use-visible-interval";
 import { VaultExchange } from "./vault-exchange";
-import { WalletAction } from "./wallet-action";
+import { WalletAction, WalletNotice } from "./wallet-action";
 import styles from "./run-rebalance.module.css";
 
 type Stage = "ready" | "signing" | "pending" | "unknown" | "failed" | "confirmed";
@@ -27,8 +27,8 @@ async function guestPreview(signal: AbortSignal): Promise<RunPreview> {
     key === "block" || key === "epoch" || key === "amount" ? BigInt(value) : value);
 }
 
-function RebalanceOrder({ connection, deployment, publicNetwork }: {
-  connection: WorkspaceWallet; deployment: RunDeployment; publicNetwork: boolean;
+function RebalanceOrder({ connection, deployment, publicNetwork, network }: {
+  connection: WorkspaceWallet; deployment: RunDeployment; publicNetwork: boolean; network: string;
 }) {
   const { session } = connection;
   const account = session?.account, client = session?.client;
@@ -129,10 +129,10 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
       </div>
       <aside className={styles.ticket} aria-label="Transaction details">
         <h2>Transaction details</h2>
-        <dl className={styles.facts}><div><dt>Network</dt><dd>Unichain Sepolia</dd></div>
+        <dl className={styles.facts}><div><dt>Network</dt><dd>{network}</dd></div>
           <div><dt>Test rate</dt><dd>1 VDA = 1 VDB</dd></div></dl>
         <p>The vaults supply both tokens. Your wallet pays gas.</p>
-        <WalletAction connection={connection} network="Unichain Sepolia" revision={result ? 1 : 0} />
+        <WalletAction connection={connection} network={network} label="Connect to rebalance" />
         {session && <div className={styles.operation} inert={connection.inert} aria-busy={connection.inert}>
           <GasNotice client={session.client} account={session.account} />
           {stage === "confirmed" ? <button className="primary-button" onClick={() => {
@@ -158,14 +158,16 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
 
 export function RunRebalance({ configuration, deployment }: { configuration: WorkspaceDeployment | null; deployment: RunDeployment | null }) {
   const connection = useWorkspaceWallet(configuration);
+  const network = configuration?.publicNetwork ? "Unichain Sepolia" : configuration?.environment ?? "Configured network";
   return <ExplorerContext.Provider value={configuration?.publicNetwork === true}>
     <a className="skip-link" href="#workspace-run">Skip to rebalance</a>
-    <AppHeader current="/workspace" network="Unichain Sepolia" />
+    <AppHeader current="/workspace" action={<WalletAction header connection={connection} network={network} />} />
     <main className={"main-shell " + styles.page} id="workspace-run">
       <h1>Run a rebalance</h1>
       <p className={styles.intro}>These two demo vaults are separate from the workspace trading pair.</p>
+      {configuration && <WalletNotice connection={connection} />}
       {configuration && deployment ? <RebalanceOrder key={[connection.session?.account, deployment.runner, configuration.manifest.chainId].join("/")}
-        connection={connection} deployment={deployment} publicNetwork={configuration.publicNetwork} /> :
+        connection={connection} deployment={deployment} publicNetwork={configuration.publicNetwork} network={network} /> :
         <p role="alert">The workspace deployment is unavailable.</p>}
       <nav aria-label="More workspace tools" className={styles.links}>
         <Link href="/workspace?role=trader">Open vault tools</Link>

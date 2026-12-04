@@ -29,7 +29,7 @@ export default function WorkspaceReceiptPage() {
   ];
   return <>
     <a href="#receipt" className="skip-link">Skip to the receipt</a>
-    <AppHeader current="/workspace" network="Unichain Sepolia" />
+    <AppHeader current="/workspace" />
     <main id="receipt" className={styles.page}>
       <Link href="/workspace" className={styles.back}>← Workspace</Link>
       <p className={styles.network}>Unichain Sepolia · {formatTimestamp(settle!.timestamp)}</p>

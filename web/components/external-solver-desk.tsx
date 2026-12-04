@@ -592,7 +592,10 @@ export function ExternalSolverDesk(s: Props) {
         })}
       </ul>}
   </div>;
+  const needsFaucet = !!faucet && (short || cannotCover || buyBalance === 0n);
+  const showsFaucet = request && reading && !proof && !curator && !award && needsFaucet;
   return <section id="external-solvers" className={styles.desk} aria-label="External solver exchange">
+    {!curator && !showsFaucet && <GasNotice account={account} client={client} />}
     <header className={styles.heading}><div>
       <p className={styles.eyebrow}>Solver exchange · Vault {vaultName}</p>
       <h3 ref={exchangeHeading} tabIndex={-1}>{proof ? "The vault has its fill." : curator ? "Who will fill the remainder?" : "Quote the remainder."}</h3>
@@ -684,10 +687,8 @@ export function ExternalSolverDesk(s: Props) {
           </div>
           {status("sign-quote")}{status("refresh-remainder")}
         </>}
-        {faucet && (short || cannotCover || buyBalance === 0n)
-          ? <FaucetButton deployment={{ faucet, currencies: d.currencies, decimals: d.decimals }} account={account} client={client}
-            wallet={s.wallet} primary onTransaction={onTransaction} onFunded={readBuyBalance} onStatus={setFaucetStatus} />
-          : <GasNotice account={account} client={client} />}
+        {faucet && needsFaucet && <FaucetButton deployment={{ faucet, currencies: d.currencies, decimals: d.decimals }} account={account} client={client}
+            wallet={s.wallet} primary onTransaction={onTransaction} onFunded={readBuyBalance} onStatus={setFaucetStatus} />}
         {won ? requestOver || roomExpired ? <p role="status">{solverText.awardExpired}</p> : <>
           <p role="status">Your quote won. Sign a short message (no gas) to load the award, then approve the exact payment.</p>
           <button type="button" className={styles.primary} disabled={busy} onClick={() => run("claim", () => claimAward(room, isPublic), true)}>{label("claim", "Load your award")}</button>

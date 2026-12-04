@@ -99,11 +99,13 @@ try {
     await trader.getByText(/This simulated swap returns/).waitFor();
     const connect = page.getByRole("button", { name: "Connect wallet", exact: true }).first();
     await connect.click();
-    await page.getByRole("alert").filter({ hasText: "Request cancelled in your wallet." }).first().waitFor();
-    await connect.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: /Fork test wallet/i }).click();
+    await dialog.getByText(/declined|cancelled|rejected/i).first().waitFor();
+    await dialog.getByRole("button", { name: /try again|retry/i }).click();
     await page.getByText("This deployment runs on a local fork. Select its loopback RPC in your wallet.").first().waitFor();
     await page.evaluate(() => window.testChain("0x515"));
-    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^Wallet account/i }).waitFor();
     await fits();
 
     // Trader: a first-time visitor draws test tokens, then swaps through Permit2 and the Universal Router.
@@ -193,7 +195,7 @@ try {
     assert.deepEqual(curatorWrites.map((w) => w.method ?? "transaction"), ["eth_signTypedData_v4", "transaction", "transaction"],
       "Expected one signed order, its posting and its closure");
     // The faucet reports its drip in place; every other visitor transaction is listed once mined.
-    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^Wallet account/i }).waitFor();
     // Rows list this account's transactions on the pair in view: the swap's two approvals and the swap.
     await transactions.getByText(/ · Mined$/).nth(2).waitFor();
     for (const w of writes.filter((w) => w.hash)) assert.equal((await call("eth_getTransactionReceipt", [w.hash])).status, "0x1", w.hash);

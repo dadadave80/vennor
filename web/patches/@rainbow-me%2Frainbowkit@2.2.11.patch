@@ -1,0 +1,43 @@
+diff --git a/dist/index.js b/dist/index.js
+index 7915116f6f41bbb6b2941f1fbc989669c8498d4c..c566192e987a861d6bc730b4ed99a052ca15cdd6 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -4663,7 +4663,7 @@ function ConnectDetail({
+           paddingX: "32",
+           style: { textAlign: "center" }
+         },
+-        /* @__PURE__ */ React52.createElement(Text, { color: "modalText", size: "18", weight: "bold" }, ready ? i18n2.t("connect.status.opening", {
++        /* @__PURE__ */ React52.createElement(Text, { color: "modalText", size: "18", weight: "bold" }, connectionError ? React52.createElement("span", { role: "alert" }, "Connection declined or unavailable.") : ready ? i18n2.t("connect.status.opening", {
+           wallet: name
+         }) : hasExtension ? i18n2.t("connect.status.not_installed", {
+           wallet: name
+@@ -4678,7 +4678,7 @@ function ConnectDetail({
+             type: "secondary"
+           }
+         )) : null,
+-        ready && !hasQrCode && /* @__PURE__ */ React52.createElement(React52.Fragment, null, /* @__PURE__ */ React52.createElement(
++        ready && !hasQrCode && /* @__PURE__ */ React52.createElement(React52.Fragment, null, !connectionError && /* @__PURE__ */ React52.createElement(
+           Box,
+           {
+             alignItems: "center",
+@@ -5499,9 +5499,6 @@ function DesktopOptions({ onClose }) {
+   let headerLabel = null;
+   let headerBackButtonLink = null;
+   let headerBackButtonCallback;
+-  useEffect15(() => {
+-    setConnectionError(false);
+-  }, [walletStep, selectedWallet]);
+   const hasExtension = !!selectedWallet?.extensionDownloadUrl;
+   const hasExtensionAndMobile = !!(hasExtension && selectedWallet?.mobileDownloadUrl);
+   switch (walletStep) {
+@@ -6024,7 +6021,9 @@ function MobileOptions({ onClose }) {
+         ActionButton,
+         {
+           label: i18n2.t("intro.get.label"),
+-          onClick: () => setWalletStep("GET" /* Get */),
++          ...wallets.some((wallet) => wallet.downloadUrls?.ios || wallet.downloadUrls?.android || wallet.downloadUrls?.mobile)
++            ? { onClick: () => setWalletStep("GET" /* Get */) }
++            : { href: learnMoreUrl },
+           size: "large",
+           type: "secondary"
+         }

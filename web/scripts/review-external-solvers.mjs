@@ -125,13 +125,15 @@ async function rehearse() {
     await page.addInitScript(() => {
       const provider = { request: ({ method, params }) => window.rehearsalRpc(method, params), on() {}, removeListener() {} };
       window.addEventListener("eip6963:requestProvider", () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", {
-        detail: { info: { uuid: "5d5133d5-ab96-407d-a1e7-3d18b3226797", name: "Vennor fork wallet" }, provider },
+        detail: { info: { uuid: "5d5133d5-ab96-407d-a1e7-3d18b3226797", name: "Vennor fork wallet", rdns: "local.vennor.fork",
+          icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" }, provider },
       })));
     });
     await page.goto(url ?? app + "/workspace?role=" + role + "&openingTx=" + posting.transactionHash);
     await page.getByRole("button", { name: "Refresh", exact: true }).first().waitFor();
     await page.getByRole("button", { name: "Connect wallet", exact: true }).first().click();
-    await page.getByRole("button", { name: "Disconnect", exact: true }).waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: /Vennor fork wallet/i }).click();
+    await page.getByRole("button", { name: /^Wallet account/i }).waitFor();
     return page;
   }
   const button = (page, name) => page.getByRole("button", { name, exact: true });

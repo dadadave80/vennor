@@ -35,7 +35,7 @@ async function capture(page, label) {
 try {
   const beforeHydration = await browser.newPage({ javaScriptEnabled: false });
   await beforeHydration.goto(app + "/workspace/run");
-  assert(await beforeHydration.getByRole("button", { name: "Connect wallet", exact: true }).isDisabled());
+  assert(await beforeHydration.getByRole("region", { name: "Rebalance order" }).getByRole("button", { name: "Connect to rebalance", exact: true }).isDisabled());
   await beforeHydration.close();
   for (const [index, width] of [1440, 390].entries()) {
     const account = accounts[6 + index];
@@ -60,16 +60,28 @@ try {
         return result;
       });
       await page.addInitScript(account => {
-        let decline = true;
+        let decline = true, selected = account;
+        const listeners = new Map();
+        window.selectReviewAccount = address => {
+          selected = address;
+          for (const listener of listeners.get("accountsChanged") ?? []) listener([address]);
+        };
         const info = { uuid: "ece604d0-6960-42a1-8aa4-691bb7a4ce12", name: "Local visitor", rdns: "local.vennor.wallet",
           icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" };
-        const provider = { on() {}, removeListener() {}, async request({ method, params = [] }) {
-          if (method === "eth_accounts" || method === "eth_requestAccounts") return [account];
-          if (method === "eth_sendTransaction" && decline) {
-            decline = false; throw Object.assign(Error("User rejected the request."), { code: 4001 });
-          }
-          return window.forkRequest(method, params);
-        } };
+        const provider = {
+          on(event, listener) { listeners.set(event, [...(listeners.get(event) ?? []), listener]); },
+          removeListener(event, listener) { listeners.set(event, (listeners.get(event) ?? []).filter(fn => fn !== listener)); },
+          async request({ method, params = [] }) {
+            if (method === "eth_accounts" || method === "eth_requestAccounts") return [selected];
+            if (method === "wallet_requestPermissions") {
+              return [{ parentCapability: "eth_accounts", caveats: [{ type: "restrictReturnedAccounts", value: [selected] }] }];
+            }
+            if (method === "eth_sendTransaction" && decline) {
+              decline = false; throw Object.assign(Error("User rejected the request."), { code: 4001 });
+            }
+            return window.forkRequest(method, params);
+          },
+        };
         const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: { info, provider } }));
         window.addEventListener("eip6963:requestProvider", announce); announce();
       }, account);
@@ -85,16 +97,32 @@ try {
       const guestA = await amounts(figure, "Demo vault A", "Sends", "Receives");
       assert.deepEqual(await amounts(figure, "Demo vault B", "Sends", "Receives"), guestA.toReversed());
       await capture(page, "workspace-preview-" + width);
-      const connect = page.getByRole("button", { name: "Connect wallet", exact: true });
+      const connect = page.getByRole("region", { name: "Rebalance order" }).getByRole("button", { name: "Connect to rebalance", exact: true });
       await checkPreviewOrder(figure, connect);
       await connect.click();
+      await page.getByRole("dialog").getByRole("button", { name: /Local visitor/i }).click();
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.click();
       await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor();
       assert.deepEqual(writes, []);
       const expectedA = await amounts(figure, "Demo vault A", "Sends", "Receives");
       await checkPreviewOrder(figure, run);
-      await run.click();
+      if (index === 1) {
+        // Hold the actual block so the wallet and an optional browser RPC both see a pending transaction.
+        const automine = await call("anvil_getAutomine");
+        await call("evm_setAutomine", [false]);
+        try {
+          await run.click();
+          await page.getByText("Transaction submitted. Waiting for the clearinghouse receipt.").waitFor();
+          assert.equal(writes.length, 1);
+          await page.evaluate(address => window.selectReviewAccount(address), accounts[9]);
+          await run.waitFor();
+          assert.equal(await page.getByRole("heading", { name: "Your rebalance receipt" }).count(), 0);
+          assert.equal(await page.getByText(writes[0], { exact: true }).count(), 0);
+          await call("evm_mine");
+        } finally { await call("evm_setAutomine", [automine]); }
+        await page.evaluate(address => window.selectReviewAccount(address), account);
+      } else await run.click();
       await page.getByRole("heading", { name: "Your rebalance receipt" }).waitFor({ timeout: 90_000 });
       assert.equal(writes.length, 1);
       const receipt = await call("eth_getTransactionReceipt", [writes[0]]);

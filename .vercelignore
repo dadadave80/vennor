@@ -5,6 +5,7 @@
 !/web
 /web/*
 !/web/package.json
+!/web/patches
 !/web/tsconfig.json
 !/web/next.config.ts
 !/web/next-env.d.ts
