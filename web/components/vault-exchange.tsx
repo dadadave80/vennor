@@ -67,6 +67,10 @@ export function VaultExchange({ flow, settled, pending, note }: {
       <span className={styles.phase} role="status"><i aria-hidden="true" />{settled ? "Confirmed fills" : pending ? "Awaiting receipt" : "Expected fills"}</span>
     </figcaption>
     <div className={styles.field}>
+      <div className={styles.ledger}>
+        <VaultAmounts name="Demo vault A" leg={flow?.vaultA} settled={settled} />
+        <VaultAmounts name="Demo vault B" leg={flow?.vaultB} settled={settled} />
+      </div>
       <div className={styles.study} aria-hidden="true">
         <div className={styles.vaultA}><VaultDrawing /></div>
         <div className={styles.routes}>
@@ -74,10 +78,6 @@ export function VaultExchange({ flow, settled, pending, note }: {
           <span className={styles.inbound}><i />{flow ? fullAmount(flow.vaultB.sends.amount, 18) + " " + flow.vaultB.sends.symbol : "—"}</span>
         </div>
         <div className={styles.vaultB}><VaultDrawing round /></div>
-      </div>
-      <div className={styles.ledger}>
-        <VaultAmounts name="Demo vault A" leg={flow?.vaultA} settled={settled} />
-        <VaultAmounts name="Demo vault B" leg={flow?.vaultB} settled={settled} />
       </div>
     </div>
     <p className={styles.figureNote}>{note}</p>

@@ -131,7 +131,7 @@ function RebalanceOrder({ connection, deployment, publicNetwork }: {
         <h2>Transaction details</h2>
         <dl className={styles.facts}><div><dt>Network</dt><dd>Unichain Sepolia</dd></div>
           <div><dt>Test rate</dt><dd>1 VDA = 1 VDB</dd></div></dl>
-        <p>The vaults supply both tokens. Your wallet pays the network gas fee.</p>
+        <p>The vaults supply both tokens. Your wallet pays gas.</p>
         <WalletAction connection={connection} network="Unichain Sepolia" revision={result ? 1 : 0} />
         {session && <div className={styles.operation} inert={connection.inert} aria-busy={connection.inert}>
           <GasNotice client={session.client} account={session.account} />
@@ -163,7 +163,7 @@ export function RunRebalance({ configuration, deployment }: { configuration: Wor
     <AppHeader current="/workspace" network="Unichain Sepolia" />
     <main className={"main-shell " + styles.page} id="workspace-run">
       <h1>Run a rebalance</h1>
-      <p className={styles.intro}>This separate two-vault demo uses a fixed 1:1 test rate. The trading pair appears under “Onchain pair” in the vault workspace.</p>
+      <p className={styles.intro}>These two demo vaults are separate from the workspace trading pair.</p>
       {configuration && deployment ? <RebalanceOrder key={[connection.session?.account, deployment.runner, configuration.manifest.chainId].join("/")}
         connection={connection} deployment={deployment} publicNetwork={configuration.publicNetwork} /> :
         <p role="alert">The workspace deployment is unavailable.</p>}

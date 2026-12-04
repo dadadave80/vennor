@@ -19,19 +19,18 @@ export function RebalanceComparison({ onTrade }: { onTrade?: () => void }) {
   return <section className={styles.comparison} aria-labelledby="comparison-title">
     <header className={styles.intro}>
       <h1 id="comparison-title">Sell now or wait for public swaps?</h1>
-      <p>These figures come from one recorded Unichain Sepolia order placed, filled and settled by the operator’s own wallet.
-        Vault A sold {sold(orderAmount)} {sellAsset.symbol}. Change the split to compare the proceeds.</p>
+      <p>Change the public fill share to compare proceeds for Vault A’s recorded Unichain Sepolia order.</p>
     </header>
     <div className={styles.order}>
       <div className={styles.ticket}><h2>{sold(orderAmount)} {sellAsset.symbol} to sell</h2><span>{recorded ? "Recorded split" : "Modeled split"}</span></div>
+      <div className={styles.controlLabel}><label htmlFor="comparison-fill">Share filled by public swaps</label><strong>{percent}</strong></div>
+      <input id="comparison-fill" className={styles.slider} type="range" min="0" max="10000" step="1" value={share}
+        aria-valuetext={percent + (recorded ? ", recorded fill" : "")} onChange={e => setShare(e.currentTarget.valueAsNumber)} />
       <div className={styles.bar} aria-hidden="true"><i style={{ width: percent }} /></div>
       <dl className={styles.amounts}>
         <div><dt>Public swaps</dt><dd>{sold(publicSold)} <small>{sellAsset.symbol}</small></dd></div>
         <div><dt>Solver remainder</dt><dd>{sold(solverSold)} <small>{sellAsset.symbol}</small></dd></div>
       </dl>
-      <div className={styles.controlLabel}><label htmlFor="comparison-fill">Share filled by public swaps</label><strong>{percent}</strong></div>
-      <input id="comparison-fill" className={styles.slider} type="range" min="0" max="10000" step="1" value={share}
-        aria-valuetext={percent + (recorded ? ", recorded fill" : "")} onChange={e => setShare(e.currentTarget.valueAsNumber)} />
       <div className={styles.assumption}>
         <div><label htmlFor="comparison-price">Assumed sell-now price</label><small>{buyAsset.symbol} per {sellAsset.symbol}</small></div>
         <input id="comparison-price" type="text" inputMode="decimal" value={price} autoComplete="off" maxLength={340}
@@ -47,6 +46,7 @@ export function RebalanceComparison({ onTrade }: { onTrade?: () => void }) {
       </p>
       <div className={styles.notes}>
         <details><summary>How prices are calculated</summary>
+          <p>The operator’s own wallet placed, filled and settled this Unichain Sepolia order.</p>
           <p>The receipt implies {bought(publicPrice)} {buyAsset.symbol} per {sellAsset.symbol} for the public fill and {bought(solverPrice)} for the remainder.
             Moving the slider holds both rates fixed. The sell-now price is hypothetical. Both totals exclude network gas.</p>
         </details>
