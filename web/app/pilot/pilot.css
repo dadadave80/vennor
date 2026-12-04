@@ -25,3 +25,17 @@
 .pilot th:first-child { text-align:left; }
 .pilot .pilot-note a { text-decoration:underline; }
 @media (max-width:520px) { .pilot table { font-size:.8rem; } .pilot .pilot-nav { display:flex; gap:.5rem; padding:0; border:0; background:none; } .pilot .pilot-nav button { flex:1 1 auto; border:1px solid var(--line); background:var(--surface); font-size:.88rem; padding-inline:.8rem; } .pilot .pilot-nav button[aria-pressed="true"] { background:var(--ink); color:light-dark(white, var(--background)); border-color:var(--ink); } }
+
+.buyback-ledgers { display: none; }
+@media (max-width: 520px) {
+  .buyback-table { display: none; }
+  .buyback-ledgers { display: grid; gap: .9rem; }
+  .buyback-ledgers h3, .buyback-ledgers h4 { font-size: 1rem; }
+  .buyback-ledgers h4 { border-top: 1px solid var(--line); padding-top: .65rem; }
+  .buyback-ledgers dl { margin: .25rem 0 0; }
+  .buyback-ledgers dl div { display: flex; justify-content: space-between; gap: .7rem; padding: .15rem 0; font-size: .88rem; }
+  .buyback-ledgers dt { color: var(--muted); }
+  .buyback-ledgers dd { margin: 0; overflow-wrap: anywhere; text-align: right; font-variant-numeric: tabular-nums; }
+  .buyback-ledgers dl div:first-child { font-size: 1rem; font-weight: 650; }
+  .buyback-ledgers dl div:first-child dt { color: var(--ink); }
+}

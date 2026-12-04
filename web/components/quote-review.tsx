@@ -77,6 +77,7 @@ export function QuoteReviewDesk() {
   const [drafts, setDrafts] = useState(() => ({ synthetic:exampleQuoteReview(), operator:blankQuoteReview() }));
   const [lane, setLane] = useState<ReviewLane>("synthetic");
   const [notice, setNotice] = useState("");
+  const [filesOpen, setFilesOpen] = useState(false);
   const reading = useRef(0);
   const review = drafts[lane];
   const { status, terms, reasons } = assessQuoteReview(review);
@@ -102,6 +103,7 @@ export function QuoteReviewDesk() {
   function selectLane(next: ReviewLane) {
     reading.current++;
     setLane(next);
+    setFilesOpen(next === "operator");
     setNotice("");
   }
 
@@ -133,10 +135,7 @@ export function QuoteReviewDesk() {
   return <>
     <header className={styles.intro}>
       <h1>Quote review</h1>
-      <div className={styles.introCopy}>
-        <p>Would both sides take this trade? Compare a vault sale and a buyer’s purchase against the routes each could take alone.</p>
-        <a href="#overlap">Check two request histories <span aria-hidden="true">↓</span></a>
-      </div>
+      <p>Compare a paired trade with the routes the seller and buyer could take independently.</p>
     </header>
 
     <div className={styles.toolbar}>
@@ -144,7 +143,9 @@ export function QuoteReviewDesk() {
         <button aria-pressed={lane === "synthetic"} onClick={() => selectLane("synthetic")}>Synthetic example</button>
         <button aria-pressed={lane === "operator"} onClick={() => selectLane("operator")}>My quotes</button>
       </div>
-      <div className={styles.files}>
+      <button className={styles.filesToggle} type="button" aria-expanded={filesOpen} aria-controls="review-file-actions"
+        onClick={() => setFilesOpen(open => !open)}>Files <span aria-hidden="true">{filesOpen ? "▴" : "▾"}</span></button>
+      <div id="review-file-actions" className={styles.files} data-open={filesOpen}>
         <label className={styles.fileButton}>Open JSON
           <input type="file" accept=".json,application/json" onChange={e => {
             const file = e.currentTarget.files?.[0];
@@ -164,6 +165,15 @@ export function QuoteReviewDesk() {
           <span>{review.size ? `${review.size} WETH` : "WETH"} / USDC</span>
         </div>
         <h2 id="review-verdict" aria-live="polite">{verdicts[status]}</h2>
+      </div>
+      <div className={styles.pair}>
+        <Outcome role="seller" gain={terms?.sellerGain} proposed={terms?.proceeds} outside={review.seller.amount} />
+        <Outcome role="buyer" gain={terms?.buyerGain} proposed={terms?.spend} outside={review.buyer.amount} />
+        <div className={styles.combined}><span>Combined change</span>
+          <strong>{terms ? `${money(terms.sellerGain + terms.buyerGain, true)} USDC` : "—"}</strong>
+        </div>
+      </div>
+      <div className={styles.terms}>
         <p className={styles.rationale}>
           {status === "improves" ? "Both sides beat their stated outside routes after costs."
             : status === "decline" ? reasons.join(" ")
@@ -176,15 +186,9 @@ export function QuoteReviewDesk() {
             onChange={e => updateRoute("paired", {amount:e.currentTarget.value})} /><span>USDC</span></span>
         </label>
       </div>
-      <div className={styles.pair}>
-        <Outcome role="seller" gain={terms?.sellerGain} proposed={terms?.proceeds} outside={review.seller.amount} />
-        <Outcome role="buyer" gain={terms?.buyerGain} proposed={terms?.spend} outside={review.buyer.amount} />
-        <div className={styles.combined}><span>Combined change</span>
-          <strong>{terms ? `${money(terms.sellerGain + terms.buyerGain, true)} USDC` : "—"}</strong>
-        </div>
-      </div>
     </section>
     <p className={styles.privacy}>This review uses the terms you enter and runs in your browser. Export a file to keep a copy before reloading.</p>
+    <a className={styles.historyLink} href="#overlap">Check two request histories <span aria-hidden="true">↓</span></a>
 
     <div className={styles.work} key={lane}>
       <section className={styles.scope} aria-labelledby="scope-heading">

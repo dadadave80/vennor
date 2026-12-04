@@ -73,7 +73,12 @@
 .destinations { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .destinations a { display: inline-flex; align-items: center; min-height: 44px; }
 .presentation { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
-.presentation .frame { width: 100%; min-width: 0; }
+.presentation .frame { display: flex; flex-direction: column; width: 100%; min-width: 0; }
+/* Match the hydrated tab order while the server-rendered presentation is on screen. */
+@media (min-width: 621px) and (min-height: 701px) {
+  .presentation .scope { order: -2; }
+  .presentation [role="tabpanel"] { order: -1; }
+}
 .wordmark { width: clamp(90px, 8vw, 130px); aspect-ratio: 472 / 110; flex-shrink: 0; background: var(--ink); mask: url("/brand/vennor-wordmark.svg") center / contain no-repeat; }
 @media (forced-colors: active) { .wordmark { background: CanvasText; forced-color-adjust: none; } }
 .keyHint { padding: 10px 0; }

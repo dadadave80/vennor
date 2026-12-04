@@ -25,6 +25,12 @@ try {
       const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       assert(documentWidth <= width, `${page.url()} is ${documentWidth}px wide at a ${width}px viewport`);
     };
+    const onFirstScreen = async locator => {
+      assert(await locator.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.height > 0 && box.top + scrollY >= 0 && box.bottom + scrollY <= innerHeight;
+      }), "Expected on the first " + width + " × " + height + " screen: " + await locator.innerText());
+    };
     const link = name => page.getByRole("link", { name, exact: true });
     const button = name => page.getByRole("button", { name, exact: true });
     const tab = name => page.getByRole("tab", { name, exact: true });
@@ -138,6 +144,34 @@ try {
     await page.waitForURL(app + "/replay/flow/present#lp");
     await heading("Did my vault get its terms?");
     assert.equal(await page.getByRole("navigation", { name: "Application" }).count(), 0);
+    if (width <= 390) {
+      await page.evaluate(() => document.fonts.ready);
+      for (const [role] of roles) await onFirstScreen(tab(role));
+      await onFirstScreen(link("Exit presentation"));
+    }
+    const activeTab = tab("Liquidity provider");
+    const stage = page.getByRole("tabpanel");
+    const controls = [activeTab];
+    if (width === 1440) controls.push(button("Replay from start"));
+    controls.push(link("Exit presentation"), page.getByRole("link", { name: /^Open liquidity provider workspace/ }));
+    const tabOrder = width <= 620 || height <= 700 ? [...controls, stage] : [stage, ...controls];
+    await picker.focus();
+    for (const stop of tabOrder) {
+      await page.keyboard.press("Tab");
+      assert(await stop.evaluate(el => el === document.activeElement), "Tab must follow the presentation layout at " + width + "px");
+    }
+    if (width === 320) {
+      for (const viewport of [{ width: 1024, height: 800 }, { width, height }]) {
+        await page.setViewportSize(viewport);
+        await page.waitForFunction(first => {
+          const scene = document.getElementById("flow-panel");
+          const tabs = document.querySelector('[role="tablist"]');
+          return !!(scene.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING) === first;
+        }, viewport.width === 1024);
+        assert(await stage.evaluate(el => el === document.activeElement));
+        assert.equal(await activeTab.getAttribute("aria-selected"), "true");
+      }
+    }
     await page.keyboard.press("ArrowRight");
     await heading("One vault has 1 WETH to sell.");
     assert.equal(await page.locator('img[src*="sculpture"]').count(), 0);
@@ -348,6 +382,22 @@ try {
     }
     await link("Review your own quotes").click();
     await heading("Decline this pairing.");
+    if (width < 400) {
+      await page.evaluate(() => document.fonts.ready);
+      const decision = page.getByRole("region", { name: "Decline this pairing." });
+      await onFirstScreen(decision.getByText("Synthetic decision", { exact: true }));
+      for (const gain of ["−1", "+8"]) await onFirstScreen(decision.getByText(gain, { exact: true }));
+      assert.equal(await button("Files").getAttribute("aria-expanded"), "false");
+      assert.equal(await button("Export review").count(), 0);
+      await button("My quotes").click();
+      await heading("Awaiting terms.");
+      await page.getByText("Private decision", { exact: true }).waitFor();
+      assert.equal(await button("Files").getAttribute("aria-expanded"), "true");
+      assert(await page.getByLabel("Open JSON").isVisible());
+      await button("Synthetic example").click();
+      await heading("Decline this pairing.");
+      await button("Files").click();
+    }
     const bid = page.getByRole("textbox", { name: "Paired transfer for the full size in USDC" });
     await bid.fill("1999");
     await heading("Both sides improve.");
