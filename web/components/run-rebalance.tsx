@@ -16,6 +16,7 @@ import { useWorkspaceWallet, type WorkspaceWallet } from "./use-workspace-wallet
 import { startVisibleInterval } from "./use-visible-interval";
 import { VaultExchange } from "./vault-exchange";
 import { WalletAction, WalletNotice } from "./wallet-action";
+import { WorkspaceHistory } from "./workspace-history";
 import styles from "./run-rebalance.module.css";
 
 type Stage = "ready" | "signing" | "pending" | "unknown" | "failed" | "confirmed";
@@ -153,6 +154,7 @@ function RebalanceOrder({ connection, deployment, publicNetwork, network }: {
         {result && <><div><dt>Batch</dt><dd>{result.batchId}</dd></div><div><dt>Execution gas fee</dt><dd>{formatFee(result.fee)}</dd></div></>}
       </dl>
     </section>}
+    {publicNetwork && session && !connection.inert && <WorkspaceHistory session={session} deployment={deployment} recent={result} />}
   </section>;
 }
 

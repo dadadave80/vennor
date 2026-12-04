@@ -10,7 +10,7 @@ export type RunDeployment = { runner: Address; clearinghouse: Address; runtimeHa
 export type VaultLeg = { sends: { symbol: string; amount: bigint }; receives: { symbol: string; amount: bigint } };
 export type RunFlow = { vaultA: VaultLeg; vaultB: VaultLeg };
 export type RunPreview = { block: bigint; epoch: bigint; flow: RunFlow };
-export type ConfirmedRun = { block: bigint; hash: Hash; batchId: Hash; fee: bigint; flow: RunFlow };
+export type ConfirmedRun = { block: bigint; logIndex: number; hash: Hash; batchId: Hash; fee: bigint; flow: RunFlow };
 
 export const runAbi = parseAbi([
   "function rebalance() returns (bytes32 batchId)",
@@ -125,7 +125,7 @@ export async function readConfirmedRun(
       f.matchedBuy !== pair.lot || f.residualSell !== 0n || f.residualBuy !== 0n || f.explicitFeeQuote !== 0n)) return null;
   const symbols = await tokenSymbols(client, pair);
   const [sell, buy] = run.vaultASoldToken0 ? symbols : [symbols[1], symbols[0]];
-  return { block: receipt.blockNumber, hash: receipt.transactionHash, batchId: batch.batchId,
+  return { block: receipt.blockNumber, logIndex: runs[0]!.logIndex, hash: receipt.transactionHash, batchId: batch.batchId,
     fee: receipt.gasUsed * receipt.effectiveGasPrice, flow: {
       vaultA: vaultLeg(sell, buy, a.sold, a.matchedBuy),
       vaultB: vaultLeg(buy, sell, b.sold, b.matchedBuy),
