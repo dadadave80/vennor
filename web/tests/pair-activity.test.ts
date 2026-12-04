@@ -115,6 +115,7 @@ test("an explorer 5xx falls back to RPC logs in pages of at most 1,000 blocks", 
   const activity = await pairActivity(contracts, client as never, true, fetcher);
   expect(activity.source).toBe("rpc");
   expect(activity.coveredFrom).toBe(15_001);
+  expect(activity.coveredThrough).toBe(20_000);
   expect(windows.length).toBe(5);
   for (const [from, to] of windows) expect(to - from + 1n <= rpcPageBlocks).toBe(true);
   expect(windows[0]![0]).toBe(15_001n);
@@ -129,7 +130,7 @@ test("a private deployment never calls the explorer", async () => {
   }) as unknown as typeof fetch;
   const client = { getBlockNumber: async () => 10n, getLogs: async () => [] };
   const activity = await pairActivity(contracts, client as never, false, fetcher);
-  expect(activity).toEqual({ rows: [], source: "rpc", coveredFrom: 0 });
+  expect(activity).toEqual({ rows: [], source: "rpc", coveredFrom: 0, coveredThrough: 10 });
 });
 
 test("rows read in plain language with token symbols, and fills name no token", () => {

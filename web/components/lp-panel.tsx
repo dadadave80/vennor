@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { type Address, formatUnits, getAbiItem, type Hash, parseUnits } from "viem";
+import { type Address, formatUnits, getAbiItem, type Hash } from "viem";
 import { pairClearinghouseAbi } from "@vennor/sdk";
 import type { JourneyProps } from "../lib/client";
 import { recentWindows } from "../lib/block-windows";
 import { friendlyError } from "../lib/errors";
-import { formatAmount, formatBps, formatTimestamp, fullAmount } from "../lib/format";
+import { compactDecimal, formatAmount, formatBps, formatTimestamp, fullAmount } from "../lib/format";
 import { formatPolicyValue, type PolicyKey, policyLabels, tokenLabel } from "../lib/labels";
 import {
   amountAtoms,
@@ -23,18 +23,18 @@ import {
   sendLP,
   subscriptionBasket,
 } from "../lib/lp";
-import type { PairKey } from "../lib/workspace-roles";
+import type { PairSnapshot } from "../lib/pair-observer";
 import { Address as AddressChip, TxHash } from "./address";
 import { FaucetButton } from "./faucet-button";
 import { GasNotice } from "./gas-notice";
-import { usePair } from "./pair-store";
 import { TxStatus } from "./tx-status";
 import type { WorkspaceWallet } from "./use-workspace-wallet";
 import { useVisibleInterval } from "./use-visible-interval";
+import type { ReadControls } from "./workspace-reads";
 import { WalletAction } from "./wallet-action";
 
-type ConnectedProps = JourneyProps & { pair?: PairKey; faucet?: Address };
-type PreviewProps = { vault: Address; pair?: PairKey; connection: WorkspaceWallet; network: string };
+type ConnectedProps = JourneyProps & { vaultName: string; reads: ReadControls; faucet?: Address };
+type PreviewProps = { vaultName: string; vault: Address; snapshot: PairSnapshot | null; error: string | null; connection: WorkspaceWallet; network: string };
 /** Without a wallet session the panel previews a basket from the public pair snapshot. */
 export type LPPanelProps = ConnectedProps | PreviewProps;
 type LPActionId = "approve0" | "approve1" | "deposit" | "exit" | "activate";
@@ -46,7 +46,6 @@ type TxState = {
 };
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const testTokens = <span className="test-token-badge">Test tokens · no market price</span>;
 
 export function LPPanel(props: LPPanelProps) {
   if (!("client" in props)) return <LPPreview {...props} />;
@@ -58,14 +57,12 @@ export function LPPanel(props: LPPanelProps) {
   );
 }
 
-function LPPreview({ vault, pair = "trading", connection, network }: PreviewProps) {
-  const { snapshot, error, refresh } = usePair(pair);
+function LPPreview({ vaultName, vault, snapshot, error, connection, network }: PreviewProps) {
   const [amount, setAmount] = useState("");
   const help = useId();
   const v = snapshot?.vaults.find((x) => same(x.address, vault));
   const symbols = snapshot?.symbols ?? [];
   const label = (n: 0 | 1) => tokenLabel(symbols, n);
-  const shown = (value: string) => formatAmount(parseUnits(value, 18), 18);
   let basket: ReturnType<typeof previewSubscription> | undefined, entryError = "";
   if (v?.depositsOpen && amount) {
     try {
@@ -77,13 +74,9 @@ function LPPreview({ vault, pair = "trading", connection, network }: PreviewProp
   return (
     <section className="journey-panel lp-panel" aria-label="Liquidity provider">
       <header>
-        <h2>Vault position preview</h2>
+        <h2>{vaultName} position preview</h2>
       </header>
-      {!v && error && (
-        <p role="alert">
-          {error} <button type="button" onClick={() => void refresh(true)}>Retry</button>
-        </p>
-      )}
+      {!v && error && <p>Position preview unavailable. Retry the public pair read above.</p>}
       {!v && !error && <p>Loading vault state…</p>}
       {v && snapshot && (
         <>
@@ -96,16 +89,17 @@ function LPPreview({ vault, pair = "trading", connection, network }: PreviewProp
                 : v.depositsOpen
                 ? "Open for subscription."
                 : "Deposits closed.")
-              : "Active position."} Verified at block {snapshot.blockNumber}.
+              : "Active position."}
           </p>
-          <dl>
-            <dt>Vault assets</dt>
-            <dd>
-              {shown(v.assets[0]!)} {label(0)} · {shown(v.assets[1]!)} {label(1)} {testTokens}
-            </dd>
-            <dt>Total shares</dt>
-            <dd>{shown(v.supply)}</dd>
+          <dl className="position-summary">
+            <div><dt>Total shares</dt><dd>{compactDecimal(v.supply)}</dd></div>
+            <div><dt>Vault assets</dt><dd>{v.assets.map((amount, i) => <span key={i}>{compactDecimal(amount)} {label(i as 0 | 1)}</span>)}</dd></div>
           </dl>
+          <details><summary>Exact vault amounts</summary>
+            <dl><dt>Total shares</dt><dd>{v.supply}</dd><dt>Vault assets</dt>
+              <dd>{v.assets.map((amount, i) => amount + " " + label(i as 0 | 1)).join(" · ")}</dd>
+            </dl>
+          </details>
           {v.depositsOpen && (
             <fieldset>
               <legend>Subscribe to this cohort</legend>
@@ -139,10 +133,11 @@ function LPPreview({ vault, pair = "trading", connection, network }: PreviewProp
   );
 }
 
-function LPView({ client, wallet, account, deployment, vault, faucet, onTransaction }: ConnectedProps) {
+function LPView({ vaultName, reads, client, wallet, account, deployment, vault, faucet, onTransaction }: ConnectedProps) {
   const [snapshot, setSnapshot] = useState<LPSnapshot | null>(null),
     [error, setError] = useState(""),
     [tokenState, setTokenState] = useState<Awaited<ReturnType<typeof readTokenState>> | null>(null);
+  const [reading, setReading] = useState(true);
   const [reload, setReload] = useState(0),
     [amount, setAmount] = useState(""),
     [shareAmount, setShareAmount] = useState("");
@@ -154,6 +149,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
   const [historyError, setHistoryError] = useState(false), [historyReload, setHistoryReload] = useState(0);
   const [faucetShown, setFaucetShown] = useState(false);
   const live = useRef(true), inFlight = useRef(false);
+  const balanceRead = useRef(0);
   const help = useId(), faucetId = useId().replace(/:/g, "") + "-faucet";
   const shareBalanceId = useId(), withdrawalHintId = useId();
   useEffect(() => {
@@ -164,23 +160,25 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
   }, []);
   useEffect(() => {
     let active = true;
-    setError("");
+    setReading(true);
     readLP({ client, account, deployment, vault }).then((s) => {
       if (!active) return;
+      balanceRead.current++;
       setSnapshot(s);
+      setError("");
       setTokenState(null);
     }).catch((e) => {
       if (active) setError(friendlyError(e).message);
-    });
+    }).finally(() => { if (active) setReading(false); });
     return () => {
       active = false;
     };
-  }, [client, account, deployment, vault, reload]);
+  }, [client, account, deployment, vault, reload, reads.revision]);
   const head = snapshot?.block;
   useEffect(() => {
     if (!head) return;
     let active = true;
-    setHistoryError(false);
+    setCollected(null); setUpdates(null); setHistoryError(false);
     recentCollectedFees({ client, account, deployment, vault }, head).then((f) => {
       if (active) setCollected(f);
     }).catch(() => {
@@ -211,8 +209,9 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
     };
   }, [head, historyReload, client, account, deployment, vault]);
   const readBalances = useCallback(async () => {
+    const id = ++balanceRead.current;
     const next = await readTokenState({ client, account, deployment, vault });
-    if (live.current) setTokenState(next);
+    if (live.current && id === balanceRead.current) setTokenState(next);
   }, [client, account, deployment, vault]);
   useVisibleInterval(() => {
     if (!inFlight.current) void readBalances().catch(() => {});
@@ -237,7 +236,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
   const needsTokens = !!s && !!faucet && (basket ? lacking.length > 0 : held(0) === 0n || held(1) === 0n);
   const [faucetStatus, setFaucetStatus] = useState({ cooling: false, blocked: false });
   // The faucet is a next step only while it can drip; during its cooldown the basket has to fit the balance.
-  const faucetNext = needsTokens && !faucetStatus.cooling;
+  const faucetNext = !!s?.setup && !s.depositsClosed && needsTokens && !faucetStatus.cooling;
   const fillMax = () => setAmount(formatUnits(floorAmount(maxAmount, deployment.decimals[0]), deployment.decimals[0]));
   useEffect(() => {
     if (needsTokens) setFaucetShown(true);
@@ -276,8 +275,18 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
     };
   }, [s, shares, shareError, key, client, account, deployment, vault]);
   const busy = tx !== null && (tx.phase === "wallet" || tx.phase === "confirming" || tx.phase === "refreshing");
+  const unverified = reading || !!error;
+  const { onRead } = reads;
+  useEffect(() => {
+    const block = s ? "Block " + String(s.block.number) : "Reading…";
+    onRead("position", { loading: reading, busy, failed: !!error, hasShares: !!s && s.shares > 0n, canWithdraw: !!s && !s.closed && s.shares > 0n && !unverified && !busy && !shareAmount,
+      detail: error ? (s ? "Last verified: " + block + ". " : "") + error : block });
+  }, [s, error, reading, unverified, busy, shareAmount, onRead]);
+  const entitlement = (i: 0 | 1) => s && s.supply > 0n ? s.assets[i] * s.shares / s.supply : 0n;
+  const exact = (atoms: bigint, i: 0 | 1) => fullAmount(atoms, deployment.decimals[i]) + " " + label(i);
   const withdrawal = !shareError && quoteKey === key ? output : null;
-  const withdrawalHint = busy && tx.phase === "wallet" ? "Respond to the request in your wallet."
+  const withdrawalHint = unverified ? (error ? "Retry the position read before withdrawing." : "Reading the current position…")
+    : busy && tx.phase === "wallet" ? "Respond to the request in your wallet."
     : busy ? "Wait for the current transaction to finish."
     : !shareAmount ? "Enter a share amount to preview your withdrawal."
     : shareError || (quoteKey === key && previewError) || (!withdrawal && "Checking withdrawal amounts…");
@@ -310,7 +319,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
       />
     );
   async function act(id: LPActionId, action: LPAction) {
-    if (inFlight.current) return;
+    if (inFlight.current || unverified) return;
     inFlight.current = true;
     let sent: Hash | undefined;
     setTx({ id, phase: "wallet" });
@@ -327,6 +336,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
       const refreshed = await readLP({ client, account, deployment, vault }).catch(() => null);
       if (live.current) {
         if (refreshed) {
+          balanceRead.current++;
           setSnapshot(refreshed);
           setTokenState(null);
         }
@@ -351,12 +361,11 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
   return (
     <section className="journey-panel lp-panel" aria-label="Liquidity provider">
       <header>
-        <h2>Your vault position</h2>
-        <button type="button" onClick={() => setReload((v) => v + 1)} disabled={busy}>Refresh</button>
+        <h2>Your position in {vaultName}</h2>
       </header>
       {error && (
         <p role="alert">
-          {error} <button type="button" onClick={() => setReload((v) => v + 1)}>Retry</button>
+          {s && "Showing your last verified position. "}{error} <button type="button" disabled={busy || reading} onClick={() => setReload((v) => v + 1)}>Retry position</button>
         </p>
       )}
       {!s && !error && <p>Loading vault state…</p>}
@@ -371,46 +380,32 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
                 : s.depositsClosed
                 ? "Deposits closed."
                 : "Open for subscription.")
-              : "Active position."} Verified at block {String(s.block.number)}.
+              : "Active position."}
           </p>
           {s.paused && <p>Management paused. You can still withdraw in kind.</p>}
           {s.expired && <p>The mandate has expired. You can still withdraw in kind.</p>}
           {s.stale && <p>The reference price is stale or unavailable. You can still withdraw in kind.</p>}
-          <dl>
-            <dt>Vault assets</dt>
-            <dd>{display(s.assets[0], 0)} · {display(s.assets[1], 1)} {testTokens}</dd>
-            <dt>Fiat value</dt>
-            <dd>Unavailable for these test tokens</dd>
-            <dt>Idle assets</dt>
-            <dd>{display(s.tokens[0].idle, 0)} · {display(s.tokens[1].idle, 1)}</dd>
-            <dt>Fees collected in the last 2,000 blocks</dt>
-            <dd>
-              {collected ? display(collected[0], 0) + " · " + display(collected[1], 1) : "Unavailable"}
-            </dd>
-            <dt>Uncollected position fees</dt>
-            <dd>{s.fees ? display(s.fees[0], 0) + " · " + display(s.fees[1], 1) : "Unavailable"}</dd>
-            <dt>Remaining lifetime rebalance budget</dt>
-            <dd>{display(s.budget, 1)} · settlements spend it, and withdrawals shrink it in proportion to the shares redeemed</dd>
-            <dt>Your shares</dt>
-            <dd>{formatAmount(s.shares, 18)}</dd>
-            {s.supply > 0n && (
-              <>
-                <dt>Your proportional entitlement</dt>
-                <dd>
-                  {display(s.assets[0] * s.shares / s.supply, 0)} ·{" "}
-                  {display(s.assets[1] * s.shares / s.supply, 1)}
-                </dd>
-              </>
-            )}
-            {s.position.liquidity > 0n && (
-              <>
-                <dt>Position range (ticks)</dt>
-                <dd>{s.position.lower} to {s.position.upper}</dd>
-              </>
-            )}
+          <dl className="position-summary">
+            <div><dt>Your shares</dt><dd>{compactDecimal(formatUnits(s.shares, 18))}</dd></div>
+            <div><dt>Your entitlement</dt><dd>{s.supply > 0n ? ([0, 1] as const).map(i =>
+              <span key={i}>{compactDecimal(formatUnits(entitlement(i), deployment.decimals[i]))} {label(i)}</span>) : "No shares issued"}</dd></div>
           </dl>
+          {!s.closed && <p>{s.shares === 0n ? "No shares held." : unverified ? "Withdrawal requires a current position read." : "You can withdraw your shares in kind."}</p>}
+          <details><summary>Assets, fees and position range</summary>
+            <dl><dt>Exact share balance</dt><dd>{fullAmount(s.shares, 18)}</dd>
+              <dt>Exact entitlement</dt><dd>{exact(entitlement(0), 0)} · {exact(entitlement(1), 1)}</dd>
+              <dt>Vault assets</dt><dd>{exact(s.assets[0], 0)} · {exact(s.assets[1], 1)}</dd>
+              <dt>Idle assets</dt><dd>{exact(s.tokens[0].idle, 0)} · {exact(s.tokens[1].idle, 1)}</dd>
+              <dt>Fees collected in the last 2,000 blocks</dt>
+              <dd>{collected ? exact(collected[0], 0) + " · " + exact(collected[1], 1) : historyError ? "Unavailable" : "Reading…"}</dd>
+              <dt>Uncollected position fees</dt><dd>{s.fees ? exact(s.fees[0], 0) + " · " + exact(s.fees[1], 1) : "Unavailable"}</dd>
+              {s.position.liquidity > 0n && <><dt>Position range (ticks)</dt><dd>{s.position.lower} to {s.position.upper}</dd></>}
+            </dl>
+          </details>
           <details>
-            <summary>Fixed mandate and assets</summary>
+            <summary>Fixed mandate and rebalance budget</summary>
+            <dl><dt>Remaining lifetime rebalance budget</dt><dd>{exact(s.budget, 1)}</dd></dl>
+            <p>Settlements spend this budget. A withdrawal reduces it in proportion to the shares redeemed.</p>
             <p>
               <AddressChip value={s.identity.curator} label="Curator" />
             </p>
@@ -473,7 +468,8 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
                 account={account}
                 client={client}
                 wallet={wallet}
-                primary={faucetNext}
+                showTokenNotice={false}
+                primary={faucetNext && s.shares === 0n}
                 onTransaction={onTransaction}
                 onFunded={readBalances}
                 onStatus={setFaucetStatus}
@@ -482,7 +478,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
           )}
           {!showFaucet && <GasNotice account={account} client={client} />}
           {s.setup && !s.depositsClosed && s.supply > 0n && (
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || unverified}>
               <legend>Subscribe to this cohort</legend>
               <label>
                 Basket size ({label(0)}){" "}
@@ -556,7 +552,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
               <p>{s.activationBlocker ?? "Ready to start"}</p>
               <button
                 type="button"
-                disabled={busy || !!s.activationBlocker}
+                disabled={busy || unverified || !!s.activationBlocker}
                 onClick={() => act("activate", { kind: "activate" })}
               >
                 {labelFor("activate", "Activate cohort")}
@@ -564,8 +560,8 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
             </div>
           )}
           {status("activate")}
-          {!s.closed && (s.shares === 0n ? <p>No shares held.</p> : (
-            <fieldset disabled={busy}>
+          {!s.closed && s.shares > 0n && (
+            <fieldset disabled={busy || unverified}>
               <legend>Withdraw in kind</legend>
               <p>
                 Receive both assets in proportion to the shares redeemed. A withdrawal closes any resting
@@ -576,6 +572,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
                 <span className="share-entry">
                   <input
                     inputMode="decimal"
+                    id="redeem-shares"
                     placeholder="0.25"
                     value={shareAmount}
                     aria-invalid={!!shareError}
@@ -596,6 +593,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
               </div>
               <button
                 type="button"
+                className={withdrawal ? "primary-button" : undefined}
                 disabled={!withdrawal}
                 aria-describedby={withdrawalHintId}
                 onClick={() => withdrawal && act("exit", { kind: "exit", shares, minima: withdrawal })}
@@ -603,7 +601,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
                 {labelFor("exit", "Withdraw in kind")}
               </button>
             </fieldset>
-          ))}
+          )}
           {status("exit")}
         </>
       )}

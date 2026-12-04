@@ -21,7 +21,9 @@ async function readActivity(): Promise<Activity> {
 
 /** Trading-pair activity, optionally narrowed to one of its vaults (?vault=). Any other address is refused. */
 export async function GET(request: Request) {
-  const requested = new URL(request.url).searchParams.get("vault");
+  const params = new URL(request.url).searchParams;
+  const requested = params.get("vault");
+  const bust = params.has("t");
   let vault: Address | undefined;
   if (requested !== null) {
     const { manifest } = await workspaceDeployment();
@@ -30,7 +32,7 @@ export async function GET(request: Request) {
   }
   let activity: Activity;
   try {
-    if (cached && Date.now() - cached.at < ttlMs) activity = cached.value;
+    if (!bust && cached && Date.now() - cached.at < ttlMs) activity = cached.value;
     else {
       inflight ??= readActivity().finally(() => {
         inflight = undefined;
@@ -46,6 +48,6 @@ export async function GET(request: Request) {
   }
   const rows = vault ? activity.rows.filter((r) => !r.vault || isAddressEqual(r.vault, vault)) : activity.rows;
   return Response.json({ ...activity, rows }, {
-    headers: { ...noStore, "cdn-cache-control": "public, s-maxage=30, stale-while-revalidate=120" },
+    headers: bust ? noStore : { ...noStore, "cdn-cache-control": "public, s-maxage=30, stale-while-revalidate=120" },
   });
 }

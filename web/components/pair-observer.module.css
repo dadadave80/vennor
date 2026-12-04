@@ -38,3 +38,28 @@
 .feed .meta { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .feed a { text-decoration: underline; text-underline-offset: 3px; }
 .source { color: var(--muted); font-size: .87rem; margin: 0; }
+
+.workspacePair { border-block: 1px solid var(--line); padding: clamp(14px, 2vw, 24px) 0 10px; }
+.pairHeading { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.pairHeading h2 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.7rem); letter-spacing: -.045em; }
+.pairHeading p, .pairStatus { margin: .22rem 0; color: var(--muted); font-size: .85rem; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.4rem,1.5vw,1rem); margin: .65rem 0; }
+.workspacePair .vaultCard { position: relative; min-width: 0; min-height: 106px; display: flex; align-items: start; flex-direction: column; padding: clamp(.6rem,1.4vw,1rem); gap: .15rem; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font: inherit; text-align: left; color: var(--ink); overflow-wrap: anywhere; }
+.workspacePair button.vaultCard { cursor: pointer; }
+.workspacePair button.vaultCard:is(:hover, :focus-visible), .workspacePair button.vaultCard[aria-pressed=true] { border-color: var(--cobalt); }
+.workspacePair button.vaultCard[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--cobalt); background: var(--selection); }
+.cardTitle { display: flex; width: 100%; align-items: center; gap: .4rem; }
+.cardTitle i { width: .6rem; height: .9rem; background: var(--cobalt); clip-path: polygon(0 33%,100% 0,100% 67%,0 100%); }
+.vaultCard:nth-child(2) .cardTitle i { background: var(--orange); clip-path: polygon(0 0,100% 33%,100% 100%,0 67%); }
+.cardTitle span { margin-left: auto; color: var(--cobalt); }
+.cardBalance { font-size: clamp(.88rem,1.5vw,1.06rem); font-variant-numeric: tabular-nums; }
+.vaultCard small, .cardPlaceholder { color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.strips { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem 2rem; margin: .85rem 0; }
+.strip { display: flex; align-items: center; gap: .6rem; font-size: .79rem; color: var(--muted); }
+.track { flex: 1; height: .5rem; border-radius: 10px; background: var(--orange); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--cobalt); }
+.evidence { color: var(--text); overflow-wrap: anywhere; }
+.evidence summary { color: var(--cobalt); }
+.evidence > p { margin-block: .5rem; font-size: .85rem; }
+@media (max-width: 520px) { .strips { grid-template-columns: minmax(0,1fr); } }
+@media (forced-colors: active) { .track { border: 1px solid CanvasText; background: Canvas; } .track i, .cardTitle i { background: Highlight; forced-color-adjust: none; } }

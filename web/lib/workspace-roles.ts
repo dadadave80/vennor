@@ -161,7 +161,7 @@ export function capabilities(
 }
 
 /** The honest one-paragraph state of a pair, for the banner above the role tabs. */
-export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false, includeSubscriptions = true } = {}) {
+export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false, includeSubscriptions = true, includeTradingState = true } = {}) {
   const vaults = snapshot.vaults;
   const lines: string[] = [];
   if (snapshot.pair === "cohort") lines.push(cohortExplainer);
@@ -170,7 +170,8 @@ export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false,
     lines.push(`The vault mandates expired ${utc(Math.min(...vaults.map((v) => Number(v.expiry))))}.`);
   }
   if (snapshot.pair !== "cohort") {
-    lines.push(snapshot.tradingOpen ? "Trading is open." : includeOpeningSwap && canOpenTrading(vaults) ? "The first swap opens trading." : "Trading has not been opened by the operator.");
+    if (!snapshot.tradingOpen && includeOpeningSwap && canOpenTrading(vaults)) lines.push("The first swap opens trading.");
+    else if (includeTradingState) lines.push(snapshot.tradingOpen ? "Trading is open." : "Trading has not been opened by the operator.");
   }
   if (includeSubscriptions) {
     const close = depositClose(snapshot);

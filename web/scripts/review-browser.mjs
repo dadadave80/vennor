@@ -90,6 +90,9 @@ try {
     const trader = page.getByRole("region", { name: "Trader" });
     const amountToSell = trader.getByRole("textbox", { name: "Amount to sell" });
     const tokenToSell = trader.getByRole("combobox", { name: "Token to sell" });
+    assert.equal(await amountToSell.inputValue(), "", "A direct Trader visit waits for a sell amount");
+    await page.goto(app + "/workspace?view=compare");
+    await page.getByRole("link", { name: "Preview a live swap" }).click();
     assert.equal(await amountToSell.inputValue(), "1");
     await tokenToSell.selectOption("1");
     await amountToSell.fill("0.75");
@@ -141,6 +144,8 @@ try {
     const shares = lp.getByRole("textbox", { name: "Shares to redeem", exact: true });
     const withdraw = lp.getByRole("button", { name: "Withdraw in kind", exact: true });
     await lp.getByText("Enter a share amount to preview your withdrawal.").waitFor();
+    await page.getByRole("button", { name: "Review withdrawal", exact: true }).click();
+    assert(await shares.evaluate(input => document.activeElement === input));
     assert.equal(await shares.getAttribute("placeholder"), "0.25");
     assert(await withdraw.isDisabled());
     await shares.fill("1000000000000");

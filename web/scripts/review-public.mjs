@@ -193,11 +193,25 @@ try {
     await page.getByText("Inspect the recording", { exact: true }).click();
     assert.equal(await link("Download the benchmark JSON").getAttribute("href"), "/recordings/replay-benchmark");
     await page.getByRole("link", { name: /^Open liquidity provider workspace/ }).click();
-    await heading("Vault position preview");
+    await heading("Vault A position preview");
+    const pairPanel = page.getByRole("region", { name: "Onchain pair" });
+    const vaultButton = name => pairPanel.getByRole("button", { name, exact: true });
+    for (const name of ["Liquidity provider", "Curator", "Trader", "Solver", "Activity"]) await onFirstScreen(tab(name));
+    await vaultButton("Vault B").focus();
+    await page.keyboard.press("Space");
+    await heading("Vault B position preview");
+    assert.equal(new URL(page.url()).searchParams.get("vault"), "B");
+    assert.equal(await vaultButton("Vault B").getAttribute("aria-pressed"), "true");
+    await page.reload();
+    await heading("Vault B position preview");
+    await vaultButton("Vault A").click();
+    await heading("Vault A position preview");
     await page.getByRole("region", { name: "Liquidity provider" }).getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
     const quotesBeforeTrader = requests.filter(request => request.includes("/api/quote-preview?")).length;
     await tab("Trader").click();
     await heading("Trade with the pool");
+    assert.equal(await pairPanel.getByRole("article").count(), 2);
+    assert.equal(await vaultButton("Vault A").count(), 0);
     const trader = page.getByRole("region", { name: "Trader" });
     assert.equal(await trader.getByRole("textbox", { name: "Amount to sell" }).inputValue(), "");
     await page.waitForTimeout(550);
@@ -229,22 +243,49 @@ try {
     if (width === 1440) {
       // Exercise a failed refresh after a verified read without relying on an upstream outage.
       const panel = page.getByRole("region", { name: "Onchain pair" });
-      const example = { environment: "Test fixture", blockNumber: "2468", timestamp: 1796144972,
-        symbols: ["VDB", "VDA"], tradingOpen: false, publicNetwork: false,
-        vaults: ["A", "B"].map(address => ({ address, phase: "Setup", assets: ["100", "100"], supply: "1" })) };
+      const base = served ?? await page.request.get(app + "/api/pair").then(r => r.json());
+      assert.equal(base.vaults?.length, 2, "Read the selected manifest's trading pair before exercising refresh");
+      const example = { ...base, blockNumber: "2468", symbols: ["VDB", "VDA"], stale: false,
+        vaults: base.vaults.map((vault, i) => ({ ...vault, assets: [i === 0 ? "0.1" : "0.30", "0"] })) };
       let upstreamAvailable = true;
-      await page.route("**/api/pair", route => upstreamAvailable ? route.fulfill({ json: example }) : route.fulfill({ status: 503 }));
-      await panel.getByRole("button", { name: "Refresh" }).click();
-      await panel.getByText(/block 2468/).waitFor();
+      const endpoint = /\/api\/pair(?:\?|$)/;
+      await page.route(endpoint, route => upstreamAvailable ? route.fulfill({ json: example }) : route.fulfill({ status: 503 }));
+      await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+      await panel.getByText(/Pair block 2468/).waitFor();
+      await panel.getByRole("img", { name: "VDB: Vault A approximately 25%, Vault B approximately 75%", exact: true }).waitFor();
+      await panel.getByRole("img", { name: "VDA: neither vault holds this token", exact: true }).waitFor();
       upstreamAvailable = false;
-      await panel.getByRole("button", { name: "Refresh" }).click();
+      await panel.getByRole("button", { name: "Refresh", exact: true }).click();
       await panel.getByText(/Showing the last verified block/).waitFor();
-      assert(await panel.getByText(/block 2468/).isVisible());
+      assert(await panel.getByText(/Pair block 2468/).isVisible());
       upstreamAvailable = true;
+      example.stale = true;
+      await panel.getByRole("button", { name: "Retry pair" }).click();
+      await panel.getByRole("alert").filter({ hasText: /The latest public pair read failed/ }).waitFor();
+      example.stale = false;
       example.blockNumber = "2469";
-      await panel.getByRole("button", { name: "Refresh" }).click();
-      await panel.getByText(/block 2469/).waitFor();
-      await page.unroute("**/api/pair");
+      await panel.getByRole("button", { name: "Retry pair" }).click();
+      await panel.getByText(/Pair block 2469/).waitFor();
+      await page.evaluate(() => history.replaceState(history.state, "", location.search + "&source=review#invite=test"));
+      await tab("Curator").click();
+      await vaultButton("Vault B").click();
+      const selection = new URL(page.url());
+      assert.equal(selection.searchParams.get("role"), "curator");
+      assert.equal(selection.searchParams.get("vault"), "B");
+      assert.equal(selection.searchParams.get("source"), "review");
+      assert.equal(selection.hash, "#invite=test");
+      await tab("Liquidity provider").click();
+      if (await panel.getByRole("button", { name: "Trading pair" }).count()) {
+        await panel.getByRole("button", { name: "Trading pair" }).click();
+      }
+      example.hook = "0x0000000000000000000000000000000000000011";
+      await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+      await panel.getByRole("alert").filter({ hasText: /does not match the selected deployment/ }).waitFor();
+      await page.getByText("Position preview unavailable. Retry the public pair read above.").waitFor();
+      assert.equal(await panel.getByRole("img").count(), 0);
+      await vaultButton("Vault B").click();
+      await heading("Vault B position preview");
+      await page.unroute(endpoint);
     }
     await page.goto(app);
     await link(width > 760 ? "Open app" : "Live pair").click();
@@ -265,9 +306,10 @@ try {
       assert.equal(await tab("Liquidity provider").getAttribute("aria-selected"), "true");
       assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0);
     }
-    if (await link("Run a rebalance →").count()) {
-      assert.equal(await link("Run a rebalance →").getAttribute("href"), "/workspace/run");
-      await link("Run a rebalance →").click();
+    const runDemo = page.getByRole("link", { name: /^(Run a rebalance|Demo rebalance) →$/ });
+    if (await runDemo.count()) {
+      assert.equal(await runDemo.getAttribute("href"), "/workspace/run");
+      await runDemo.click();
       await page.waitForURL(app + "/workspace/run");
       await heading("Run a rebalance");
       await page.getByRole("region", { name: "Rebalance order" }).waitFor();
@@ -328,6 +370,9 @@ try {
     }
     await page.getByRole("region", { name: "Onchain pair" }).getByText(/Trading has (not )?opened/).waitFor({ timeout: 45_000 });
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
+    await tab("Liquidity provider").click();
+    await heading("Vault workspace");
+    assert.equal(await fill.count(), 0, "The comparison yields to the selected LP task");
     await page.goto(app + "/replay/flow");
     const replayNavigation = page.getByRole("navigation", { name: "Application" })
       .getByRole("link", { name: "How it works", exact: true });
