@@ -46,9 +46,9 @@ button svg { display: block; }
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; }
 .wordmark img { display: block; width: 136px; height: auto; filter: brightness(0) invert(1); }
 .app-header nav { display: flex; align-self: stretch; align-items: stretch; gap: clamp(16px, 3vw, 40px); }
-.app-header nav a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; color: #cfd8e9; font-size: .95rem; }
+.app-header nav a { display: inline-flex; align-items: center; min-height: 44px; color: #cfd8e9; font-size: .95rem; }
 .app-header nav a:hover { color: white; text-decoration: underline; text-underline-offset: 5px; }
-.app-header nav [aria-current] { border-bottom-color: #ff775e; color: white; font-weight: 650; }
+.app-header nav a[aria-current="page"] { color: white; font-weight: 650; text-decoration: underline #ff775e 3px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
 .app-header a:focus-visible { outline-color: white; outline-offset: 1px; }
 .app-header .nav-compact { display: none; }
 .site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; max-width: 1440px; margin: 0 auto; padding: 22px 38px 34px; color: var(--muted); font-size: 13px; }
