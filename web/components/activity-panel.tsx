@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { type Address, formatUnits, type Hash, type PublicClient } from "viem";
 import type { NormalizedReceipt, VerifiedDeployment } from "@vennor/sdk";
+import type { ReadControls } from "./workspace-reads";
 type Decision = {
   decisionId: string;
   vault: string;
@@ -21,15 +22,14 @@ type Activity = {
   };
 };
 export function ActivityPanel(
-  { vault, deployment, client }: { vault: Address; deployment: VerifiedDeployment; client: PublicClient },
+  { vault, deployment, client, reads }: { vault: Address; deployment: VerifiedDeployment; client: PublicClient; reads: ReadControls },
 ) {
   const [data, setData] = useState<Activity | null>(null),
     [error, setError] = useState(""),
-    [load, setLoad] = useState(0);
+    [load, setLoad] = useState(0), [loading, setLoading] = useState(true);
   useEffect(() => {
     const abort = new AbortController();
-    setData(null);
-    setError("");
+    setLoading(true);
     (async () => {
       const r = await fetch("/api/activity", { cache: "no-store", signal: abort.signal });
       const v = await r.json();
@@ -45,12 +45,18 @@ export function ActivityPanel(
         !Array.isArray(v.receipts.data) ||
         !(v.decisions.data.operator === null || Array.isArray(v.decisions.data.operator))
       ) throw Error("Invalid activity response.");
-      if (!abort.signal.aborted) setData(v as Activity);
+      if (!abort.signal.aborted) { setData(v as Activity); setError(""); }
     })().catch((e) => {
       if (!abort.signal.aborted) setError(e.message);
-    });
+    }).finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
-  }, [load, deployment, client]);
+  }, [load, reads.revision, deployment, client]);
+  const { onRead } = reads;
+  useEffect(() => {
+    const detail = data ? "Receipts through block " + data.receipts.cursor.blockNumber + " · " + data.receipts.syncState +
+      ". Decisions through block " + data.decisions.cursor.blockNumber + " · " + data.decisions.syncState + "." : "Reading…";
+    onRead("index", { loading, failed: !!error, detail: error ? (data ? "Last verified: " + detail + " " : "") + error : detail });
+  }, [data, error, loading, onRead]);
   const receipts = data?.receipts.data.filter((r) =>
     r.vaults.some((v) => v.toLowerCase() === vault.toLowerCase())
   );
@@ -61,11 +67,10 @@ export function ActivityPanel(
     <section className="journey-card">
       <div className="section-heading">
         <h2>Execution activity</h2>
-        <button onClick={() => setLoad((v) => v + 1)}>Refresh activity</button>
       </div>
-      {error ? <p role="status">{error}</p> : !data ? <p role="status">Loading indexed activity…</p> : (
+      {error && <p role="alert">{data && "Showing the last verified index. "}{error} <button onClick={() => setLoad(v => v + 1)} disabled={loading}>Retry execution index</button></p>}
+      {!data ? !error && <p role="status">Loading indexed activity…</p> : (
         <>
-          <p>Indexed through block {data.receipts.cursor.blockNumber} · {data.receipts.syncState}</p>
           <h3>Vault receipts</h3>
           {!receipts?.length
             ? <p>No vault receipts in the latest page.</p>

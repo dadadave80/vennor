@@ -3,10 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Address as Hex20, isAddressEqual } from "viem";
 import { formatTimestamp } from "@/lib/format";
 import { describeGroup, groupActivity, type PairActivity } from "@/lib/pair-activity";
+import type { PairSnapshot } from "@/lib/pair-observer";
 import { pairStatus } from "@/lib/workspace-roles";
 import { Address, ExplorerContext, TxHash } from "./address";
 import { usePair } from "./pair-store";
 import { useVisibleInterval } from "./use-visible-interval";
+import type { ReadControls } from "./workspace-reads";
 import styles from "./pair-observer.module.css";
 
 type Feed = PairActivity & { decimals: readonly [number, number]; publicNetwork: boolean };
@@ -24,18 +26,30 @@ function sourceLine(feed: Feed) {
 }
 
 /** The trading pair's onchain history, read without a wallet. */
-export function PublicActivity({ vault, headingLevel = 2 }: { vault?: Hex20; headingLevel?: 2 | 3 }) {
-  const Title = headingLevel === 3 ? "h3" : "h2";
+type ActivityProps = { vault?: Hex20; headingLevel?: 2 | 3; reads?: ReadControls };
+export function PublicActivity(props: ActivityProps & { snapshot?: PairSnapshot | null }) {
+  return props.snapshot === undefined ? <PublicPairActivity {...props} /> : <ActivityFeed {...props} snapshot={props.snapshot} />;
+}
+
+function PublicPairActivity(props: ActivityProps) {
   const { snapshot } = usePair("trading");
+  return <ActivityFeed {...props} snapshot={snapshot} />;
+}
+
+function ActivityFeed({ vault, headingLevel = 2, reads, snapshot }: ActivityProps & { snapshot: PairSnapshot | null }) {
+  const Title = headingLevel === 3 ? "h3" : "h2";
   const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const seq = useRef(0);
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh = false) => {
     const id = ++seq.current;
     setLoading(true);
     try {
-      const response = await fetch("/api/pair-activity" + (vault ? "?vault=" + vault : ""));
+      const url = new URL("/api/pair-activity", window.location.origin);
+      if (vault) url.searchParams.set("vault", vault);
+      if (fresh) url.searchParams.set("t", Date.now().toString());
+      const response = await fetch(url);
       const body = await response.json().catch(() => null);
       if (!response.ok || !body || !Array.isArray(body.rows)) {
         throw Error(typeof body?.error === "string" ? body.error : unavailable);
@@ -49,10 +63,21 @@ export function PublicActivity({ vault, headingLevel = 2 }: { vault?: Hex20; hea
       if (id === seq.current) setLoading(false);
     }
   }, [vault]);
+  const revision = reads?.revision;
+  const lastRevision = useRef(revision);
   useEffect(() => {
-    setFeed(null);
-    void load();
-  }, [load]);
+    void load(revision !== lastRevision.current);
+    lastRevision.current = revision;
+    return () => { seq.current++; };
+  }, [load, revision]);
+  const onRead = reads?.onRead;
+  useEffect(() => {
+    const source = feed?.source === "blockscout" ? "Blockscout index" : "RPC log window";
+    const latest = feed?.rows[0];
+    const range = feed?.coveredFrom == null ? "since deployment" : "from block " + feed.coveredFrom + (feed.coveredThrough == null ? "" : " through block " + feed.coveredThrough);
+    const detail = feed ? source + " · " + range + (latest ? " · latest event at block " + latest.blockNumber : " · no events in this window") : "Reading…";
+    onRead?.("events", { loading, failed: !!error, detail: error ? (feed ? "Last read: " + detail + ". " : "") + error : detail });
+  }, [feed, error, loading, onRead]);
   useVisibleInterval(() => {
     if (!loading) void load();
   }, 60_000);
@@ -69,11 +94,11 @@ export function PublicActivity({ vault, headingLevel = 2 }: { vault?: Hex20; hea
     <section className="journey-card" aria-labelledby="public-activity-title" aria-busy={loading}>
       <div className={styles.header + " " + styles.activityHeader}>
         <Title id="public-activity-title" className={styles.title}>Onchain activity</Title>
-        <button type="button" className="outline-button" onClick={() => void load()} disabled={loading}>
+        {!reads && <button type="button" className="outline-button" onClick={() => void load(true)} disabled={loading}>
           {loading ? "Refreshing…" : "Refresh"}
-        </button>
+        </button>}
       </div>
-      {error && <p role="alert">{feed ? "Refresh failed. Showing the last rows read. " : ""}{error}</p>}
+      {error && <p role="alert">{feed ? "Refresh failed. Showing the last rows read. " : ""}{error} {reads && <button type="button" onClick={() => void load(true)} disabled={loading}>Retry history</button>}</p>}
       {feed
         ? (
           <div className={error ? styles.dim : undefined}>

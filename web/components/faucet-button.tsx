@@ -20,6 +20,7 @@ type Props = {
   onTransaction?: (hash: `0x${string}`, label: string) => void;
   /** The panel's next step: the account holds too few test tokens to continue. */
   primary?: boolean;
+  showTokenNotice?: boolean;
   /** Tells the panel when a drip can't be sent now: the 24 h cooldown, or too little gas ETH. */
   onStatus?: (status: { cooling: boolean; blocked: boolean; wait?: string }) => void;
 };
@@ -30,7 +31,7 @@ const wait = (nextAt: bigint, now: number) => {
   return minutes < 90 ? minutes + " min" : Math.round(minutes / 60) + " h";
 };
 
-export function FaucetButton({ deployment, account, client, wallet, onFunded, onTransaction, primary, onStatus }: Props) {
+export function FaucetButton({ deployment, account, client, wallet, onFunded, onTransaction, primary, showTokenNotice = true, onStatus }: Props) {
   const faucet = deployment.faucet;
   const [state, setState] = useState<DripState>();
   const [needed, setNeeded] = useState<bigint>();
@@ -149,7 +150,7 @@ export function FaucetButton({ deployment, account, client, wallet, onFunded, on
   const sym = (i: 0 | 1) => symbols[i] ?? "token";
   return (
     <div className="faucet-button">
-      <span className="test-token-badge">Test tokens · no market price</span>
+      {showTokenNotice && <span className="test-token-badge">Test tokens · no market price</span>}
       {state && (
         <p>
           One transaction sends {formatAmount(state.amounts.token0Amount, deployment.decimals[0])} {sym(0)} and{" "}

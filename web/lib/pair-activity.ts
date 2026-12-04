@@ -32,6 +32,8 @@ export type PairActivity = {
   source: "blockscout" | "rpc";
   /** First block the rows cover; null when the explorer returned the full history. */
   coveredFrom: number | null;
+  /** RPC scans pin every page to this head. The explorer does not supply an index cursor. */
+  coveredThrough?: number;
 };
 export type ActivityContracts = { hook: Address; clearinghouse: Address; vaults: readonly Address[] };
 type RawLog = { address: string; topics: readonly (Hex | null)[]; data: Hex; txHash: Hex; logIndex: number; blockNumber: number; timestamp?: number };
@@ -155,7 +157,7 @@ export async function rpcActivity(
       });
     }
   }
-  return { rows: collect(logs, contracts, null), source: "rpc", coveredFrom: Number(first) };
+  return { rows: collect(logs, contracts, null), source: "rpc", coveredFrom: Number(first), coveredThrough: Number(head) };
 }
 
 /** The explorer is used only for the public network; any explorer failure falls back to recent RPC logs. */

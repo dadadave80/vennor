@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { blockUrl } from "@/lib/chain";
-import { formatAmount, formatDecimal, formatTimestamp } from "@/lib/format";
+import { formatAmount, formatBps, formatDecimal, formatTimestamp, vaultShareBps } from "@/lib/format";
 import { keeperHold, openOrder } from "@/lib/keeper-order";
 import type { PairSnapshot } from "@/lib/pair-observer";
 import type { PairKey } from "@/lib/workspace-roles";
@@ -185,4 +185,57 @@ export function PairObserver({ pair = "trading", headingLevel = 2 }: { pair?: Pa
         )}
     </section>
   );
+}
+
+/** The manifest keeps both selectors available even when a public snapshot cannot be read. */
+export function WorkspacePair({ addresses, snapshot, selected, select, children, reads, error, retry, network, pair }: {
+  addresses: readonly string[]; snapshot?: PairSnapshot | null; selected: number; select?: (index: number) => void;
+  children: ReactNode; reads: ReactNode; error: string | null; retry: () => void; network: string; pair: PairKey;
+}) {
+  return <section aria-label="Onchain pair" className={styles.workspacePair}>
+    <div className={styles.pairHeading}><div><h2>{pair === "cohort" ? "Open cohort" : "Trading pair"}</h2>
+      <p>{network} · Test tokens · no market price</p></div>{children}</div>
+    {error && <p role="alert" className={styles.error}>{snapshot ? "Refresh failed. Showing the last verified block." : "Current chain state could not be verified."} {error}{" "}
+      <button type="button" onClick={retry}>Retry pair</button>{" "}
+      <Link href="/replay/flow" prefetch={false}>Watch the recorded rebalance</Link></p>}
+    {snapshot && <p className={styles.pairStatus}>{pairLine(snapshot)}</p>}
+    {!snapshot && !error && <p role="status" className={styles.pairStatus}>Reading both vaults…</p>}
+    <div className={styles.cards}>
+      {addresses.map((address, i) => {
+        const name = "Vault " + (i === 0 ? "A" : "B");
+        const vault = snapshot?.vaults[i];
+        const content = <>
+          <strong className={styles.cardTitle}><i aria-hidden="true" />{name}{select && selected === i && <span aria-hidden="true">✓</span>}</strong>
+          {vault && snapshot ? <>
+            {vault.assets.map((amount, j) => <span className={styles.cardBalance} key={j}>{formatDecimal(amount)} {snapshot.symbols[j]}</span>)}
+            <small id={"vault-status-" + i}>{vault.depositsOpen ? "Taking deposits" : vault.phase} · {status(snapshot, i)}</small>
+          </> : <span className={styles.cardPlaceholder} id={"vault-status-" + i}>{error ? "Balances unavailable" : "Reading balances…"}</span>}
+        </>;
+        return select ? <button type="button" className={styles.vaultCard} key={address} aria-label={name}
+          aria-describedby={["vault-status-" + i, vault && "vault-amounts-" + i].filter(Boolean).join(" ")} aria-pressed={selected === i} onClick={() => select(i)}>{content}</button>
+          : <article className={styles.vaultCard} key={address} aria-label={name}>{content}</article>;
+      })}
+    </div>
+    {snapshot && <>
+      <div className={styles.strips} aria-label="Share of each token held by Vault A and Vault B">
+        {snapshot.symbols.map((symbol, i) => {
+          const [a, b] = snapshot.vaults.map(v => v.assets[i]!);
+          const share = vaultShareBps(a!, b!);
+          return <div key={i} className={styles.strip} role="img" aria-label={share === null
+            ? symbol + ": neither vault holds this token"
+            : symbol + ": Vault A approximately " + formatBps(share) + ", Vault B approximately " + formatBps(10000 - share)}>
+            <span>{symbol}</span>{share === null ? <small>Neither vault holds this token</small>
+              : <span className={styles.track}><i style={{width: formatBps(share)}} /></span>}</div>;
+        })}
+      </div>
+      <details className={styles.evidence}><summary>Vault balances and keeper details</summary>
+        {snapshot.vaults.map((v, i) => <p key={v.address} id={"vault-amounts-" + i}><strong>Vault {i === 0 ? "A" : "B"}</strong>{" · "}
+          {v.assets.map((amount, j) => amount + " " + snapshot.symbols[j]).join(" · ")}</p>)}
+        {snapshot.keeper && <ExplorerContext.Provider value={snapshot.publicNetwork}>
+          <Keeper keeper={snapshot.keeper} chainNow={snapshot.timestamp} Sub="h3" publicNetwork={snapshot.publicNetwork} order={keeperOrderLine(snapshot)} />
+        </ExplorerContext.Provider>}
+      </details>
+    </>}
+    {reads}
+  </section>;
 }

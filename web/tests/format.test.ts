@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatAmount, formatBps, formatFee, formatTimestamp, fullAmount, formatDecimal } from "../lib/format";
+import { compactDecimal, formatAmount, formatBps, formatFee, formatTimestamp, fullAmount, formatDecimal, vaultShareBps } from "../lib/format";
 
 const tokens = (whole: string, decimals: number) => BigInt(whole) * 10n ** BigInt(decimals);
 
@@ -44,4 +44,17 @@ test("decimal strings from the pair API read as grouped amounts with at most fou
   expect(formatDecimal("10001.000500024998750062")).toBe("10,001.0005");
   expect(formatDecimal("10000")).toBe("10,000");
   expect(formatDecimal("0.00001")).toBe("<0.0001");
+  expect(compactDecimal("10001.000500024998750062")).toBe("≈10,001.0005");
+  expect(compactDecimal("10000.10000000")).toBe("10,000.1");
+  expect(compactDecimal("0.00001")).toBe("<0.0001");
+});
+
+test("per-token vault shares use exact amounts at a common precision", () => {
+  expect(vaultShareBps("0", "0.000")).toBeNull();
+  expect(vaultShareBps("0", "0.000000000000000001")).toBe(0);
+  expect(vaultShareBps("1.5", "0")).toBe(10_000);
+  expect(vaultShareBps("0.1", "0.30")).toBe(2_500);
+  expect(vaultShareBps("1", "5")).toBe(1_667);
+  expect(vaultShareBps("9".repeat(70), "9".repeat(70))).toBe(5_000);
+  expect(vaultShareBps("0.000000000000000003", "0.000000000000000001")).toBe(7_500);
 });

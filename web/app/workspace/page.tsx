@@ -33,6 +33,7 @@ export default async function WorkspacePage({ searchParams }: {
       configurations={{ trading, cohort }}
       showComparison={showComparison}
       runAvailable={!!runDeployment}
+      roleRequested={knownRole}
       initialRole={showComparison ? "trader" : workspaceRole(params.role)}
       initialVault={params.vault === "B" ? 1 : 0}
       initialPair={pair ?? (knownRole ? undefined : "trading")}

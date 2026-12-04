@@ -30,6 +30,12 @@ export function formatDecimal(value: string, places = 4) {
   return formatAmount(parseUnits(value, fraction.length), fraction.length, places);
 }
 
+/** Mark nonzero discarded digits while keeping the tiny-balance bound explicit. */
+export function compactDecimal(value: string) {
+  const label = formatDecimal(value);
+  return !label.startsWith("<") && /[1-9]/.test((value.split(".")[1] ?? "").slice(4)) ? "≈" + label : label;
+}
+
 export function formatFee(wei: bigint) {
   if (wei === 0n) return "0 ETH";
   const digits = wei.toString();
@@ -45,4 +51,11 @@ export function formatBps(bps: number | bigint) {
 
 export function formatTimestamp(unix: number | bigint) {
   return new Date(Number(unix) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
+/** Compare two decimal amounts of the same token without converting token quantities to floats. */
+export function vaultShareBps(first: string, second: string) {
+  const precision = Math.max(first.split(".")[1]?.length ?? 0, second.split(".")[1]?.length ?? 0);
+  const a = parseUnits(first, precision), b = parseUnits(second, precision);
+  return a + b === 0n ? null : Number((a * 10000n + (a + b) / 2n) / (a + b));
 }
