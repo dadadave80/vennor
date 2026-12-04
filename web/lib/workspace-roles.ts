@@ -161,9 +161,8 @@ export function capabilities(
 }
 
 /** The honest one-paragraph state of a pair, for the banner above the role tabs. */
-export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false } = {}) {
+export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false, includeSubscriptions = true } = {}) {
   const vaults = snapshot.vaults;
-  const close = depositClose(snapshot);
   const lines: string[] = [];
   if (snapshot.pair === "cohort") lines.push(cohortExplainer);
   if (vaults.some((v) => v.phase === "Closed")) lines.push("The vaults have closed.");
@@ -173,10 +172,13 @@ export function pairStatus(snapshot: PairSnapshot, { includeOpeningSwap = false 
   if (snapshot.pair !== "cohort") {
     lines.push(snapshot.tradingOpen ? "Trading is open." : includeOpeningSwap && canOpenTrading(vaults) ? "The first swap opens trading." : "Trading has not been opened by the operator.");
   }
-  if (vaults.some((v) => v.depositsOpen)) lines.push(`Subscriptions are open until ${utc(close)}.`);
-  else if (snapshot.timestamp >= close) lines.push(`Subscriptions closed ${utc(close)}.`);
-  else if (vaults.some((v) => v.phase === "Setup" && v.supply === "0")) lines.push("The vaults are waiting for the operator's seed deposit.");
-  else lines.push("Subscriptions have closed.");
+  if (includeSubscriptions) {
+    const close = depositClose(snapshot);
+    if (vaults.some((v) => v.depositsOpen)) lines.push(`Subscriptions are open until ${utc(close)}.`);
+    else if (snapshot.timestamp >= close) lines.push(`Subscriptions closed ${utc(close)}.`);
+    else if (vaults.some((v) => v.phase === "Setup" && v.supply === "0")) lines.push("The vaults are waiting for the operator's seed deposit.");
+    else lines.push("Subscriptions have closed.");
+  }
   const orders = new Set(vaults.flatMap((_, i) => {
     const order = openOrder(snapshot, i);
     return !order ? [] : order.kind === "resting" ? ["A rebalance order is resting in the pool."] : [order.line + "."];

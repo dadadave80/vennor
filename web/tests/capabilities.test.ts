@@ -134,6 +134,7 @@ test("nothing but activity is actionable before the snapshot loads", () => {
 
 test("the live status paragraph is honest about what is closed", () => {
   expect(pairStatus(live)).toBe("Trading has not been opened by the operator. Subscriptions closed 2026-12-01 17:08 UTC.");
+  expect(pairStatus(live, { includeSubscriptions: false })).toBe("Trading has not been opened by the operator.");
 });
 
 test("trader, solver and curator always use the trading pair", () => {

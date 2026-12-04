@@ -221,6 +221,11 @@ try {
     assert.equal(await page.getByText(/Deposit-only cohort/).count(), 0, "A bare /workspace must show the trading pair");
     assert.equal(await page.getByRole("slider").count(), 0);
     if (width === 1440) {
+      if (await button("Open cohort").count() === 0) {
+        await page.goto(app + "/workspace?role=lp&pair=cohort");
+        await page.getByText("The open cohort is unavailable. Showing the trading pair.", { exact: true }).waitFor();
+        assert.equal(new URL(page.url()).searchParams.has("pair"), false);
+      }
       await page.goto(app + "/workspace?role=unknown");
       await heading("Vault workspace");
       assert.equal(await tab("Liquidity provider").getAttribute("aria-selected"), "true");
