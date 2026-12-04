@@ -138,8 +138,17 @@ try {
     }
     await lp.getByRole("button", { name: "Subscribe", exact: true }).click();
     await lp.getByText("Subscribed. Your shares are updated.").waitFor();
+    const shares = lp.getByRole("textbox", { name: "Shares to redeem", exact: true });
+    const withdraw = lp.getByRole("button", { name: "Withdraw in kind", exact: true });
+    await lp.getByText("Enter a share amount to preview your withdrawal.").waitFor();
+    assert.equal(await shares.getAttribute("placeholder"), "0.25");
+    assert(await withdraw.isDisabled());
+    await shares.fill("1000000000000");
+    await lp.getByText("Share amount exceeds your balance.").waitFor();
+    assert(await withdraw.isDisabled());
     await lp.getByRole("button", { name: "Use all shares", exact: true }).click();
-    await lp.getByRole("button", { name: "Withdraw in kind", exact: true }).click();
+    await lp.getByText(/^Expected and minimum received/).waitFor();
+    await withdraw.click();
     await lp.getByText("Withdrawal complete.").waitFor();
     await lp.getByText("No shares held.", { exact: true }).waitFor();
     await fits();

@@ -63,10 +63,12 @@ export function Workspace({ configurations, showComparison = false, runAvailable
     url.searchParams.set("role", nextRole);
     window.history.replaceState(window.history.state, "", url);
   };
-  // A link that asks for the cohort on a role that only uses the trading pair: say so and stop the URL claiming cohort.
+  // Explain and remove a requested pair that this deployment or role cannot serve.
   useEffect(() => {
     if (!initialPair || initialPair === activePair) return;
-    if (initialPair === "cohort") setPairNote("The open cohort is deposit-only, so this role shows the trading pair.");
+    if (initialPair === "cohort") setPairNote(hasCohort
+      ? "The open cohort is deposit-only, so this role shows the trading pair."
+      : "The open cohort is unavailable. Showing the trading pair.");
     setRequested(undefined);
     writeUrl(undefined);
   }, []);
@@ -139,7 +141,11 @@ export function Workspace({ configurations, showComparison = false, runAvailable
     hasKeeper: d?.keeper !== undefined,
     keeperHealthy: keeper?.healthy,
   })[role];
-  const status = snapshot ? pairStatus(snapshot, { includeOpeningSwap: true }) : "";
+  const showRoleReason = !session || role === "trader" || !capability.actionable && role !== "curator";
+  const status = snapshot ? pairStatus(snapshot, {
+    includeOpeningSwap: true,
+    includeSubscriptions: role !== "lp" || !showRoleReason,
+  }) : "";
   const banner = [
     status.startsWith(cohortExplainer) ? status.slice(cohortExplainer.length).trim() : status,
     keeper?.healthy === false ? "Solver requests aren't being awarded." : "",
@@ -254,7 +260,7 @@ export function Workspace({ configurations, showComparison = false, runAvailable
               </>}
             </div> : <div key={[session.account, session.deployment.verifiedBlockHash, vault.vault, role].join("/")}
               data-role-panel role="tabpanel" id="role-panel" aria-labelledby={"role-tab-" + role} inert={connection.inert} aria-busy={connection.inert}>
-              {(role === "trader" || !capability.actionable && role !== "curator") && <p className={styles.capLine}>{capability.reason}{" "}
+              {showRoleReason && <p className={styles.capLine}>{capability.reason}{" "}
                 <Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>}
               {session.deployment.hook.toLowerCase() !== d.hook.toLowerCase() ? <p role="status">Verifying the selected pair with your wallet…</p> : <>
                 {role === "lp" && <LPPanel {...session} vault={vault.vault} faucet={d.faucet} onTransaction={track} />}

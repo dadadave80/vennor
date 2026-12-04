@@ -5,7 +5,7 @@ import { pairClearinghouseAbi } from "@vennor/sdk";
 import type { JourneyProps } from "../lib/client";
 import { recentWindows } from "../lib/block-windows";
 import { friendlyError } from "../lib/errors";
-import { formatAmount, formatBps, formatTimestamp } from "../lib/format";
+import { formatAmount, formatBps, formatTimestamp, fullAmount } from "../lib/format";
 import { formatPolicyValue, type PolicyKey, policyLabels, tokenLabel } from "../lib/labels";
 import {
   amountAtoms,
@@ -155,6 +155,7 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
   const [faucetShown, setFaucetShown] = useState(false);
   const live = useRef(true), inFlight = useRef(false);
   const help = useId(), faucetId = useId().replace(/:/g, "") + "-faucet";
+  const shareBalanceId = useId(), withdrawalHintId = useId();
   useEffect(() => {
     live.current = true;
     return () => {
@@ -265,7 +266,8 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
         }
       }).catch((e) => {
         if (active) {
-          setPreviewError(friendlyError(e).message);
+          setPreviewError("Withdrawal preview failed. " + friendlyError(e).message);
+          setQuoteKey(key);
         }
       });
     }
@@ -274,6 +276,11 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
     };
   }, [s, shares, shareError, key, client, account, deployment, vault]);
   const busy = tx !== null && (tx.phase === "wallet" || tx.phase === "confirming" || tx.phase === "refreshing");
+  const withdrawal = !shareError && quoteKey === key ? output : null;
+  const withdrawalHint = busy && tx.phase === "wallet" ? "Respond to the request in your wallet."
+    : busy ? "Wait for the current transaction to finish."
+    : !shareAmount ? "Enter a share amount to preview your withdrawal."
+    : shareError || (quoteKey === key && previewError) || (!withdrawal && "Checking withdrawal amounts…");
   const labelFor = (id: LPActionId, idle: string) =>
     busy && tx.id === id
       ? tx.phase === "wallet" ? "Confirm in wallet…" : tx.phase === "confirming" ? "Waiting for confirmation…" : "Updating…"
@@ -566,24 +573,32 @@ function LPView({ client, wallet, account, deployment, vault, faucet, onTransact
               </p>
               <label>
                 Shares to redeem{" "}
-                <input
-                  inputMode="decimal"
-                  value={shareAmount}
-                  onChange={(e) => setShareAmount(e.target.value)}
-                />
+                <span className="share-entry">
+                  <input
+                    inputMode="decimal"
+                    placeholder="0.25"
+                    value={shareAmount}
+                    aria-invalid={!!shareError}
+                    aria-describedby={shareBalanceId + " " + withdrawalHintId}
+                    onChange={(e) => setShareAmount(e.target.value)}
+                  />
+                  <span aria-hidden="true">shares</span>
+                </span>
               </label>
+              <p id={shareBalanceId}>Available {fullAmount(s.shares, 18)} {s.shares === 10n ** 18n ? "share" : "shares"}</p>
               <button type="button" onClick={() => setShareAmount(formatUnits(s.shares, 18))}>Use all shares</button>
-              {(shareError || previewError) && <p role="alert">{shareError || previewError}</p>}
-              {output && quoteKey === key && (
-                <p>
-                  Expected and minimum received {display(output[0], 0)} and{" "}
-                  {display(output[1], 1)}. Both minimums are enforced onchain.
-                </p>
-              )}
+              <div role="status" id={withdrawalHintId}>
+                {withdrawalHint && <p>{withdrawalHint}</p>}
+                {withdrawal && <p>
+                  Expected and minimum received {display(withdrawal[0], 0)} and{" "}
+                  {display(withdrawal[1], 1)}. Both minimums are enforced onchain.
+                </p>}
+              </div>
               <button
                 type="button"
-                disabled={!output || quoteKey !== key || !!shareError}
-                onClick={() => output && act("exit", { kind: "exit", shares, minima: output })}
+                disabled={!withdrawal}
+                aria-describedby={withdrawalHintId}
+                onClick={() => withdrawal && act("exit", { kind: "exit", shares, minima: withdrawal })}
               >
                 {labelFor("exit", "Withdraw in kind")}
               </button>

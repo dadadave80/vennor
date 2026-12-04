@@ -122,6 +122,10 @@ h2 { font-size: 28px; line-height: 1.25; font-weight: 700; letter-spacing: -.6px
 .lp-panel>header{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.lp-panel>header>button{flex:none;white-space:nowrap}
 .lp-panel>dl{display:grid;grid-template-columns:minmax(145px,1fr) minmax(0,2fr);margin:.8rem 0;align-items:baseline}
 .lp-panel>dl>dt,.lp-panel>dl>dd{border-top:1px solid var(--line-light);padding:.6rem 0;margin:0}.lp-panel>dl>dd{font-variant-numeric:tabular-nums}
+.share-entry { display: block; position: relative; }
+.share-entry input { padding-inline-end: 4.5rem; }
+.share-entry input::placeholder { color: var(--muted); opacity: 1; }
+.share-entry > span { position: absolute; inset-inline-end: .82rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .desk fieldset{border:1px solid var(--line-light);border-radius:8px;margin:1rem 0;padding:1rem}.desk legend{font-weight:650;padding:0 .4rem}
 .desk fieldset input:not([type=checkbox]){width:100%}.desk .role-tabs{row-gap:.3rem}.desk-sidebar small{white-space:nowrap}.vault-options strong{white-space:nowrap}
 @media(max-width:620px){.lp-panel>dl{grid-template-columns:1fr}.lp-panel>dl>dt{padding:.55rem 0 .1rem;color:var(--muted);font-size:.85rem}.lp-panel>dl>dd{border-top:0;padding:.05rem 0 .45rem}.vault-options button{align-items:start;flex-direction:column;gap:.2rem}.desk fieldset{min-width:0}}
