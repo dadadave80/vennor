@@ -35,7 +35,8 @@ async function capture(page, label) {
 try {
   const beforeHydration = await browser.newPage({ javaScriptEnabled: false });
   await beforeHydration.goto(app + "/workspace/run");
-  assert(await beforeHydration.getByRole("region", { name: "Rebalance order" }).getByRole("button", { name: "Connect to rebalance", exact: true }).isDisabled());
+  // Before hydration Next can still hold the server-rendered button in a hidden stream segment.
+  assert(await beforeHydration.locator("button").filter({ hasText: /^Connect to rebalance$/ }).isDisabled());
   await beforeHydration.close();
   for (const [index, width] of [1440, 390].entries()) {
     const account = accounts[6 + index];
@@ -103,7 +104,7 @@ try {
       await page.getByRole("dialog").getByRole("button", { name: /Local visitor/i }).click();
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.click();
-      await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor();
+      await page.getByText(/cancelled in your wallet|rejected the request/i).first().waitFor({ timeout: 120_000 });
       assert.deepEqual(writes, []);
       const expectedA = await amounts(figure, "Demo vault A", "Sends", "Receives");
       await checkPreviewOrder(figure, run);

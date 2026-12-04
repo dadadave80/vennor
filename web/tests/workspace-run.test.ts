@@ -48,6 +48,7 @@ function fixture(epoch = 1n) {
 }
 
 const runEvent = (sells0: boolean) => ({
+  logIndex: 3,
   address: deployment.runner, topics: encodeEventTopics({ abi: runAbi, eventName: "Rebalanced", args: { caller: account, batchId } }),
   data: encodeAbiParameters(parseAbiParameters("bool"), [sells0]),
 });
@@ -85,7 +86,7 @@ test("confirmed legs come from both matched vault events, independent of the lat
     const { client, pins } = fixture(7n);
     const tx = receipt([fill(vaultB, nonce), fill(vaultA, nonce), batch, runEvent(nonce === 1n)]);
     expect(await readConfirmedRun(client, tx, account, deployment)).toEqual({ block: 8n, hash: hash("9"),
-      batchId, fee: 6n, flow: expectFlow(nonce === 1n) });
+      batchId, logIndex: 3, fee: 6n, flow: expectFlow(nonce === 1n) });
     expect(pins.every(p => p.blockHash === blockHash && p.requireCanonical)).toBe(true);
   }
 });
@@ -132,4 +133,22 @@ test("a current epoch sends the original zero-value rebalance call", async () =>
   expect(state.writes).toHaveLength(1);
   expect(state.writes[0]).toMatchObject({ account, to: deployment.runner,
     data: encodeFunctionData({ abi: runAbi, functionName: "rebalance" }) });
+});
+
+test("historical receipt must identify the selected runner event, block, transaction and wallet", async () => {
+  const { readHistoricalRun } = await import("../lib/workspace-history-receipt");
+  const logs = [fill(vaultA, 1n), fill(vaultB, 1n), batch, runEvent(true)]
+    .map((log, logIndex) => ({ ...log, logIndex }));
+  const tx = receipt(logs);
+  const { client } = fixture();
+  const reader = Object.assign(client, { getTransactionReceipt: async () => tx });
+  const row = { transactionHash: tx.transactionHash, blockNumber: "8", blockHash,
+    logIndex: "3", caller: account, batchId };
+  expect((await readHistoricalRun(reader, row, account, deployment))?.flow).toEqual(expectFlow(true));
+  for (const patch of [{ transactionHash: hash("e") }, { blockHash: hash("e") }, { blockNumber: "7" },
+    { logIndex: "1" }, { batchId: hash("e") }, { caller: address("8") }]) {
+    expect(await readHistoricalRun(reader, { ...row, ...patch }, account, deployment)).toBeNull();
+  }
+  tx.logs.push(tx.logs[3]!);
+  expect(await readHistoricalRun(reader, row, account, deployment)).toBeNull();
 });
