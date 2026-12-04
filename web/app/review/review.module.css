@@ -10,15 +10,16 @@
 .intro { display: grid; grid-template-columns: 1fr minmax(270px, .67fr); gap: 3rem; align-items: end; margin-bottom: clamp(25px, 3.4vw, 52px); }
 .intro h1 { margin: 0; color: var(--review-ink); font-size: clamp(3.2rem, 7vw, 7rem); font-weight: 480; letter-spacing: -.075em; line-height: .95; }
 .intro p { max-width: 36ch; margin: 0 0 .12rem; font-size: clamp(1rem, 1.45vw, 1.2rem); line-height: 1.48; color: light-dark(#455169, var(--muted)); }
-.introCopy a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 4px; color: var(--cobalt); font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.historyLink { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 4px; color: var(--cobalt); font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .toolbar, .tabs, .files { display: flex; align-items: center; gap: 8px; }
 .toolbar { justify-content: space-between; flex-wrap: wrap; row-gap: 12px; margin-bottom: 14px; }
 .tabs { padding: 3px; gap: 0; border: 1px solid light-dark(#aebbd0, var(--line)); border-radius: 100px; }
-.tabs button, .files button, .fileButton {
+.tabs button, .files button, .fileButton, .filesToggle {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
   min-height: 42px; padding: .5rem 1rem; border: 0; border-radius: 100px; background: transparent;
   color: var(--review-ink); font: inherit; font-size: .87rem; font-weight: 600; cursor: pointer;
 }
+.filesToggle { display: none; }
 .tabs button[aria-pressed="true"] { background: var(--review-ink); color: light-dark(white, var(--background)); }
 .tabs button[aria-pressed="false"]:hover, .files button:hover, .fileButton:hover { background: light-dark(#dfe6f1, var(--selection)); }
 .files button { border: 1px solid var(--review-rule); }
@@ -30,7 +31,9 @@
 .privacy { margin-top: .7rem; }
 
 .receipt { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.38fr); border-radius: 16px; overflow: hidden; scroll-margin-top: 20px; }
-.decision { display: flex; flex-direction: column; align-items: start; min-width: 0; padding: clamp(19px, 2.5vw, 38px); color: #edf1fc; background: #1b2858; }
+.decision, .terms { display: flex; flex-direction: column; align-items: start; min-width: 0; padding: clamp(19px, 2.5vw, 38px); color: #edf1fc; background: #1b2858; }
+.decision { grid-column: 1; grid-row: 1; padding-bottom: 0; }
+.terms { grid-column: 1; grid-row: 2; padding-top: 0; }
 .receiptHeader { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .24rem 1rem; font-size: .8rem; color: #c3d2ef; }
 .receiptHeader span:first-child { font-weight: 650; color: #f1f4fa; }
 .receiptHeader span { min-width: 0; overflow-wrap: anywhere; }
@@ -41,7 +44,7 @@
 .bidInput input { min-width: 0; width: 100%; padding: 4px 0; border: 0; outline: 0; background: transparent; color: white; font: inherit; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .bidInput input::placeholder { color: #becbeb; }
 .bidInput:focus-within { outline: 2px solid #dbe7ff; outline-offset: 3px; }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: stretch; background: light-dark(#d5dfef, #26374d); }
+.pair { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: stretch; background: light-dark(#d5dfef, #26374d); }
 .outcome { min-width: 0; display: flex; flex-direction: column; padding: clamp(18px, 2vw, 32px); }
 .outcome + .outcome { border-left: 1px solid light-dark(#a7b6cf, var(--line)); background: light-dark(#e3e9f3, #203045); }
 .outcome h3 { margin: 0; color: var(--review-ink); font-size: .98rem; font-weight: 630; line-height: 1.4; }
@@ -91,15 +94,23 @@
 }
 @media (max-width: 680px) {
   .intro, .work, .receipt { grid-template-columns: minmax(0, 1fr); }
-  .intro { gap: 14px; }
+  .main { padding-top: 20px; }
+  .intro { gap: 8px; margin-bottom: 16px; }
+  .intro h1 { font-size: clamp(2.6rem, 8vw, 3.2rem); }
   .intro p { max-width: 42ch; }
-  .files { gap: 2px; }
-  .toolbar { column-gap: 18px; }
+  .toolbar { gap: 6px; }
+  .tabs button { padding-inline: .65rem; }
+  .filesToggle { display: inline-flex; border: 1px solid var(--review-rule); padding-inline: .65rem; }
+  .files { flex-basis: 100%; gap: 2px; }
+  .files[data-open="false"] { display: none; }
+  .decision, .pair, .terms { grid-column: 1; grid-row: auto; }
+  .decision { padding: 14px 16px; }
+  .terms { padding: 16px; }
   .files button, .fileButton { padding: .45rem .65rem; }
-  .decision h2 { max-width: 100%; margin-top: 20px; }
+  .decision h2 { max-width: 100%; margin: 8px 0 0; font-size: 2rem; }
   .rationale { margin-bottom: 16px; }
   .bidInput { max-width: 100%; }
-  .gain { margin-top: 18px; }
+  .gain { margin-top: 8px; font-size: clamp(1.7rem, 6vw, 2.2rem); }
   .outcome { padding: clamp(12px, 4vw, 24px); }
   .outcomeLegend { margin-bottom: 14px; font-size: .76rem; }
   .work { gap: 34px; }

@@ -42,6 +42,10 @@ function Buyback() {
   const limits = { ...order, buyerCap: openingBudget < order.buyerCap ? openingBudget : order.buyerCap };
   const bid = readAmount(price);
   const result = bid === null ? null : compareOrder(limits, bid, time);
+  const comparisons = result && [
+    { party: "Vault receives", outside: amount(order.sellerFallback), net: amount(result.proceeds), gain: amount(result.sellerGain) },
+    { party: "Buyer pays", outside: amount(order.buyerFallback), net: amount(result.spend), gain: amount(result.buyerGain) },
+  ];
   const revised = fairBid(limits);
   function close(choice: "filled" | "standalone" | "declined") {
     if (closed || (choice === "filled" && result?.status !== "eligible")) return;
@@ -65,10 +69,22 @@ function Buyback() {
     <div className="pilot-order"><strong>Buyback {round} of 3</strong><span>{amount(remaining)} USDC left in the desk’s simulated budget</span></div>
     <label>Bid for the full 1 WETH (USDC)<input inputMode="decimal" value={price} disabled={!!closed}
       onChange={e=>setPrice(e.target.value)} /></label>
-    {result && <div className="table-scroll"><table><caption>Quote comparison in USDC</caption>
-      <thead><tr><th>Participant</th><th>Outside route</th><th>Proposed net</th><th>Improvement</th></tr></thead>
-      <tbody><tr><th>Vault receives</th><td>{amount(order.sellerFallback)}</td><td>{amount(result.proceeds)}</td><td>{amount(result.sellerGain)}</td></tr>
-      <tr><th>Buyer pays</th><td>{amount(order.buyerFallback)}</td><td>{amount(result.spend)}</td><td>{amount(result.buyerGain)}</td></tr></tbody></table></div>}
+    {comparisons && <>
+      <div className="buyback-table table-scroll"><table><caption>Quote comparison in USDC</caption>
+        <thead><tr><th>Participant</th><th>Outside route</th><th>Proposed net</th><th>Improvement</th></tr></thead>
+        <tbody>{comparisons.map(row => <tr key={row.party}><th scope="row">{row.party}</th>
+          <td>{row.outside}</td><td>{row.net}</td><td>{row.gain}</td></tr>)}</tbody>
+      </table></div>
+      <section className="buyback-ledgers" aria-labelledby="buyback-comparison">
+        <h3 id="buyback-comparison">Quote comparison in USDC</h3>
+        {comparisons.map(row => <div key={row.party}>
+          <h4>{row.party}</h4>
+          <dl><div><dt>Improvement</dt><dd>{row.gain}</dd></div>
+            <div><dt>Outside route</dt><dd>{row.outside}</dd></div>
+            <div><dt>Proposed net</dt><dd>{row.net}</dd></div></dl>
+        </div>)}
+      </section>
+    </>}
     <p className="pilot-note">The buyer budgets {amount(order.buyerCost)} USDC for gas. The vault pays zero explicit fee and requires at least {amount(order.sellerFloor)} USDC.
       The buyer’s all-in limit for this order is {amount(limits.buyerCap)} USDC. The quotes expire at +{order.expires}s.</p>
     {!closed && <Clock time={time} advance={()=>setTime(time+5)} />}

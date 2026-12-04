@@ -56,6 +56,16 @@ function StageFigure({ scene, flow }: { scene: number; flow: ReplayFlow }) {
 
 export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFlow; runId: string; presenting?: boolean }) {
   const [scene, setSceneState] = useState(0);
+  const [roomForStageFirst, setRoomForStageFirst] = useState(false);
+  useEffect(() => {
+    if (!presenting) return;
+    const roomy = window.matchMedia("(min-width: 621px) and (min-height: 701px)");
+    const sync = () => setRoomForStageFirst(roomy.matches);
+    sync();
+    roomy.addEventListener("change", sync);
+    return () => roomy.removeEventListener("change", sync);
+  }, [presenting]);
+  const stageFirst = !presenting || roomForStageFirst;
   const moved = useRef(false);
   /** A scene the visitor chose; the address bar's #role follows it, so a copied link opens the same scene. */
   const setScene = (next: number | ((previous: number) => number)) => {
@@ -126,21 +136,22 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
     setScene(next);
     tabs.current[next]?.focus();
   }
-  return <>
-    <section ref={panel} role="tabpanel" id="flow-panel" aria-labelledby={`flow-role-${scene}`} tabIndex={0}>
-      <div key={scene} className={styles.stage}>
-        <div className={styles.story}>
-          <p className={styles.role}>{active.role}</p>
-          <Heading>{active.title}</Heading>
-          <p className={styles.intro}>{active.body}</p>
-          <dl className={styles.fact}><LedgerRow label={active.label}>{active.value}</LedgerRow></dl>
-          {scene === 2 && <div className={styles.destinations}>
-            <Link prefetch={false} href="/replay/solver">Watch two solvers bid on another rebalance →</Link>
-          </div>}
-        </div>
-        <StageFigure scene={scene} flow={flow} />
+  const stage = <section key="stage" ref={panel} role="tabpanel" id="flow-panel" aria-labelledby={`flow-role-${scene}`} tabIndex={0}>
+    <div key={scene} className={styles.stage}>
+      <div className={styles.story}>
+        <p className={styles.role}>{active.role}</p>
+        <Heading>{active.title}</Heading>
+        <p className={styles.intro}>{active.body}</p>
+        <dl className={styles.fact}><LedgerRow label={active.label}>{active.value}</LedgerRow></dl>
+        {scene === 2 && <div className={styles.destinations}>
+          <Link prefetch={false} href="/replay/solver">Watch two solvers bid on another rebalance →</Link>
+        </div>}
       </div>
-    </section>
+      <StageFigure scene={scene} flow={flow} />
+    </div>
+  </section>;
+  return <>
+    {stageFirst && stage}
     <div className={styles.controls}>
       <div className={styles.tabs} role="tablist" aria-label="Follow the rebalance by role">
         {roles.map((role, i) => <button key={role} id={`flow-role-${i}`} role="tab" aria-selected={i === scene}
@@ -167,5 +178,6 @@ export function FlowReplay({ flow, runId, presenting = false }: { flow: ReplayFl
       </details>
       <div className={styles.destinations}><Link prefetch={false} href={"/replay/flow/present#" + roles[scene]}>Present replay</Link><a href="#replay">Compare vault crossing ↑</a><Link prefetch={false} href={"/workspace?role=" + roles[scene]}>Open {workspaceRoles[roles[scene]].name.toLowerCase()} workspace →</Link></div>
     </footer>}
+    {!stageFirst && stage}
   </>;
 }
