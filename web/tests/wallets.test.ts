@@ -1,20 +1,7 @@
 import { expect, test } from "bun:test";
 import type { EIP1193Provider } from "viem";
-import { discoverWallets, switchWalletNetwork, type WalletChoice } from "../lib/wallets";
+import { switchWalletNetwork } from "../lib/wallets";
 import { workspaceRole } from "../lib/workspace-roles";
-
-test("wallet discovery deduplicates announcements and never requests accounts", () => {
-  const target = new EventTarget();
-  const provider = { request: () => { throw Error("unexpected RPC"); }, on() {}, removeListener() {} };
-  const announce = (id: string) => target.dispatchEvent(new CustomEvent("eip6963:announceProvider", {
-    detail: { info: { uuid: id, name: "Test wallet" }, provider },
-  }));
-  target.addEventListener("eip6963:requestProvider", () => { announce("one"); announce("two"); });
-  let choices: WalletChoice[] = [];
-  const stop = discoverWallets(target as Window, list => { choices = list; });
-  stop();
-  expect(choices.map(w => w.id)).toEqual(["one"]);
-});
 
 test("adds only the known network on 4902; a rejected switch never adds a network", async () => {
   const calls: string[] = [];

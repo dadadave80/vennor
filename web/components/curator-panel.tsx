@@ -1,4 +1,5 @@
 "use client";
+import { GasNotice } from "./gas-notice";
 import { ExternalSolverDesk } from "./external-solver-desk";
 import { Address as AddressChip, mono0x, TxHash } from "./address";
 import { TxStatus } from "./tx-status";
@@ -405,6 +406,7 @@ function Desk({ client, wallet, account, deployment: d, vault, onTransaction, ro
       {role !== "solver" && (
         <>
           <h2>Manage the vault</h2>
+          {owns && <GasNotice account={account} client={client} />}
           {owns
             ? <p>You are this vault’s curator. Your signatures set its rebalance terms.</p>
             : <p className="capability-banner">

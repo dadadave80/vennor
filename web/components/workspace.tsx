@@ -24,7 +24,7 @@ import { refreshPair, usePair } from "./pair-store";
 import { AppHeader } from "./app-header";
 import { Address, ExplorerContext, TxHash } from "./address";
 import { useWorkspaceWallet } from "./use-workspace-wallet";
-import { WalletAction } from "./wallet-action";
+import { WalletAction, WalletNotice } from "./wallet-action";
 import { OpenRequestsPreview } from "./external-solver-desk";
 import styles from "./workspace.module.css";
 
@@ -55,7 +55,6 @@ export function Workspace({ configurations, showComparison = false, runAvailable
   const [requested, setRequested] = useState<PairKey | undefined>(initialPair);
   const [pairNote, setPairNote] = useState("");
   const [txs, setTxs] = useState<Tx[]>([]);
-  const [balanceRevision, setBalanceRevision] = useState(0);
   const [tradeDraft, setTradeDraft] = useState({ input: "", zeroForOne: true });
   const tradingRead = usePair("trading").snapshot;
   const trading = sameDeployment(tradingRead, configurations.trading, "trading") ? tradingRead : null;
@@ -161,7 +160,6 @@ export function Workspace({ configurations, showComparison = false, runAvailable
         throw Error("The chain changed before confirmation.");
       }
       if (receipt.status === "success") {
-        setBalanceRevision(value => value + 1);
         void refreshPair(activePair, true);
       }
       return { hash: receipt.transactionHash, state: reason === "cancelled" ? "Cancelled in wallet" :
@@ -215,15 +213,15 @@ export function Workspace({ configurations, showComparison = false, runAvailable
     { label: "Universal Router", value: swapContracts.router, source: false },
   ] : [];
 
-  const demoPrimary = !session && !roleChosen && (connection.phase === "disconnected" || connection.phase === "no-wallet");
+  const demoPrimary = !session && !roleChosen && connection.phase === "disconnected";
   const reviewWithdrawal = position?.canWithdraw && !connection.inert;
   const pairLabel = snapshot ? "Pair block " + snapshot.blockNumber : "Pair read details";
   const pairStale = pairRead.stale || snapshot?.stale || pairError;
   const latest = receipts[0];
   return <ExplorerContext.Provider value={publicPair}>
     <a className="skip-link" href="#workspace">Skip to vault workspace</a>
-    <AppHeader current="/workspace" network={configuration ? network : undefined} action={d && configuration && vault
-      ? <WalletAction compact connection={connection} network={network} revision={balanceRevision} />
+    <AppHeader current="/workspace" action={d && configuration && vault
+      ? <WalletAction header connection={connection} network={network} />
       : undefined} />
     <main id="workspace" className={"main-shell desk " + styles.workspace}>
       {showComparison && role === "trader" ? <RebalanceComparison onTrade={() => {
@@ -241,8 +239,8 @@ export function Workspace({ configurations, showComparison = false, runAvailable
       </header>}
       {!d || !configuration || !vault ? <>
         <p role="alert">Deployment unavailable. Check the configured manifest and reload.</p>
-        <WalletAction connection={connection} network={network} revision={balanceRevision} />
       </> : <>
+        <WalletNotice connection={connection} />
         <nav className={styles.roleDesk} id="trade" aria-label="Vault journeys">
           <div className={"role-tabs " + styles.roleTabs} role="tablist" aria-label="Roles" onKeyDown={moveTab}>
             {roleKeys.map(key => <button key={key} type="button" role="tab" id={"role-tab-" + key} aria-selected={role === key}
@@ -263,7 +261,6 @@ export function Workspace({ configurations, showComparison = false, runAvailable
             </div><p>{cohortExplainer}</p>
           </div>}
         </WorkspacePair>
-        {session && <div className={styles.connect}><WalletAction connection={connection} network={network} revision={balanceRevision} /></div>}
           <div className="desk-content">
             <p className={styles.pairNote} role="status" aria-live="polite">{pairNote}</p>
             {banner && <p className="capability-banner" data-tone={open ? "open" : "blocked"}>{banner}</p>}
@@ -274,13 +271,13 @@ export function Workspace({ configurations, showComparison = false, runAvailable
               </>}
               {role === "trader" && <>
                 <p className={styles.capLine}>{capability.reason}{" "}<Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
-                <TraderPreview draft={tradeDraft} onDraft={setTradeDraft} decimals={d.decimals} action={<WalletAction connection={connection} network={network} revision={balanceRevision} />} />
+                <TraderPreview draft={tradeDraft} onDraft={setTradeDraft} decimals={d.decimals} action={<WalletAction connection={connection} network={network} label="Connect to trade" />} />
               </>}
               {(role === "solver" || role === "curator") && <section id="external-solvers"
                 className={styles.rolePreview} aria-labelledby="role-preview-title">
                 <h2 id="role-preview-title">{info.title}</h2><p>{info.detail}</p>
                 <p>{capability.reason}</p>
-                <WalletAction connection={connection} network={network} revision={balanceRevision} />
+                <WalletAction connection={connection} network={network} label={role === "solver" ? "Connect as a solver" : "Connect as a curator"} />
                 <p><Link href={capability.watch.href} prefetch={false}>{capability.watch.label}{"\u00a0"}<span aria-hidden="true">→</span></Link></p>
                 {role === "solver" && <>
                   <OpenRequestsPreview vaults={d.vaults.map(v => v.vault)} decimals={d.decimals} symbols={symbols} />

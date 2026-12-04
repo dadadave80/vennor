@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemePicker } from "./theme-picker";
-import { NetworkBadge } from "./network-badge";
 
 export const destinations = [
   { current: "/replay", href: "/replay/flow", label: "How it works", compact: "How it works" },
@@ -14,11 +13,9 @@ const appDestinations = destinations.map(destination => destination.current === 
   ? { ...destination, href: "/replay" }
   : destination);
 
-/** network: the served deployment's environment name, when the page knows it; otherwise the badge reads it. */
-export function AppHeader({ current, action, network }: {
+export function AppHeader({ current, action }: {
   current?: (typeof destinations)[number]["current"];
   action?: ReactNode;
-  network?: string;
 }) {
   return (
     <header className="app-header">
@@ -35,7 +32,6 @@ export function AppHeader({ current, action, network }: {
         </nav>
         <div className="header-actions">
           <ThemePicker />
-          <NetworkBadge network={network} />
           {action}
         </div>
       </div>

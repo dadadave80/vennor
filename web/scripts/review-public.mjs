@@ -206,7 +206,7 @@ try {
     await heading("Vault B position preview");
     await vaultButton("Vault A").click();
     await heading("Vault A position preview");
-    await page.getByRole("region", { name: "Liquidity provider" }).getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
+    await page.getByRole("region", { name: "Liquidity provider" }).getByRole("button", { name: "Connect to see your position", exact: true }).waitFor();
     const quotesBeforeTrader = requests.filter(request => request.includes("/api/quote-preview?")).length;
     await tab("Trader").click();
     await heading("Trade with the pool");
@@ -225,21 +225,60 @@ try {
       assert.equal(await tab(role).getAttribute("aria-selected"), "true");
       assert.match(page.url(), new RegExp("[?&]role=" + role.toLowerCase() + "(&|$)"), "The role tab keeps ?role= in step");
       await page.getByRole("region", { name: role === "Curator" ? "Set the terms of the rebalance" : "Settle the remaining inventory" })
-        .getByRole("button", { name: "Connect wallet", exact: true }).waitFor();
+        .getByRole("button", { name: role === "Curator" ? "Connect as a curator" : "Connect as a solver", exact: true }).waitFor();
     }
     // Activity needs no wallet, so it shows the public feed instead of a Connect button.
     await tab("Activity").click();
     await page.getByRole("heading", { name: "Onchain activity", exact: true }).waitFor();
     await page.getByText(/No wallet needed\./).first().waitFor();
+    const header = page.getByRole("banner").first();
+    const headerConnect = header.getByRole("button", { name: "Connect wallet", exact: true });
+    await headerConnect.click();
+    const walletDialog = page.getByRole("dialog");
+    await walletDialog.waitFor();
+    await fits();
+    await page.keyboard.press("Escape");
+    await walletDialog.waitFor({ state: "hidden" });
+    assert(await headerConnect.evaluate(el => el === document.activeElement), "Closing the picker returns focus to Activity’s header trigger");
     // Every role tab is visible without sideways scrolling.
     const tabBoxes = await page.getByRole("navigation", { name: "Vault journeys" }).getByRole("tab").evaluateAll(tabs =>
       tabs.map(tab => { const box = tab.getBoundingClientRect(); return [box.left, box.right]; }));
     assert.equal(tabBoxes.length, 5);
     assert(tabBoxes.every(([left, right]) => left >= 0 && right <= width), "A role tab sits outside the viewport at " + width + "px");
     await tab("Trader").click();
-    await trader.getByRole("button", { name: "Connect wallet", exact: true }).click();
-    await trader.getByText(/No browser wallet found/).waitFor();
+    const traderConnect = trader.getByRole("button", { name: "Connect to trade", exact: true });
+    await traderConnect.click();
+    await walletDialog.waitFor();
+    await walletDialog.getByText(/No wallet detected|WalletConnect/i).first().waitFor();
+    await page.keyboard.press("Escape");
+    await walletDialog.waitFor({ state: "hidden" });
+    assert(await traderConnect.evaluate(el => el === document.activeElement));
     await fits();
+    if (width === 320) {
+      const phone = await browser.newContext({
+        viewport: { width, height }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+      });
+      try {
+        await phone.addInitScript(() => {
+          const provider = { on() {}, removeListener() {}, async request({ method }) {
+            if (method === "eth_chainId") return "0x515";
+            if (method === "eth_accounts") return [];
+            throw Object.assign(Error("User rejected the request."), { code: 4001 });
+          } };
+          const info = { name: "Phone review wallet", rdns: "local.vennor.phone", uuid: "c7f69a3f-8f8e-47c5-b548-01b0c73e736d",
+            icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" };
+          window.addEventListener("eip6963:requestProvider", () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: { info, provider } })));
+        });
+        const mobile = await phone.newPage();
+        await mobile.goto(app + "/workspace?role=activity");
+        await mobile.getByRole("button", { name: "Connect wallet", exact: true }).click();
+        const detected = mobile.getByRole("dialog").getByRole("button", { name: /Phone review wallet/i });
+        assert(await detected.isEnabled(), "A wallet announced on iOS must be selectable without window.ethereum");
+        await detected.click();
+        await mobile.getByRole("dialog").getByRole("alert").filter({ hasText: /connection declined or unavailable/i }).waitFor();
+        assert(await detected.isEnabled(), "The mobile picker offers the wallet again after a declined request");
+      } finally { await phone.close(); }
+    }
     if (width === 1440) {
       // Exercise a failed refresh after a verified read without relying on an upstream outage.
       const panel = page.getByRole("region", { name: "Onchain pair" });
@@ -316,7 +355,7 @@ try {
       await heading("Demo vault A");
       await heading("Demo vault B");
       if (width === 390) {
-        const wallet = await button("Connect wallet").boundingBox();
+        const wallet = await page.getByRole("region", { name: "Rebalance order" }).getByRole("button", { name: "Connect to rebalance", exact: true }).boundingBox();
         assert(wallet && wallet.y >= 0 && wallet.y + wallet.height <= 844, "Connect wallet must fit in the initial mobile viewport");
       }
       await fits();

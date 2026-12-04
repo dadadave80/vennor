@@ -8,7 +8,6 @@
 .intro .demoPrimary { padding: .52rem .95rem; color: var(--surface); background: var(--ink); border: 1px solid var(--ink); }
 .intro .demoPrimary:hover:not(:disabled) { background: var(--cobalt); border-color: var(--cobalt); }
 .demoLink { color: var(--cobalt); text-decoration: underline; text-underline-offset: .18em; }
-.connect { margin-block: 1rem; }
 .roleDesk { container-type: inline-size; scroll-margin-block-start: 1rem; margin-bottom: .85rem; }
 .roleDesk .roleTabs { margin: 0; gap: .35rem; }
 .roleTabs button { min-height: 44px; min-width: 0; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); white-space: nowrap; }
@@ -41,7 +40,6 @@
   .demo { flex-direction: row; align-items: center; gap: .5rem; }
   .entryActions { font-size: .9rem; gap: .5rem; }
   .intro .demoPrimary { padding-inline: .68rem; }
-  .connect :global(.wallet-choices) { left: 0; right: auto; }
 
   .roleTabs button { font-size: .84rem; }
 }

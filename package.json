@@ -2,6 +2,15 @@
   "name": "vennor",
   "private": true,
   "packageManager": "bun@1.4.5",
+  "overrides": {
+    "qr": "0.5.5"
+  },
   "workspaces": ["sdk", "agents", "web"],
-  "devDependencies": {"@vennor/agents": "workspace:*", "@vennor/sdk": "workspace:*"}
+  "devDependencies": {
+    "@vennor/agents": "workspace:*",
+    "@vennor/sdk": "workspace:*"
+  },
+  "patchedDependencies": {
+    "@rainbow-me/rainbowkit@2.2.11": "web/patches/@rainbow-me%2Frainbowkit@2.2.11.patch"
+  }
 }

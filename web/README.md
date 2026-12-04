@@ -28,6 +28,7 @@ Server-only variables stay secret. Anything prefixed `NEXT_PUBLIC_` is compiled 
 | `VENNOR_WEB_DEPLOYMENT` | Server | Absolute path to a workspace manifest that replaces the bundled public pair. Used for local forks |
 | `VENNOR_COHORT_DEPLOYMENT` | Server | Absolute path to the manifest of the deposit cohort pair. Without it the app offers no cohort pair |
 | `VENNOR_READ_RPC_URL` | Server | Dedicated RPC for `/api/pair`, `/api/pair-activity` and `/api/quote-preview`. It must support canonical block-hash reads. The default is the public Unichain Sepolia RPC |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Build | Public WalletConnect project ID for mobile pairing in the wallet picker. Leave unset for injected browser wallets only. |
 | `NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC_URL` | Browser | Browser reads. Use a separate key restricted to the site origin, never the server key. Wallet network additions always use the public RPC. Recommended for production: connecting verifies the deployment with about 130 reads, which this RPC batches. Without it they go one by one through the wallet's RPC, and the public sequencer RPC may rate-limit them |
 | `NEXT_PUBLIC_MAINNET_RPC_URL` | Browser | Ethereum mainnet RPC used only to resolve ENS names for the solver address field |
 | `NEXT_PUBLIC_SITE_URL` | Build | Canonical origin for the sitemap and robots. Default `https://usevennor.vercel.app` |
@@ -146,7 +147,7 @@ From the implementation root, launch the rehearsal wallet with the local app ori
 bun web/scripts/open-rehearsal-wallet.mjs http://127.0.0.1:3000 http://127.0.0.1:RPC_PORT /path/to/workspace.json
 ```
 
-The app and the wallet open in separate windows. Click **Connect wallet** in the workspace and approve the connection in **Vennor rehearsal wallet**. Choose each funded account in the wallet’s role selector, return to Vennor, and choose the matching role in the workspace. Approve each signature and transaction in the wallet window. The launcher checks the fork and the app against the manifest before offering the four accounts. It only forwards wallet requests for this local rehearsal. You can also use a separate browser wallet configured for the printed loopback network.
+The app and the wallet open in separate windows. Click **Connect wallet** in the workspace, select **Vennor rehearsal wallet**, then approve the connection in the wallet window. Choose each funded account in the wallet’s role selector, return to Vennor, and choose the matching role in the workspace. Approve each signature and transaction in the wallet window. The launcher checks the fork and the app against the manifest before offering the four accounts. It only forwards wallet requests for this local rehearsal. You can also use a separate browser wallet configured for the printed loopback network.
 
 ### Rehearse two external solvers
 

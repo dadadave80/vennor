@@ -128,7 +128,7 @@ function LPPreview({ vaultName, vault, snapshot, error, connection, network }: P
           )}
         </>
       )}
-      <WalletAction connection={connection} network={network} />
+      <WalletAction connection={connection} network={network} label="Connect to see your position" />
     </section>
   );
 }
