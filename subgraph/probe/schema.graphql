@@ -1,0 +1,9 @@
+type ProbeTrace @entity(immutable: false) {
+  id: Bytes!
+  blockNumber: BigInt!
+  blockHash: Bytes!
+  logIndexes: [BigInt!]!
+  caller: Bytes
+  batchId: Bytes
+  vaultASoldToken0: Boolean
+}

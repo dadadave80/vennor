@@ -1,0 +1,88 @@
+enum PairKind {
+  WORKSPACE_DEMO
+  TRADING
+}
+
+enum SettlementMode {
+  SINGLE
+  PAIRED
+}
+
+type Pair @entity(immutable: true) {
+  id: Bytes!
+  chainId: BigInt!
+  kind: PairKind!
+  manifestHash: Bytes!
+  sourceRevision: String!
+  clearinghouse: Bytes!
+  vaultA: Bytes!
+  vaultB: Bytes!
+  runner: Bytes!
+  startBlock: BigInt!
+}
+
+type Settlement @entity(immutable: true) {
+  id: Bytes!
+  pair: Pair!
+  batchId: Bytes!
+  mode: SettlementMode!
+  solver: Bytes!
+  priceWad: BigInt!
+  matched0: BigInt
+  matched1: BigInt
+  crossingEnabled: Boolean
+  transactionHash: Bytes!
+  transactionFrom: Bytes!
+  transactionTo: Bytes
+  blockNumber: BigInt!
+  blockHash: Bytes!
+  timestamp: BigInt!
+  logIndex: BigInt!
+  position: BigInt!
+  legs: [SettlementLeg!]! @derivedFrom(field: "settlement")
+}
+
+type SettlementLeg @entity(immutable: true) {
+  id: Bytes!
+  settlement: Settlement!
+  vault: Bytes!
+  nonce: BigInt!
+  sold: BigInt!
+  matchedSell: BigInt!
+  matchedBuy: BigInt!
+  residualSell: BigInt!
+  residualBuy: BigInt!
+  explicitFeeQuote: BigInt!
+  chargedCostQuote: BigInt!
+  before0: BigInt!
+  before1: BigInt!
+  after0: BigInt!
+  after1: BigInt!
+  liquidity: BigInt!
+  transactionHash: Bytes!
+  transactionFrom: Bytes!
+  transactionTo: Bytes
+  blockNumber: BigInt!
+  blockHash: Bytes!
+  timestamp: BigInt!
+  logIndex: BigInt!
+  position: BigInt!
+}
+
+type WorkspaceRebalance @entity(immutable: true) {
+  id: Bytes!
+  pair: Pair!
+  settlement: Settlement!
+  batchId: Bytes!
+  runner: Bytes!
+  caller: Bytes!
+  vaultASoldToken0: Boolean!
+  transactionHash: Bytes!
+  transactionFrom: Bytes!
+  transactionTo: Bytes
+  blockNumber: BigInt!
+  blockHash: Bytes!
+  timestamp: BigInt!
+  logIndex: BigInt!
+  position: BigInt!
+}

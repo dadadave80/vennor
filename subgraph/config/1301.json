@@ -1,0 +1,31 @@
+{
+  "chainId": 1301,
+  "network": "unichain-sepolia",
+  "kind": "WORKSPACE_DEMO",
+  "sourceRevision": "c6eaee7492e5628223ba1349c2d3c236ca7922c2",
+  "compilerVersion": "0.8.39+commit.a849fe3d.solar.0.3.1",
+  "vaultA": "0xa5298eff1fb501f425874b2b43d0334038c3753a",
+  "vaultB": "0x6fa155d9c6c3768498ed7b39254a69ebbc03af0c",
+  "runner": {
+    "address": "0xb3a4cd20f9457d7db4309ef1fc1fff94c9e9ccb3",
+    "startBlock": 69472419,
+    "creationTransactionHash": "0xf6f22a4253c9b5026a10eb1dec2fb5c0392255768cd2163ed1815f5898cb0d04",
+    "creationBlockHash": "0x7a09e1ed2f20d95e9a27cd9feed76696250f56c8d88928fc5a45eb9fd8bd4865",
+    "runtimeHash": "0x3c59caf34e0056348f9f68353987a374b1185161ad2439aa90a407d996de2834",
+    "normalizedRuntimeHash": "0x7436a3d360690c028223f5d56cd650031324084dc60f18a9bd35ccd0b6d133f1",
+    "creationStatus": "success",
+    "artifactRuntimeDigest": "0x883a3fe217961bd2d1b12b24b9bd463d3075330eb4916766e409e5439d4f12ca",
+    "eventAbiDigest": "0xc0b88b882d379a5eca67799cecef6813d5b0d8764d4f061fcae67493b011fd47"
+  },
+  "clearinghouse": {
+    "address": "0xa020ca9bd75b00db22334dec47ec1e433c45e311",
+    "startBlock": 69472428,
+    "creationTransactionHash": "0x789c4a3d6960aaec89efa2171589dd9a77aadf011d3d2115664ca4454e1ca641",
+    "creationBlockHash": "0xf4e75a7757c4cfca3d3372f0d941ceb39b9003d1550c8dc61d1b395c182ae1a6",
+    "runtimeHash": "0x764156624df07075e2498b6849a2ccb1e8b61713a7c44a9aa56bb0fd3d34b448",
+    "normalizedRuntimeHash": "0x9d273987dec67db642506efb38cb2acef1ff909890549e8c75e128f21da2292b",
+    "creationStatus": "success",
+    "artifactRuntimeDigest": "0x5832622154178f8f7846c7292512c1761cdd94ca401c4f6621e1022ac0729dd3",
+    "eventAbiDigest": "0xa2c35234c3db2e430634b3f8b6294a1d75d0549bbd1a2d245aa0871adbc90b4a"
+  }
+}

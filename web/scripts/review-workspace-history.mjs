@@ -1,11 +1,14 @@
-// Run against a local public-network build. The browser wallet exposes read-only RPC methods.
+// The browser wallet exposes read-only RPC methods.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createPublicClient, http } from "viem";
 
 const [app, mode = "--live"] = process.argv.slice(2);
 assert(["--states", "--live"].includes(mode));
-assert.match(app ?? "", /^http:\/\/127\.0\.0\.1:\d+$/);
+assert.match(app ?? "", /^(?:http:\/\/127\.0\.0\.1:\d+|https:\/\/usevennor\.vercel\.app)$/);
+if (mode === "--states") assert(app.startsWith("http://127.0.0.1:"));
+const expectedSource = process.env.VENNOR_EXPECTED_HISTORY_SOURCE || "blockscout";
+assert(["blockscout", "subgraph"].includes(expectedSource));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const fixture = JSON.parse(await readFile(new URL("../tests/fixtures/workspace-run.json", import.meta.url), "utf8"));
 const { from: caller, transactionHash: hash } = fixture.receipt;
@@ -81,8 +84,13 @@ try {
       ]);
       assert.equal(response.status(), 200, "Live workspace history request failed");
       const data = await response.json();
+      assert.equal(data.index.source, expectedSource);
       const matched = data.rows.find(r => r.transactionHash === hash);
       assert.equal(matched?.logIndex, "27");
+      if (expectedSource === "subgraph") {
+        assert(BigInt(data.index.indexedBlock) >= BigInt(matched.blockNumber));
+        await history.getByText("Indexed through block " + BigInt(data.index.indexedBlock).toLocaleString("en-US"), { exact: false }).waitFor();
+      }
       const run = page.getByRole("button", { name: "Run rebalance", exact: true });
       await run.waitFor();
       const item = history.getByRole("listitem").filter({ has: page.locator('a[href$="' + hash + '"]') });

@@ -15,9 +15,9 @@ export type RunsPage = {
 };
 
 type HistoryRpc = Pick<PublicClient, "getChainId" | "getBlockNumber" | "getBlock" | "getTransactionReceipt">;
-type Fetcher = (url: URL, init: RequestInit) => Promise<Response>;
-const creationBlock = 69_472_419n;
-const pageSize = 25;
+export type HistoryFetcher = (url: URL, init: RequestInit) => Promise<Response>;
+export const historyStartBlock = 69_472_419n;
+export const historyPageSize = 25;
 const maxBytes = 512 * 1024;
 const event = getAbiItem({ abi: runAbi, name: "Rebalanced" });
 const signature = toEventSelector(event);
@@ -28,6 +28,18 @@ export function parseHistoryCursor(value: string | null) {
   if (value === null) return undefined;
   if (!/^(0|[1-9][0-9]{0,38})$/.test(value)) throw Error("Invalid history cursor.");
   return BigInt(value);
+}
+
+export function historyEventId(transactionHash: Hash, index: bigint) {
+  if (index < 0n || index >= 2n ** 31n) throw unavailable();
+  // graph-ts Bytes.concatI32 appends four bytes in little-endian order.
+  const suffix = Buffer.alloc(4);
+  suffix.writeInt32LE(Number(index));
+  return transactionHash.toLowerCase() + suffix.toString("hex");
+}
+
+export function historyPosition(block: bigint, index: bigint) {
+  return (block << 32n) + index;
 }
 
 function hexInteger(value: unknown) {
@@ -46,20 +58,15 @@ function decodeRow(raw: unknown, runner: Address, caller: Address, from: bigint,
   const eventTopics: [Hash, Hash, Hash] = [topics[0], topics[1], topics[2]];
   const { args } = decodeEventLog({ abi: [event], data: log.data, topics: eventTopics, strict: true });
   const block = hexInteger(log.blockNumber), index = hexInteger(log.logIndex);
-  if (!isAddressEqual(args.caller, caller) || block < from || block > to || index >= 2n ** 31n) throw unavailable();
-  // graph-ts Bytes.concatI32 appends the four bytes in little-endian order.
-  const suffix = Buffer.alloc(4);
-  suffix.writeInt32LE(Number(index));
+  if (!isAddressEqual(args.caller, caller) || block < from || block > to) throw unavailable();
   const transactionHash = log.transactionHash.toLowerCase() as Hash;
-  const row = { id: transactionHash + suffix.toString("hex"), transactionHash, caller: getAddress(args.caller),
+  const row = { id: historyEventId(transactionHash, index), transactionHash, caller: getAddress(args.caller),
     batchId: args.batchId, blockNumber: String(block), timestamp: String(hexInteger(log.timeStamp)),
-    logIndex: String(index), position: String((block << 32n) + index) };
+    logIndex: String(index), position: String(historyPosition(block, index)) };
   return { row, topics: eventTopics, data: log.data };
 }
 
-// A 1,000-row v1 result has no continuation marker. Oversized responses also require a narrower range.
-async function rangeLogs(url: URL, fetcher: Fetcher, signal: AbortSignal): Promise<unknown[] | null> {
-  const res = await fetcher(url, { cache: "no-store", redirect: "error", signal });
+export async function readHistoryJson(res: Response): Promise<unknown> {
   if (!res.ok || !res.body) throw unavailable();
   const reader = res.body.getReader();
   let size = 0;
@@ -68,11 +75,19 @@ async function rangeLogs(url: URL, fetcher: Fetcher, signal: AbortSignal): Promi
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > maxBytes) { await reader.cancel(); return null; }
+    if (size > maxBytes) { await reader.cancel(); return undefined; }
     chunks.push(value);
   }
-  const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if (!Array.isArray(body?.result)) throw unavailable();
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+// A 1,000-row v1 result has no continuation marker. Oversized responses also require a narrower range.
+async function rangeLogs(url: URL, fetcher: HistoryFetcher, signal: AbortSignal): Promise<unknown[] | null> {
+  const json = await readHistoryJson(await fetcher(url, { cache: "no-store", redirect: "error", signal }));
+  if (json === undefined) return null;
+  if (!json || typeof json !== "object") throw unavailable();
+  const body = json as Record<string, unknown>;
+  if (!Array.isArray(body.result)) throw unavailable();
   if (body.status === "0" && body.message === "No logs found" && !body.result.length) return [];
   if (body.status !== "1" || body.message !== "OK" || !body.result.length) throw unavailable();
   return body.result.length >= 1000 ? null : body.result;
@@ -96,19 +111,19 @@ async function canonicalRows(rpc: HistoryRpc, matches: ReturnType<typeof decodeR
 }
 
 export async function explorerRuns(caller: Address, before: bigint | undefined, runner: Address, rpc: HistoryRpc,
-  fetcher: Fetcher = fetch): Promise<RunsPage> {
+  fetcher: HistoryFetcher = fetch): Promise<RunsPage> {
   const [chainId, head] = await Promise.all([rpc.getChainId(), rpc.getBlockNumber()]);
-  if (chainId !== 1301 || head < creationBlock) throw unavailable();
+  if (chainId !== 1301 || head < historyStartBlock) throw unavailable();
   const cursorBlock = before === undefined ? head : before >> 32n;
-  const through = cursorBlock > head ? head : cursorBlock < creationBlock ? creationBlock : cursorBlock;
+  const through = cursorBlock > head ? head : cursorBlock < historyStartBlock ? historyStartBlock : cursorBlock;
   const url = new URL("/api", explorer.base);
   url.search = new URLSearchParams({ module: "logs", action: "getLogs", address: runner,
     topic0: signature, topic1: pad(caller.toLowerCase() as Address), topic0_1_opr: "and" }).toString();
   const matches = new Map<bigint, ReturnType<typeof decodeRow>>();
-  const ranges: [bigint, bigint][] = [[creationBlock, through]];
+  const ranges: [bigint, bigint][] = [[historyStartBlock, through]];
   const budget = AbortSignal.timeout(15_000);
   let coveredFrom = through;
-  for (let requests = 0; ranges.length && matches.size <= pageSize; requests++) {
+  for (let requests = 0; ranges.length && matches.size <= historyPageSize; requests++) {
     if (requests >= 24) throw unavailable();
     const [from, to] = ranges.pop()!;
     url.searchParams.set("fromBlock", String(from)); url.searchParams.set("toBlock", String(to));
@@ -130,10 +145,10 @@ export async function explorerRuns(caller: Address, before: bigint | undefined, 
       matches.set(p, match);
     }
   }
-  const positions = [...matches.keys()].sort((a,b) => a > b ? -1 : a < b ? 1 : 0).slice(0, pageSize + 1);
+  const positions = [...matches.keys()].sort((a,b) => a > b ? -1 : a < b ? 1 : 0).slice(0, historyPageSize + 1);
   const canonical = await canonicalRows(rpc, positions.map(p => matches.get(p)!), runner);
-  const rows = canonical.slice(0, pageSize);
-  return { rows, nextCursor: canonical.length > pageSize ? rows[pageSize - 1].position : null,
+  const rows = canonical.slice(0, historyPageSize);
+  return { rows, nextCursor: canonical.length > historyPageSize ? rows[historyPageSize - 1].position : null,
     index: { source: "blockscout", state: "ready", deployment: null, indexedBlock: null,
       coveredFrom: String(coveredFrom), coveredThrough: String(through) } };
 }

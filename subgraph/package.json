@@ -1,0 +1,24 @@
+{
+  "name": "vennor-subgraph",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "engines": { "node": ">=20.18.1" },
+  "scripts": {
+    "prepare:manifest": "bun scripts/prepare.ts",
+    "codegen": "graph codegen subgraph.yaml",
+    "build": "graph build subgraph.yaml",
+    "codegen:probes": "graph codegen probe/ordering.yaml --output-dir probe/generated",
+    "build:runner": "graph build probe/runner.yaml --output-dir probe/build/runner",
+    "build:ordering": "graph build probe/ordering.yaml --output-dir probe/build/ordering",
+    "test:mappings": "graph test -v 0.6.0",
+    "test:probes": "cd probe && graph test -v 0.6.0",
+    "test:scripts": "bun test tests/toolchain.test.ts script-tests",
+    "check:probe": "bun probe/check.ts",
+    "check:parity": "bun scripts/check-parity.ts"
+  },
+  "devDependencies": {
+    "@graphprotocol/graph-cli": "0.98.1",
+    "@graphprotocol/graph-ts": "0.38.2",
+    "matchstick-as": "0.6.0"
+  }
+}

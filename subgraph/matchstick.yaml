@@ -1,0 +1,3 @@
+testsFolder: tests/mappings
+libsFolder: node_modules
+manifestPath: subgraph.yaml

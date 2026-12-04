@@ -1,7 +1,8 @@
 import { getAddress, isAddress } from "viem";
 import { workspaceDeployment } from "@/lib/deployment";
 import { readClient } from "@/lib/pair-observer";
-import { explorerRuns, parseHistoryCursor } from "@/lib/workspace-history";
+import { readSubgraphConfig, subgraphRuns } from "@/lib/subgraph";
+import { explorerRuns, parseHistoryCursor, type RunsPage } from "@/lib/workspace-history";
 import { workspaceRunDeployment } from "@/lib/workspace-run-deployment";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,15 @@ export async function GET(request: Request) {
     if (!network.publicNetwork || network.manifest.chainId !== 1301) throw Error();
     const deployment = await workspaceRunDeployment();
     if (!deployment) throw Error();
-    const page = await explorerRuns(getAddress(caller), before, deployment.runner, readClient(network));
-    return Response.json(page, { headers });
+    const account = getAddress(caller), rpc = readClient(network);
+    let page: RunsPage | undefined;
+    try {
+      const graph = readSubgraphConfig();
+      if (graph) page = await subgraphRuns(account, before, deployment, rpc, graph);
+    } catch {
+      // The explorer remains available through index failures or a partial configuration.
+    }
+    return Response.json(page ?? await explorerRuns(account, before, deployment.runner, rpc), { headers });
   } catch {
     return Response.json({ error: "Workspace history is unavailable. Try again shortly." }, { status: 503, headers });
   }

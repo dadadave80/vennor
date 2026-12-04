@@ -1,0 +1,10 @@
+/probe/build/
+/probe/generated/
+/probe/tests/.bin/
+/probe/tests/.latest.json
+/generated/
+/build/
+/abis/
+/subgraph.yaml
+/tests/mappings/.bin/
+/tests/mappings/.latest.json
