@@ -5,23 +5,30 @@ import os
 import subprocess
 
 BUN = {"sdk", "agents", "web"}
-ALL = BUN | {"contracts", "python"}
+ALL = BUN | {"contracts", "python", "subgraph"}
 
 # First match wins. Shared inputs come before their owning directory.
 RULES = (
     (("web/public/*",), {"web"}),  # Includes the published Markdown solver guide.
     (("docs/*", "*.md", ".vscode/*", ".gitignore", "LICENSE", "LICENSE.*", ".env.example"), set()),
     (("script/ci_suites.py", "script/tests/test_ci_suites.py"), ALL),
+    (("subgraph/schema.graphql", "subgraph/config/*", "web/lib/subgraph.ts", "web/tests/fixtures/workspace-run.json"),
+     {"subgraph", "web"}),
+    (("subgraph/*",), {"subgraph"}),
     (("sdk/src/abi.ts",), BUN | {"contracts"}),
     (("sdk/src/*", "sdk/package.json", "bun.lock", "package.json"), BUN),
     (("sdk/*",), {"sdk"}),
     (("agents/src/*", "agents/scripts/local-context.ts", "agents/package.json"), {"agents", "web"}),
     (("agents/*",), {"agents"}),
     (("web/*", ".vercelignore"), {"web"}),
-    (("src/PairClearinghouse.sol", "evidence/sdk-parity-solar.json"), {"contracts", "sdk"}),
-    (("model/fixtures.json", "model/native_history.json", "script/resolve-forge.sh"), {"contracts", "python"}),
-    (("src/*", "test/*", "script/*.sol", "lib/*", "foundry.toml", "foundry.lock", ".gitmodules",
-      "remappings.txt", "script/bootstrap.sh", "script/export_sdk_abi.py", "script/deployment_sizes.py"), {"contracts"}),
+    (("src/PairClearinghouse.sol",), {"contracts", "sdk", "subgraph"}),
+    (("evidence/sdk-parity-solar.json",), {"contracts", "sdk"}),
+    (("model/fixtures.json", "model/native_history.json"), {"contracts", "python"}),
+    (("script/resolve-forge.sh",), {"contracts", "python", "subgraph"}),
+    (("src/*", "lib/*", "foundry.toml", "foundry.lock", ".gitmodules", "remappings.txt", "script/bootstrap.sh"),
+     {"contracts", "subgraph"}),
+    (("test/*", "script/*.sol",
+      "script/export_sdk_abi.py", "script/deployment_sizes.py"), {"contracts"}),
     (("model/*", "script/*.py"), {"python"}),
     (("deployments/31337/seeded-pair.json",), BUN),
     (("deployments/1301/flow-pair.json", "deployments/1301/flow-workspace.json"), {"sdk", "web"}),

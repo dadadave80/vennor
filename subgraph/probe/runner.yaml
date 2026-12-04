@@ -1,0 +1,25 @@
+specVersion: 1.3.0
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum/contract
+    name: WorkspaceRebalancer
+    network: unichain-sepolia
+    source:
+      address: "0xb3a4cd20f9457d7db4309ef1fc1fff94c9e9ccb3"
+      abi: WorkspaceRebalancer
+      startBlock: 69473992
+      endBlock: 69473992
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - ProbeTrace
+      abis:
+        - name: WorkspaceRebalancer
+          file: ./abis/WorkspaceRebalancer.json
+      eventHandlers:
+        - event: Rebalanced(indexed address,indexed bytes32,bool)
+          handler: handleRebalanced
+      file: ./runner.ts

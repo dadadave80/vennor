@@ -1,0 +1,3 @@
+[
+  {"type":"event","name":"Rebalanced","inputs":[{"name":"caller","type":"address","indexed":true,"internalType":"address"},{"name":"batchId","type":"bytes32","indexed":true,"internalType":"bytes32"},{"name":"vaultASoldToken0","type":"bool","indexed":false,"internalType":"bool"}],"anonymous":false}
+]

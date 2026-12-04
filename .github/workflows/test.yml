@@ -18,6 +18,7 @@ jobs:
       sdk: ${{ steps.select.outputs.sdk }}
       agents: ${{ steps.select.outputs.agents }}
       web: ${{ steps.select.outputs.web }}
+      subgraph: ${{ steps.select.outputs.subgraph }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -103,3 +104,35 @@ jobs:
     env:
       WORKSPACE: web
     steps: *bun-checks
+
+  subgraph:
+    name: Subgraph
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.subgraph != 'false' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - *foundry
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bash script/bootstrap.sh
+      - name: Build compiler artifacts for the demo ABIs
+        env:
+          FOUNDRY_PROFILE: ci
+        run: |
+          forge=$(bash script/resolve-forge.sh)
+          "$forge" build --offline src/PairClearinghouse.sol src/demo/WorkspaceRebalancer.sol
+      - name: Build and test the standalone package
+        working-directory: subgraph
+        run: |
+          bun install --frozen-lockfile
+          bun run prepare:manifest
+          bun run prepare:manifest --check
+          bun run test:scripts
+          bun run codegen
+          bun run build
+          bun run test:mappings
